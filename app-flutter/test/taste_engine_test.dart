@@ -1,0 +1,495 @@
+import 'dart:math';
+
+import 'package:commons_frame/l10n/generated/app_localizations.dart';
+import 'package:commons_frame/models/artwork.dart';
+import 'package:commons_frame/models/frame_settings.dart';
+import 'package:commons_frame/services/taste_engine.dart';
+import 'package:commons_frame/services/taste_store.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FixedRandom implements Random {
+  _FixedRandom(this.doubleValues, {this.intValue = 0});
+
+  final List<double> doubleValues;
+  final int intValue;
+  int _doubleIdx = 0;
+
+  @override
+  bool nextBool() => nextDouble() >= 0.5;
+
+  @override
+  double nextDouble() {
+    if (doubleValues.isEmpty) return 0.5;
+    final val = doubleValues[_doubleIdx % doubleValues.length];
+    _doubleIdx++;
+    return val;
+  }
+
+  @override
+  int nextInt(int max) => max <= 0 ? 0 : intValue % max;
+}
+
+Artwork _makeArtwork({
+  required String id,
+  String artist = 'Artist One',
+  String institutionSlug = 'met',
+  List<String> categories = const ['landscapes'],
+  List<String> tags = const ['mountains', 'sunset'],
+  String mood = 'warm',
+  Map<String, String>? depictedLocation = const {
+    'en': 'Yosemite Valley, California',
+    'ko': '캘리포니아 요세미티 밸리',
+  },
+}) {
+  return Artwork(
+    id: id,
+    title: 'Artwork $id',
+    artist: artist,
+    year: '1889',
+    medium: 'Oil on canvas',
+    sourceInstitution: 'Test Museum',
+    institutionSlug: institutionSlug,
+    license: 'CC0 1.0',
+    attributionText: '$artist, Artwork $id. Test Museum, CC0.',
+    sourceUrl: 'https://example.org/art/$id',
+    categories: categories,
+    tags: tags,
+    aspectClass: 'widescreen',
+    width: 1920,
+    height: 1080,
+    dominantHex: '#4a5d4e',
+    mood: mood,
+    depictedLocation: depictedLocation,
+    imageUrl: 'https://example.org/art/$id/display.webp',
+    thumbUrl: 'https://example.org/art/$id/thumb.webp',
+  );
+}
+
+void main() {
+  group('TasteEngine & Core Models', () {
+    test('test_like_dwell_skip_hide_adjust_clamped_tag_scores', () {
+      final store = InMemoryTasteStore();
+      final engine = TasteEngine(store: store, random: _FixedRandom([0.9]));
+      final art = _makeArtwork(
+        id: 'art-1',
+        artist: 'Albert Bierstadt',
+        institutionSlug: 'nga',
+        categories: const ['landscapes'],
+        tags: const ['alpine', 'sunset'],
+        mood: 'warm',
+      );
+
+      // Like: +1.5 and added to favorites
+      engine.recordLike(art);
+      expect(engine.isFavorite(art.id), isTrue);
+      expect(engine.tagScore('alpine'), closeTo(1.5, 1e-9));
+      expect(engine.tagScore('sunset'), closeTo(1.5, 1e-9));
+      expect(engine.tagScore('cat:landscapes'), closeTo(1.5, 1e-9));
+      expect(engine.tagScore('inst:nga'), closeTo(1.5, 1e-9));
+      expect(engine.tagScore('mood:warm'), closeTo(1.5, 1e-9));
+      expect(engine.tagScore('artist:albert bierstadt'), closeTo(1.5, 1e-9));
+
+      // Dwell: +0.25 -> 1.75
+      engine.recordDwell(art);
+      expect(engine.tagScore('alpine'), closeTo(1.75, 1e-9));
+
+      // Skip: -0.4 -> 1.35
+      engine.recordSkip(art);
+      expect(engine.tagScore('alpine'), closeTo(1.35, 1e-9));
+
+      // Hide: -1.2 -> 0.15, permanently hidden, and removed from favorites
+      engine.recordHide(art);
+      expect(engine.tagScore('alpine'), closeTo(0.15, 1e-9));
+      expect(engine.isHidden(art.id), isTrue);
+      expect(engine.isFavorite(art.id), isFalse);
+
+      // Upper clamp at +5.0
+      final boostArt = _makeArtwork(id: 'art-boost', tags: const ['alpine']);
+      for (var i = 0; i < 10; i++) {
+        engine.recordLike(boostArt);
+      }
+      expect(engine.tagScore('alpine'), equals(5.0));
+
+      // Lower clamp at -3.0
+      final penaltyArt = _makeArtwork(id: 'art-penalty', tags: const ['gloom']);
+      for (var i = 0; i < 10; i++) {
+        engine.recordHide(penaltyArt);
+      }
+      expect(engine.tagScore('gloom'), equals(-3.0));
+    });
+
+    test('test_hidden_items_never_reappear_even_when_pool_recycles', () {
+      final engine = TasteEngine(
+        store: InMemoryTasteStore(),
+        random: Random(42),
+      );
+      final catalog = [
+        _makeArtwork(id: 'a1', artist: 'A1', tags: const ['t1']),
+        _makeArtwork(id: 'a2', artist: 'A2', tags: const ['t2']),
+        _makeArtwork(id: 'a3', artist: 'A3', tags: const ['t3']),
+        _makeArtwork(id: 'a4', artist: 'A4', tags: const ['t4']),
+        _makeArtwork(id: 'a5', artist: 'A5', tags: const ['t5']),
+        _makeArtwork(id: 'a6', artist: 'A6', tags: const ['t6']),
+      ];
+
+      // Permanently hide a1. Remaining pool has 5 artworks ->
+      // rolling 40% cooldown blocks floor(5 * 0.4) = 2 most recently seen items.
+      engine.recordHide(catalog.first);
+
+      final t0 = DateTime.utc(2026, 12, 5, 12, 0, 0);
+      engine.recordShown(catalog[1], now: t0);
+      engine.recordShown(catalog[2], now: t0.add(const Duration(seconds: 10)));
+      engine.recordShown(catalog[3], now: t0.add(const Duration(seconds: 20)));
+      engine.recordShown(catalog[4], now: t0.add(const Duration(seconds: 30)));
+      engine.recordShown(catalog[5], now: t0.add(const Duration(seconds: 40)));
+
+      // Immediately after seeing all 5 non-hidden items, the 2 newest (a5, a6)
+      // are in the 40% cooldown window, while oldest seen (a2, a3, a4) recycle.
+      final firstRecycled = engine.nextArtwork(
+        catalog,
+        feedId: 'for_you',
+        current: catalog[5],
+      );
+      expect(firstRecycled, isNotNull);
+      expect(firstRecycled!.id, anyOf('a2', 'a3', 'a4'));
+
+      Artwork? current = catalog[5];
+      final pickedIds = <String>[];
+      for (var i = 0; i < 30; i++) {
+        final next = engine.nextArtwork(
+          catalog,
+          feedId: 'for_you',
+          current: current,
+        );
+        expect(next, isNotNull);
+        expect(next!.id, isNot('a1'));
+        expect(next.id, isNot(current!.id));
+        pickedIds.add(next.id);
+        engine.recordShown(
+          next,
+          now: t0.add(Duration(seconds: 50 + i * 10)),
+        );
+        current = next;
+      }
+
+      // All non-hidden artworks recycle smoothly while hidden a1 never returns.
+      expect(pickedIds.toSet(), containsAll(['a2', 'a3', 'a4', 'a5', 'a6']));
+      expect(pickedIds, isNot(contains('a1')));
+    });
+
+    test('test_all_hidden_category_returns_null_without_looping', () {
+      final engine = TasteEngine(
+        store: InMemoryTasteStore(),
+        random: _FixedRandom([0.9]),
+      );
+      final catalog = [
+        _makeArtwork(id: 'cat-1', categories: const ['ukiyo_e']),
+        _makeArtwork(id: 'cat-2', categories: const ['ukiyo_e']),
+        _makeArtwork(id: 'other-1', categories: const ['seascapes']),
+      ];
+
+      engine.recordHide(catalog[0]);
+      engine.recordHide(catalog[1]);
+
+      final nextInCategory = engine.nextArtwork(
+        catalog,
+        feedId: 'cat:ukiyo_e',
+      );
+      expect(nextInCategory, isNull);
+
+      // Other categories remain unaffected.
+      final nextOther = engine.nextArtwork(
+        catalog,
+        feedId: 'cat:seascapes',
+      );
+      expect(nextOther?.id, equals('other-1'));
+    });
+
+    test('test_new_to_you_strictly_excludes_all_seen_items', () {
+      final engine = TasteEngine(
+        store: InMemoryTasteStore(),
+        random: _FixedRandom([0.9]),
+      );
+      final catalog = [
+        _makeArtwork(id: 'n1'),
+        _makeArtwork(id: 'n2'),
+        _makeArtwork(id: 'n3'),
+      ];
+
+      engine.recordShown(catalog[0]);
+      engine.recordShown(catalog[1]);
+
+      final pick = engine.nextArtwork(catalog, feedId: 'new_to_you');
+      expect(pick?.id, equals('n3'));
+
+      engine.recordShown(pick!);
+      final exhausted = engine.nextArtwork(catalog, feedId: 'new_to_you');
+      expect(exhausted, isNull);
+    });
+
+    test('test_localized_location_falls_back_to_en_and_rejects_blank', () {
+      final onlyEn = Artwork.fromJson({
+        'id': 'loc-en-only',
+        'title': 'Sierra Nevada',
+        'artist': 'Albert Bierstadt',
+        'year': '1868',
+        'medium': 'Oil on canvas',
+        'source_institution': 'National Gallery of Art',
+        'institution_slug': 'nga',
+        'license': 'CC0 1.0',
+        'attribution_text': 'Bierstadt, Sierra Nevada. NGA, CC0.',
+        'source_url': 'https://www.nga.gov/collection/art-object-page.1.html',
+        'categories': ['landscapes'],
+        'tags': ['sierra', 'mountains'],
+        'aspect_class': 'widescreen',
+        'width': 1920,
+        'height': 1080,
+        'dominant_hex': '#6c6e47',
+        'mood': 'warm',
+        'depicted_location': {'en': 'Sierra Nevada, California'},
+        'image_url': 'https://example.org/img.webp',
+        'thumb_url': 'https://example.org/thumb.webp',
+      });
+
+      expect(
+          onlyEn.localizedLocation('ko'), equals('Sierra Nevada, California'));
+      expect(onlyEn.localizedLocation('ko_KR'),
+          equals('Sierra Nevada, California'));
+      expect(onlyEn.localizedLocation('fr-FR'),
+          equals('Sierra Nevada, California'));
+      expect(
+          onlyEn.localizedLocation('en'), equals('Sierra Nevada, California'));
+
+      final bilingual = _makeArtwork(
+        id: 'loc-ko',
+        depictedLocation: const {
+          'en': 'Sagami Bay, Japan',
+          'ko': '일본 사가미만',
+        },
+      );
+      expect(bilingual.localizedLocation('ko'), equals('일본 사가미만'));
+      expect(bilingual.localizedLocation('ko_KR'), equals('일본 사가미만'));
+      expect(bilingual.localizedLocation('ko-KR'), equals('일본 사가미만'));
+      expect(bilingual.localizedLocation('en_US'), equals('Sagami Bay, Japan'));
+      expect(bilingual.localizedLocation('de-DE'), equals('Sagami Bay, Japan'));
+
+      final blankLocation = _makeArtwork(
+        id: 'loc-blank',
+        depictedLocation: const {'en': '   \t\n  ', 'ko': '   '},
+      );
+      expect(blankLocation.localizedLocation('en'), isNull);
+      expect(blankLocation.localizedLocation('ko'), isNull);
+
+      final blankKoWithValidEn = _makeArtwork(
+        id: 'loc-blank-ko',
+        depictedLocation: const {'en': 'Yosemite Valley', 'ko': '   '},
+      );
+      expect(blankKoWithValidEn.localizedLocation('ko'),
+          equals('Yosemite Valley'));
+
+      final nullLocation = _makeArtwork(
+        id: 'loc-null',
+        depictedLocation: null,
+      );
+      expect(nullLocation.localizedLocation('en'), isNull);
+      expect(nullLocation.localizedLocation('ko'), isNull);
+    });
+
+    test(
+        'for_you scoring applies tag affinity, artist diversity penalty, and 20% exploration jitter',
+        () {
+      final loved = _makeArtwork(
+        id: 'loved',
+        artist: 'Monet',
+        institutionSlug: 'aic',
+        categories: const ['impressionism'],
+        tags: const ['water-lilies', 'garden'],
+        mood: 'cool',
+      );
+      final sameArtist = _makeArtwork(
+        id: 'same-artist',
+        artist: 'Monet',
+        institutionSlug: 'aic',
+        categories: const ['impressionism'],
+        tags: const ['water-lilies', 'garden'],
+        mood: 'cool',
+      );
+      final diverseMatch = _makeArtwork(
+        id: 'diverse-match',
+        artist: 'Renoir',
+        institutionSlug: 'aic',
+        categories: const ['impressionism'],
+        tags: const ['water-lilies', 'garden'],
+        mood: 'cool',
+      );
+      final neutral = _makeArtwork(
+        id: 'neutral',
+        artist: 'Vermeer',
+        institutionSlug: 'rijksmuseum',
+        categories: const ['dutch_masters'],
+        tags: const ['interior'],
+        mood: 'warm',
+      );
+
+      // Exploitation roll (>= 0.20) selects highest affinity + diversity candidate.
+      final engineExploit = TasteEngine(
+        store: InMemoryTasteStore(),
+        random: _FixedRandom([0.95, 0.0]),
+      );
+      engineExploit.recordLike(loved);
+      engineExploit.recordShown(loved);
+
+      final picked = engineExploit.nextArtwork(
+        [loved, sameArtist, diverseMatch, neutral],
+        feedId: 'for_you',
+        current: loved,
+      );
+      expect(picked?.id, equals('diverse-match'));
+      expect(
+        engineExploit.scoreArtwork(diverseMatch, current: loved),
+        greaterThan(engineExploit.scoreArtwork(sameArtist, current: loved)),
+      );
+
+      // Exploration roll (< 0.20) triggers serendipity selection from eligible items.
+      final engineExplore = TasteEngine(
+        store: InMemoryTasteStore(),
+        random: _FixedRandom([0.10], intValue: 2),
+      );
+      engineExplore.recordLike(loved);
+      engineExplore.recordShown(loved);
+
+      // Eligible items are [sameArtist, diverseMatch, neutral]; intValue=2 selects neutral.
+      final serendipityPick = engineExplore.nextArtwork(
+        [loved, sameArtist, diverseMatch, neutral],
+        feedId: 'for_you',
+        current: loved,
+      );
+      expect(serendipityPick?.id, equals('neutral'));
+    });
+
+    test(
+        'favorites, institution feeds, toggleFavorite, and resetTasteProfile persist via TasteStore',
+        () async {
+      final store = InMemoryTasteStore();
+      final engine = TasteEngine(store: store, random: _FixedRandom([0.9]));
+      final a1 = _makeArtwork(id: 'f1', institutionSlug: 'nps');
+      final a2 = _makeArtwork(id: 'f2', institutionSlug: 'loc');
+
+      engine.toggleFavorite(a1);
+      expect(engine.isFavorite('f1'), isTrue);
+      expect(
+          engine.nextArtwork([a1, a2], feedId: 'favorites')?.id, equals('f1'));
+      expect(
+          engine.nextArtwork([a1, a2], feedId: 'inst:loc')?.id, equals('f2'));
+
+      // Re-hydrating a fresh TasteEngine from the same store restores favorites/scores.
+      final rehydrated = TasteEngine(store: store, random: _FixedRandom([0.9]));
+      await rehydrated.load();
+      expect(rehydrated.isFavorite('f1'), isTrue);
+      expect(rehydrated.tagScore('inst:nps'), closeTo(1.5, 1e-9));
+
+      // Toggling favorite off removes from favoriteIds.
+      rehydrated.toggleFavorite(a1);
+      expect(rehydrated.isFavorite('f1'), isFalse);
+      expect(rehydrated.nextArtwork([a1, a2], feedId: 'favorites'), isNull);
+
+      // Reset clears everything and persists.
+      rehydrated.recordHide(a2);
+      rehydrated.recordShown(a1);
+      rehydrated.resetTasteProfile();
+      await rehydrated.flush();
+
+      expect(rehydrated.favoriteIds, isEmpty);
+      expect(rehydrated.hiddenIds, isEmpty);
+      expect(rehydrated.recentSeen, isEmpty);
+      expect(rehydrated.tagScores, isEmpty);
+    });
+
+    test('FrameSettings exposes spec defaults and serializes cleanly', () {
+      const defaults = FrameSettings();
+      expect(defaults.rotationSeconds, equals(90));
+      expect(defaults.matStyle, equals(MatStyle.darkGallery));
+      expect(defaults.locationPillMode, equals(LocationPillMode.always));
+      expect(defaults.localeOverride, isNull);
+      expect(defaults.activeFeedId, equals('for_you'));
+      expect(defaults.keepAwake, isTrue);
+      expect(FrameSettings.validRotationChoices,
+          equals([60, 90, 120, 300, 900, 0]));
+
+      final updated = defaults.copyWith(
+        rotationSeconds: 300,
+        matStyle: MatStyle.warmLinen,
+        locationPillMode: LocationPillMode.fade15s,
+        localeOverride: 'ko',
+        activeFeedId: 'cat:ukiyo_e',
+        keepAwake: false,
+      );
+      final roundTrip = FrameSettings.fromJson(updated.toJson());
+      expect(roundTrip, equals(updated));
+
+      final clearedLocale = updated.copyWith(clearLocaleOverride: true);
+      expect(clearedLocale.localeOverride, isNull);
+
+      // Unknown or invalid JSON values fall back cleanly to defaults.
+      final recovered = FrameSettings.fromJson({
+        'rotation_seconds': 42,
+        'mat_style': 'nonexistent',
+        'location_pill_mode': 'invalid',
+        'active_feed_id': '',
+      });
+      expect(recovered.rotationSeconds, equals(90));
+      expect(recovered.matStyle, equals(MatStyle.darkGallery));
+      expect(recovered.locationPillMode, equals(LocationPillMode.always));
+      expect(recovered.activeFeedId, equals('for_you'));
+    });
+
+    test(
+        'SharedPreferencesTasteStore persists taste and settings and recovers from corrupt JSON',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        'commons_frame.taste_profile.v1': '{broken json',
+        'commons_frame.frame_settings.v1': 'not-json',
+      });
+
+      final store = await SharedPreferencesTasteStore.create();
+      expect(store.readProfileSync().favoriteIds, isEmpty);
+      expect(store.readSettingsSync(), equals(const FrameSettings()));
+
+      final engine = TasteEngine(store: store, random: _FixedRandom([0.9]));
+      final art = _makeArtwork(id: 'persisted-1');
+      engine.recordLike(art);
+      engine.recordShown(art, now: DateTime.utc(2026, 12, 5, 10));
+      await engine.flush();
+
+      await store.saveSettings(
+        const FrameSettings(
+          rotationSeconds: 120,
+          localeOverride: 'ko',
+          matStyle: MatStyle.fullBleed,
+        ),
+      );
+
+      final store2 = await SharedPreferencesTasteStore.create();
+      final engine2 = TasteEngine(store: store2, random: _FixedRandom([0.9]));
+      expect(engine2.isFavorite('persisted-1'), isTrue);
+      expect(engine2.hasSeen('persisted-1'), isTrue);
+      expect(engine2.tagScore('mountains'), closeTo(1.5, 1e-9));
+      final loadedSettings = await store2.loadSettings();
+      expect(loadedSettings.rotationSeconds, equals(120));
+      expect(loadedSettings.localeOverride, equals('ko'));
+      expect(loadedSettings.matStyle, equals(MatStyle.fullBleed));
+    });
+
+    test('generated AppLocalizations resolves en and ko locales cleanly',
+        () async {
+      final en = await AppLocalizations.delegate.load(const Locale('en'));
+      final ko = await AppLocalizations.delegate.load(const Locale('ko'));
+      expect(en.appTitle, equals('Commons Frame'));
+      expect(ko.appTitle, equals('커먼즈 프레임'));
+      expect(en.catNationalParks, equals('National Parks & Wild Nature'));
+      expect(ko.catNationalParks, equals('국립공원과 대자연'));
+    });
+  });
+}
