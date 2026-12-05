@@ -355,9 +355,11 @@ Future<void> _pumpGallery(
   required TasteEngine engine,
   required _FakeWebOSPlatform platform,
   ImageProviderBuilder? imageProviderBuilder,
+  Key? appKey,
 }) async {
   await tester.pumpWidget(
     CommonsFrameApp(
+      key: appKey,
       catalogRepository: repo,
       tasteStore: store,
       tasteEngine: engine,
@@ -368,6 +370,9 @@ Future<void> _pumpGallery(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+  await tester.pump();
+  await tester.pump();
 }
 
 Future<void> _sendGoBack(WidgetTester tester) async {
@@ -1150,6 +1155,405 @@ void main() {
       expect(WebOSPlatform.parseLocaleTag('fr'), equals(const Locale('fr')));
       expect(WebOSPlatform.parseLocaleTag('  '), isNull);
       expect(WebOSPlatform.parseLocaleTag(null), isNull);
+    });
+
+    testWidgets(
+        'dpad_navigation_and_activation_works_inside_placard_shelf_and_exit_dialog',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness();
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      final firstArtwork =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork;
+
+      // 1. MuseumPlacard: Enter opens placard (Close focused) -> ArrowUp
+      // traverses to Add to Favorites; Enter activates Favorite; ArrowDown
+      // traverses to Less like this; GameButtonA activates Less like this.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(MuseumPlacard), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      expect(h.engine.isFavorite(firstArtwork.id), isTrue);
+      expect(find.text('In Favorites'), findsOneWidget);
+
+      // ArrowDown returns via directional history to Close, then ArrowLeft
+      // moves to Less like this, and GameButtonA activates it.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.gameButtonA);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(h.engine.isHidden(firstArtwork.id), isTrue);
+      expect(find.byType(MuseumPlacard), findsNothing);
+
+      // 2. BottomShelf: ArrowDown opens shelf -> ArrowRight navigates to
+      // Favorites -> ArrowRight to New to You -> ArrowDown to National Parks
+      // & Wild Nature -> Select key activates cat:national_parks feed.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(BottomShelf), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(
+        h.store.readSettingsSync().activeFeedId,
+        equals('cat:national_parks'),
+      );
+
+      // Close shelf via Escape.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byType(BottomShelf), findsNothing);
+
+      // 3. ExitDialog: Escape opens dialog (Keep Viewing focused) ->
+      // ArrowRight focuses Exit -> Enter confirms exitApp().
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(ExitDialog), findsOneWidget);
+      expect(h.platform.exitAppCalls, equals(0));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(h.platform.exitAppCalls, equals(1));
+    });
+
+    testWidgets(
+        'restores_tv_remote_focus_after_recovering_from_empty_feed_view',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      // Start on cat:landscapes (2 works: land-yosemite, land-giverny) while
+      // mixed catalog has 6 other works in for_you.
+      final h = _createHarness(
+        initialSettings: const FrameSettings(
+          activeFeedId: 'cat:landscapes',
+        ),
+      );
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      // Hide both landscape artworks using D-pad navigation inside MuseumPlacard.
+      for (var i = 0; i < 2; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(find.byType(MuseumPlacard), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(find.text('Nothing Left in This View'), findsOneWidget);
+      expect(find.text('Back to For You'), findsOneWidget);
+
+      // Activate focused "Back to For You" chip via D-pad Enter (not tap).
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(ArtworkFrame), findsOneWidget);
+      expect(h.store.readSettingsSync().activeFeedId, equals('for_you'));
+
+      // Verify remote keys work immediately after recovering from _EmptyFeedView!
+      final recoveredId =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final nextId =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id;
+      expect(nextId, isNot(equals(recoveredId)));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(find.byType(BottomShelf), findsOneWidget);
+    });
+
+    testWidgets(
+        'restores_tv_remote_focus_after_resetting_taste_from_empty_feed_view',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final singleCat = Catalog(
+        version: 1,
+        generatedAt: '2026-12-05T00:00:00Z',
+        source: CatalogSource.cache,
+        artworks: <Artwork>[
+          _makeArtwork(id: 'solo-1', title: 'Solo One', artist: 'Artist 1'),
+          _makeArtwork(id: 'solo-2', title: 'Solo Two', artist: 'Artist 2'),
+        ],
+      );
+      final hReset = _createHarness(catalog: singleCat);
+      await _pumpGallery(
+        tester,
+        repo: hReset.repo,
+        store: hReset.store,
+        engine: hReset.engine,
+        platform: hReset.platform,
+      );
+      for (var i = 0; i < 2; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('Reset Taste Profile'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(ArtworkFrame), findsOneWidget);
+      final resetId =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        isNot(equals(resetId)),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(find.byType(BottomShelf), findsOneWidget);
+    });
+
+    testWidgets(
+        'all_images_failed_clears_location_pill_shows_offline_card_and_retry_recovers',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final cat = Catalog(
+        version: 1,
+        generatedAt: '2026-12-05T00:00:00Z',
+        source: CatalogSource.cache,
+        artworks: <Artwork>[
+          _makeArtwork(
+            id: 'off-1',
+            title: 'Offline One',
+            artist: 'Artist 1',
+            categories: const <String>['landscapes'],
+            depictedLocation: const <String, String>{
+              'en': 'Yosemite Valley, California',
+            },
+          ),
+          _makeArtwork(
+            id: 'off-2',
+            title: 'Offline Two',
+            artist: 'Artist 2',
+            categories: const <String>['landscapes'],
+            depictedLocation: const <String, String>{
+              'en': 'Sierra Nevada, California',
+            },
+          ),
+        ],
+      );
+      final h = _createHarness(
+        catalog: cat,
+        initialSettings: const FrameSettings(activeFeedId: 'cat:landscapes'),
+      );
+      var failImages = true;
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+        imageProviderBuilder: (_) =>
+            MemoryImage(failImages ? _invalidImageBytes : _validPngBytes),
+      );
+
+      // Let both artworks fail and trigger allImagesFailed state.
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(ArtworkFrame), findsNothing);
+      expect(find.byType(LandscapeLocationPill), findsNothing);
+      expect(find.text('Unable to Load Artworks'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Back to For You'), findsOneWidget);
+
+      // None of the failed images should be marked as seen in TasteEngine.
+      expect(h.engine.hasSeen('off-1'), isFalse);
+      expect(h.engine.hasSeen('off-2'), isFalse);
+
+      // Restore network/images and press Enter on focused Retry chip.
+      failImages = false;
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(ArtworkFrame), findsOneWidget);
+      expect(find.byType(LandscapeLocationPill), findsOneWidget);
+      expect(find.text('Unable to Load Artworks'), findsNothing);
+
+      // Verify remote keys work immediately after Retry recovery!
+      final firstRecoveredId =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        isNot(equals(firstRecoveredId)),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(find.byType(BottomShelf), findsOneWidget);
+    });
+
+    testWidgets(
+        'record_shown_waits_for_image_load_and_1item_next_never_records_skip',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final mixedFail = Catalog(
+        version: 1,
+        generatedAt: '2026-12-05T00:00:00Z',
+        source: CatalogSource.cache,
+        artworks: <Artwork>[
+          _makeArtwork(
+            id: 'broken-only',
+            title: 'Broken Only',
+            tags: const <String>['broken_only_tag'],
+          ),
+          _makeArtwork(
+            id: 'good-only',
+            title: 'Good Only',
+            tags: const <String>['good_only_tag'],
+          ),
+        ],
+      );
+      final h = _createHarness(catalog: mixedFail);
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+        imageProviderBuilder: (art) => MemoryImage(
+          art.id == 'broken-only' ? _invalidImageBytes : _validPngBytes,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Failed broken-only was NOT marked seen, while loaded good-only WAS.
+      expect(h.engine.hasSeen('broken-only'), isFalse);
+      expect(h.engine.hasSeen('good-only'), isTrue);
+
+      // 1-item feed manual Next within 12s must NOT record a skip penalty!
+      final singleItem = Catalog(
+        version: 1,
+        generatedAt: '2026-12-05T00:00:00Z',
+        source: CatalogSource.cache,
+        artworks: <Artwork>[
+          _makeArtwork(
+            id: 'single-work',
+            title: 'Single Work',
+            tags: const <String>['solo_tag'],
+          ),
+        ],
+      );
+      final hSingle = _createHarness(catalog: singleItem);
+      await _pumpGallery(
+        tester,
+        repo: hSingle.repo,
+        store: hSingle.store,
+        engine: hSingle.engine,
+        platform: hSingle.platform,
+      );
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(hSingle.engine.tagScore('solo_tag'), equals(0.0));
+    });
+
+    testWidgets('open_overlays_pause_dwell_timer_until_closed',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final cat = Catalog(
+        version: 1,
+        generatedAt: '2026-12-05T00:00:00Z',
+        source: CatalogSource.cache,
+        artworks: <Artwork>[
+          _makeArtwork(
+            id: 'dwell-paused-1',
+            title: 'Dwell Paused One',
+            tags: const <String>['paused_dwell_tag'],
+          ),
+        ],
+      );
+      final h = _createHarness(
+        catalog: cat,
+        initialSettings: const FrameSettings(rotationSeconds: 60),
+      );
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      // View for 10s, then open MuseumPlacard and wait 50s (past 45s dwell).
+      await tester.pump(const Duration(seconds: 10));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(find.byType(MuseumPlacard), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 50));
+      expect(h.engine.tagScore('paused_dwell_tag'), equals(0.0));
+
+      // Close placard -> dwell timer re-arms and fires after 45s.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byType(MuseumPlacard), findsNothing);
+
+      await tester.pump(const Duration(seconds: 46));
+      expect(
+        h.engine.tagScore('paused_dwell_tag'),
+        closeTo(TasteEngine.dwellDelta, 1e-9),
+      );
     });
   });
 }

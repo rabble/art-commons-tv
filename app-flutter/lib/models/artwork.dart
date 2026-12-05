@@ -146,8 +146,7 @@ class Artwork {
     }
     final attributionText = _requireString(json, 'attribution_text');
     final sourceUrl = _requireString(json, 'source_url');
-    if (!(sourceUrl.startsWith('https://') ||
-        sourceUrl.startsWith('http://'))) {
+    if (!_isHttpUrl(sourceUrl)) {
       throw FormatException(
         'Invalid source_url "$sourceUrl" on artwork "$id"',
       );
@@ -179,6 +178,18 @@ class Artwork {
     final depictedLocation = _parseLocation(json['depicted_location'], id);
     final rawImageUrl = _requireString(json, 'image_url');
     final rawThumbUrl = _requireString(json, 'thumb_url');
+    final imageUrl = resolveCdnUrl(rawImageUrl, cdnBaseUrl);
+    final thumbUrl = resolveCdnUrl(rawThumbUrl, cdnBaseUrl);
+    if (!_isHttpUrl(imageUrl)) {
+      throw FormatException(
+        'Invalid image_url "$imageUrl" on artwork "$id"',
+      );
+    }
+    if (!_isHttpUrl(thumbUrl)) {
+      throw FormatException(
+        'Invalid thumb_url "$thumbUrl" on artwork "$id"',
+      );
+    }
 
     return Artwork(
       id: id,
@@ -199,8 +210,8 @@ class Artwork {
       dominantHex: dominantHex,
       mood: mood,
       depictedLocation: depictedLocation,
-      imageUrl: resolveCdnUrl(rawImageUrl, cdnBaseUrl),
-      thumbUrl: resolveCdnUrl(rawThumbUrl, cdnBaseUrl),
+      imageUrl: imageUrl,
+      thumbUrl: thumbUrl,
     );
   }
 
@@ -273,6 +284,9 @@ class Artwork {
       thumbUrl: thumbUrl ?? this.thumbUrl,
     );
   }
+
+  static bool _isHttpUrl(String value) =>
+      value.startsWith('https://') || value.startsWith('http://');
 
   static String _requireString(Map<String, dynamic> json, String key) {
     final value = json[key];

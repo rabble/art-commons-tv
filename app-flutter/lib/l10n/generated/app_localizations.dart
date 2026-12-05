@@ -470,6 +470,18 @@ abstract class AppLocalizations {
   /// **'Every artwork in this collection has already appeared. Switch to For You to revisit favorites and classics.'**
   String get emptyNewToYouBody;
 
+  /// No description provided for @emptyOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to Load Artworks'**
+  String get emptyOfflineTitle;
+
+  /// No description provided for @emptyOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your TV\'s internet connection or try again to reload this collection.'**
+  String get emptyOfflineBody;
+
   /// No description provided for @emptyActionForYou.
   ///
   /// In en, this message translates to:
@@ -481,6 +493,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset Taste Profile'**
   String get emptyActionResetTaste;
+
+  /// No description provided for @emptyActionRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get emptyActionRetry;
 
   /// No description provided for @exitDialogTitle.
   ///

@@ -347,6 +347,7 @@
       compass: '<circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>',
       moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>',
       gallery: '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline>',
+      wifiOff: '<line x1="1" y1="1" x2="23" y2="23"></line><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path><path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line>',
     };
     return open + (paths[name] || '') + '</svg>';
   }
@@ -596,12 +597,12 @@
     var isNew = feedId === 'new_to_you';
 
     var title = state.allImagesFailed
-      ? t('toast_offline_fallback')
+      ? t('empty_offline_title')
       : (isFav
         ? t('empty_favorites_title')
         : (isNew ? t('empty_new_to_you_title') : t('empty_all_hidden_title')));
     var body = state.allImagesFailed
-      ? t('about_body')
+      ? t('empty_offline_body')
       : (isFav
         ? t('empty_favorites_body')
         : (isNew ? t('empty_new_to_you_body') : t('empty_all_hidden_body')));
@@ -611,7 +612,10 @@
     card.className = 'empty-card';
 
     var iconWrap = document.createElement('div');
-    iconWrap.innerHTML = svgIcon(isFav ? 'heart' : 'gallery', 'empty-icon');
+    iconWrap.innerHTML = svgIcon(
+      state.allImagesFailed ? 'wifiOff' : (isFav ? 'heart' : 'gallery'),
+      'empty-icon'
+    );
     card.appendChild(iconWrap.firstChild);
 
     var h2 = document.createElement('h2');
@@ -627,32 +631,10 @@
     var actions = document.createElement('div');
     actions.className = 'chip-wrap';
 
-    if (feedId !== 'for_you') {
+    if (state.allImagesFailed) {
       actions.appendChild(
         makeChip({
-          label: t('empty_action_for_you'),
-          selected: true,
-          focusId: 'empty-for-you',
-          onClick: function () {
-            selectFeed('for_you');
-          },
-        })
-      );
-    }
-
-    if (!isFav && !isNew && !state.allImagesFailed) {
-      actions.appendChild(
-        makeChip({
-          label: t('empty_action_reset_taste'),
-          destructive: true,
-          focusId: 'empty-reset',
-          onClick: handleResetTasteProfile,
-        })
-      );
-    } else if (state.allImagesFailed) {
-      actions.appendChild(
-        makeChip({
-          label: t('settings_reset_confirm'),
+          label: t('empty_action_retry'),
           icon: 'refresh',
           selected: true,
           focusId: 'empty-retry',
@@ -661,9 +643,46 @@
             state.consecutiveImageErrors = 0;
             state.allImagesFailed = false;
             selectInitialForActiveFeed();
+            restoreCanvasFocus();
           },
         })
       );
+      if (feedId !== 'for_you') {
+        actions.appendChild(
+          makeChip({
+            label: t('empty_action_for_you'),
+            selected: false,
+            focusId: 'empty-for-you',
+            onClick: function () {
+              selectFeed('for_you');
+            },
+          })
+        );
+      }
+    } else {
+      if (feedId !== 'for_you') {
+        actions.appendChild(
+          makeChip({
+            label: t('empty_action_for_you'),
+            selected: true,
+            focusId: 'empty-for-you',
+            onClick: function () {
+              selectFeed('for_you');
+            },
+          })
+        );
+      }
+
+      if (!isFav && !isNew) {
+        actions.appendChild(
+          makeChip({
+            label: t('empty_action_reset_taste'),
+            destructive: true,
+            focusId: 'empty-reset',
+            onClick: handleResetTasteProfile,
+          })
+        );
+      }
     }
 
     card.appendChild(actions);
@@ -718,9 +737,10 @@
     state.currentArtwork = next;
     state.transitionIndex += 1;
 
-    tasteEngine.recordShown(next);
-
     emptyStateEl.className = 'empty-state is-hidden';
+    if (!previous && !hasOpenOverlay()) {
+      restoreCanvasFocus();
+    }
     renderLocationPill();
     renderHoverControls();
     armTimersForCurrent();
@@ -749,6 +769,7 @@
       nextImg.onerror = null;
       state.failedArtworkIdsInStreak.clear();
       state.consecutiveImageErrors = 0;
+      tasteEngine.recordShown(next);
 
       nextLayer.classList.add('is-active');
       prevLayer.classList.remove('is-active');
@@ -856,15 +877,25 @@
     if (manual) {
       state.failedArtworkIdsInStreak.clear();
       state.consecutiveImageErrors = 0;
-      if (current && state.withinFastSkipWindow && !state.dwellRecordedForCurrent) {
-        tasteEngine.recordSkip(current);
-      }
+      state.allImagesFailed = false;
     }
 
     var next = tasteEngine.nextArtwork(state.catalog.artworks, {
       feedId: state.settings.activeFeedId,
       current: current,
     });
+
+    if (
+      manual &&
+      current &&
+      next &&
+      next.id !== current.id &&
+      state.withinFastSkipWindow &&
+      !state.dwellRecordedForCurrent
+    ) {
+      tasteEngine.recordSkip(current);
+    }
+
     if (current && next && next.id === current.id) {
       armTimersForCurrent();
       return;
@@ -935,6 +966,8 @@
     selectInitialForActiveFeed();
     if (state.showShelf) {
       renderShelf('feed-' + feedId);
+    } else {
+      restoreCanvasFocus();
     }
   }
 
@@ -948,6 +981,8 @@
     selectInitialForActiveFeed();
     if (state.showShelf) {
       renderShelf('settings-reset');
+    } else {
+      restoreCanvasFocus();
     }
   }
 
@@ -1430,7 +1465,7 @@
     shelfOverlayEl.className = 'overlay-backdrop shelf-backdrop';
 
     scroll.scrollTop = activeScrollTop;
-    focusById(shelfOverlayEl, preserveFocusId || 'feed-for_you');
+    focusById(shelfOverlayEl, preserveFocusId || ('feed-' + state.settings.activeFeedId));
   }
 
   function openShelf() {
@@ -1441,7 +1476,7 @@
     state.showHoverControls = false;
     cancelGalleryTimers();
     renderHoverControls();
-    renderShelf('feed-for_you');
+    renderShelf('feed-' + state.settings.activeFeedId);
   }
 
   function closeShelf() {

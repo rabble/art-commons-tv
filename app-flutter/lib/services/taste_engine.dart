@@ -296,6 +296,7 @@ class TasteEngine {
         next = _queuedSnapshot;
       }
     } finally {
+      _queuedSnapshot = null;
       _isSaving = false;
     }
   }

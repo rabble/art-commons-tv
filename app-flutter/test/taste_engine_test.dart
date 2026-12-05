@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:commons_frame/l10n/generated/app_localizations.dart';
@@ -490,6 +491,134 @@ void main() {
       expect(ko.appTitle, equals('커먼즈 프레임'));
       expect(en.catNationalParks, equals('National Parks & Wild Nature'));
       expect(ko.catNationalParks, equals('국립공원과 대자연'));
+      expect(en.emptyOfflineTitle, equals('Unable to Load Artworks'));
+      expect(ko.emptyOfflineTitle, equals('작품을 불러올 수 없습니다'));
+      expect(en.emptyActionRetry, equals('Retry'));
+      expect(ko.emptyActionRetry, equals('다시 시도'));
+    });
+
+    test('Artwork.fromJson validates resolved image_url and thumb_url schemes',
+        () {
+      Map<String, dynamic> rawArtwork({
+        required String imageUrl,
+        required String thumbUrl,
+      }) =>
+          {
+            'id': 'url-check-1',
+            'title': 'URL Check',
+            'artist': 'Albert Bierstadt',
+            'year': '1868',
+            'medium': 'Oil on canvas',
+            'source_institution': 'National Gallery of Art',
+            'institution_slug': 'nga',
+            'license': 'CC0 1.0',
+            'attribution_text': 'Bierstadt, URL Check. NGA, CC0.',
+            'source_url': 'https://www.nga.gov/collection/art-object-page.1.html',
+            'categories': ['landscapes'],
+            'tags': ['sierra'],
+            'aspect_class': 'widescreen',
+            'width': 1920,
+            'height': 1080,
+            'dominant_hex': '#6c6e47',
+            'mood': 'warm',
+            'depicted_location': null,
+            'image_url': imageUrl,
+            'thumb_url': thumbUrl,
+          };
+
+      expect(
+        () => Artwork.fromJson(
+          rawArtwork(
+            imageUrl: 'javascript:alert(1)',
+            thumbUrl: 'https://cdn.example.org/thumb.webp',
+          ),
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => Artwork.fromJson(
+          rawArtwork(
+            imageUrl: 'https://cdn.example.org/display.webp',
+            thumbUrl: 'ftp://cdn.example.org/thumb.webp',
+          ),
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => Artwork.fromJson(
+          rawArtwork(
+            imageUrl: 'art/rel/display.webp',
+            thumbUrl: 'art/rel/thumb.webp',
+          ),
+        ),
+        throwsFormatException,
+      );
+
+      final resolved = Artwork.fromJson(
+        rawArtwork(
+          imageUrl: 'art/rel/display.webp',
+          thumbUrl: '/art/rel/thumb.webp',
+        ),
+        cdnBaseUrl: 'https://commons.b-cdn.net/',
+      );
+      expect(
+        resolved.imageUrl,
+        equals('https://commons.b-cdn.net/art/rel/display.webp'),
+      );
+      expect(
+        resolved.thumbUrl,
+        equals('https://commons.b-cdn.net/art/rel/thumb.webp'),
+      );
+    });
+
+    test('TasteEngine clears queued snapshot when saveProfile throws', () async {
+      final firstCallStarted = Completer<void>();
+      final firstCallGate = Completer<void>();
+      var saveAttempts = 0;
+      TasteProfile? lastSaved;
+
+      final store = _FlakyTasteStore(
+        onSave: (profile) async {
+          saveAttempts++;
+          if (saveAttempts == 1) {
+            firstCallStarted.complete();
+            await firstCallGate.future;
+            throw StateError('disk full');
+          }
+          lastSaved = profile;
+        },
+      );
+
+      final engine = TasteEngine(store: store, random: _FixedRandom([0.9]));
+      final a1 = _makeArtwork(id: 'fail-1');
+      final a2 = _makeArtwork(id: 'queued-2');
+      final a3 = _makeArtwork(id: 'ok-3');
+
+      engine.recordLike(a1);
+      await firstCallStarted.future;
+
+      // Queue a second snapshot while the first save is in flight.
+      engine.recordLike(a2);
+      firstCallGate.complete();
+
+      await expectLater(engine.flush(), throwsStateError);
+      expect(saveAttempts, equals(1));
+
+      // A subsequent save succeeds cleanly with exactly 1 save call (not 2 from
+      // a stale leftover _queuedSnapshot).
+      engine.recordLike(a3);
+      await engine.flush();
+      expect(saveAttempts, equals(2));
+      expect(lastSaved?.favoriteIds, containsAll(['fail-1', 'queued-2', 'ok-3']));
     });
   });
+}
+
+class _FlakyTasteStore extends InMemoryTasteStore {
+  _FlakyTasteStore({required this.onSave});
+
+  final Future<void> Function(TasteProfile profile) onSave;
+
+  @override
+  Future<void> saveProfile(TasteProfile profile) => onSave(profile);
 }

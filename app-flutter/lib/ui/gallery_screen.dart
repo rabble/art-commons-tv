@@ -47,6 +47,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
   static const Duration _hoverHideDuration = Duration(seconds: 4);
 
   final FocusNode _rootFocusNode = FocusNode(debugLabel: 'gallery_root');
+  final FocusScopeNode _emptyFocusScopeNode =
+      FocusScopeNode(debugLabel: 'empty_feed');
   final List<Artwork> _history = <Artwork>[];
   final Set<String> _failedArtworkIdsInStreak = <String>{};
 
@@ -54,6 +56,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Artwork? _currentArtwork;
   int _transitionIndex = -1;
   int _consecutiveImageErrors = 0;
+  bool _allImagesFailed = false;
 
   bool _showPlacard = false;
   bool _showBottomShelf = false;
@@ -71,6 +74,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   bool _withinFastSkipWindow = false;
   bool _dwellRecordedForCurrent = false;
+  bool _shownRecordedForCurrent = false;
 
   bool get _hasOpenOverlay =>
       _showPlacard || _showBottomShelf || _showExitDialog;
@@ -91,6 +95,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         _catalog != null) {
       _failedArtworkIdsInStreak.clear();
       _consecutiveImageErrors = 0;
+      _allImagesFailed = false;
       _selectInitialForActiveFeed();
     }
   }
@@ -100,6 +105,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _cancelGalleryTimers();
     _hoverHideTimer?.cancel();
     _toastTimer?.cancel();
+    _emptyFocusScopeNode.dispose();
     _rootFocusNode.dispose();
     super.dispose();
   }
@@ -148,6 +154,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       setState(() {
         _currentArtwork = null;
       });
+      _restoreCanvasFocus();
       return;
     }
     _displayArtwork(next, pushCurrentToHistory: pushCurrentToHistory);
@@ -171,13 +178,17 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _cancelGalleryTimers();
     _withinFastSkipWindow = true;
     _dwellRecordedForCurrent = false;
-
-    widget.tasteEngine.recordShown(next);
+    _shownRecordedForCurrent = false;
+    _allImagesFailed = false;
 
     setState(() {
       _currentArtwork = next;
       _transitionIndex++;
     });
+
+    if (previous == null) {
+      _restoreCanvasFocus();
+    }
 
     _armTimersForCurrent();
     _schedulePrecacheNextTwo(next);
@@ -295,11 +306,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     if (manual) {
       _failedArtworkIdsInStreak.clear();
       _consecutiveImageErrors = 0;
-      if (current != null &&
-          _withinFastSkipWindow &&
-          !_dwellRecordedForCurrent) {
-        widget.tasteEngine.recordSkip(current);
-      }
+      _allImagesFailed = false;
     }
 
     final next = widget.tasteEngine.nextArtwork(
@@ -307,6 +314,16 @@ class _GalleryScreenState extends State<GalleryScreen> {
       feedId: widget.settings.activeFeedId,
       current: current,
     );
+
+    if (manual &&
+        current != null &&
+        next != null &&
+        next.id != current.id &&
+        _withinFastSkipWindow &&
+        !_dwellRecordedForCurrent) {
+      widget.tasteEngine.recordSkip(current);
+    }
+
     if (current != null && next != null && next.id == current.id) {
       _armTimersForCurrent();
       return;
@@ -318,6 +335,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   void _goPrevious() {
     _failedArtworkIdsInStreak.clear();
     _consecutiveImageErrors = 0;
+    _allImagesFailed = false;
 
     while (_history.isNotEmpty) {
       final candidate = _history.removeLast();
@@ -357,6 +375,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _history.removeWhere((item) => item.id == current.id);
     _failedArtworkIdsInStreak.clear();
     _consecutiveImageErrors = 0;
+    _allImagesFailed = false;
 
     setState(() {
       _showPlacard = false;
@@ -376,9 +395,23 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   void _handleImageLoaded(Artwork artwork) {
-    if (_currentArtwork?.id != artwork.id) return;
+    if (!mounted || _currentArtwork?.id != artwork.id) return;
     _failedArtworkIdsInStreak.clear();
     _consecutiveImageErrors = 0;
+    _allImagesFailed = false;
+    if (!_shownRecordedForCurrent) {
+      _shownRecordedForCurrent = true;
+      widget.tasteEngine.recordShown(artwork);
+    }
+  }
+
+  void _enterAllImagesFailedState() {
+    _cancelGalleryTimers();
+    setState(() {
+      _allImagesFailed = true;
+      _currentArtwork = null;
+    });
+    _restoreCanvasFocus();
   }
 
   void _handleImageError(Artwork failed) {
@@ -392,7 +425,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     // Cap silent advances at catalog length so an offline / all-broken catalog
     // never loops infinitely, and never record a skip penalty for load errors.
     if (_consecutiveImageErrors >= catalog.artworks.length) {
-      _cancelGalleryTimers();
+      _enterAllImagesFailedState();
       return;
     }
 
@@ -400,7 +433,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         .where((art) => !_failedArtworkIdsInStreak.contains(art.id))
         .toList(growable: false);
     if (remainingPool.isEmpty) {
-      _cancelGalleryTimers();
+      _enterAllImagesFailedState();
       return;
     }
 
@@ -410,7 +443,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       current: failed,
     );
     if (next == null || next.id == failed.id) {
-      _cancelGalleryTimers();
+      _enterAllImagesFailedState();
       return;
     }
 
@@ -420,12 +453,15 @@ class _GalleryScreenState extends State<GalleryScreen> {
   void _handleSelectFeed(String feedId) {
     _failedArtworkIdsInStreak.clear();
     _consecutiveImageErrors = 0;
+    _allImagesFailed = false;
     _history.clear();
     if (feedId == widget.settings.activeFeedId) {
       _selectInitialForActiveFeed();
+      _restoreCanvasFocus();
       return;
     }
     widget.onUpdateSettings(widget.settings.copyWith(activeFeedId: feedId));
+    _restoreCanvasFocus();
   }
 
   void _handleResetTasteProfile() {
@@ -434,8 +470,18 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _history.clear();
     _failedArtworkIdsInStreak.clear();
     _consecutiveImageErrors = 0;
+    _allImagesFailed = false;
     _showToast(l10n.toastTasteReset, icon: Icons.refresh);
     _selectInitialForActiveFeed();
+    _restoreCanvasFocus();
+  }
+
+  void _handleRetry() {
+    _failedArtworkIdsInStreak.clear();
+    _consecutiveImageErrors = 0;
+    _allImagesFailed = false;
+    _selectInitialForActiveFeed();
+    _restoreCanvasFocus();
   }
 
   void _openPlacard() {
@@ -444,7 +490,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       _showPlacard = true;
       _showHoverControls = false;
     });
-    _rotationTimer?.cancel();
+    _cancelGalleryTimers();
   }
 
   void _closePlacard() {
@@ -463,7 +509,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       _showBottomShelf = true;
       _showHoverControls = false;
     });
-    _rotationTimer?.cancel();
+    _cancelGalleryTimers();
   }
 
   void _closeBottomShelf() {
@@ -481,7 +527,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       _showExitDialog = true;
       _showHoverControls = false;
     });
-    _rotationTimer?.cancel();
+    _cancelGalleryTimers();
   }
 
   void _closeExitDialog() {
@@ -511,8 +557,22 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   void _restoreCanvasFocus() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_hasOpenOverlay) {
+      if (!mounted || _hasOpenOverlay) return;
+      if (_currentArtwork != null) {
         _rootFocusNode.requestFocus();
+        return;
+      }
+      final focusedChild = _emptyFocusScopeNode.focusedChild;
+      if (focusedChild != null && focusedChild.canRequestFocus) {
+        _emptyFocusScopeNode.requestFocus();
+        return;
+      }
+      final descendants =
+          _emptyFocusScopeNode.traversalDescendants.toList(growable: false);
+      if (descendants.isNotEmpty) {
+        descendants.first.requestFocus();
+      } else {
+        _emptyFocusScopeNode.requestFocus();
       }
     });
   }
@@ -564,16 +624,6 @@ class _GalleryScreenState extends State<GalleryScreen> {
     }
 
     if (_hasOpenOverlay) {
-      if (key == LogicalKeyboardKey.arrowLeft ||
-          key == LogicalKeyboardKey.arrowRight ||
-          key == LogicalKeyboardKey.arrowUp ||
-          key == LogicalKeyboardKey.arrowDown ||
-          key == LogicalKeyboardKey.enter ||
-          key == LogicalKeyboardKey.numpadEnter ||
-          key == LogicalKeyboardKey.select ||
-          key == LogicalKeyboardKey.gameButtonA) {
-        return KeyEventResult.handled;
-      }
       return KeyEventResult.ignored;
     }
 
@@ -621,86 +671,96 @@ class _GalleryScreenState extends State<GalleryScreen> {
         widget.settings.locationPillMode != LocationPillMode.off &&
         artwork.localizedLocation(langCode) != null;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          _handleBackPressed();
-        }
+    return Shortcuts(
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.select): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.gameButtonA): ActivateIntent(),
       },
-      child: Focus(
-        focusNode: _rootFocusNode,
-        autofocus: true,
-        onKeyEvent: _handleKeyEvent,
-        child: Scaffold(
-          backgroundColor: CommonsTheme.canvasBackground,
-          body: MouseRegion(
-            onHover: (_) => _onPointerActivity(),
-            onEnter: (_) => _onPointerActivity(),
-            child: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                if (artwork != null)
-                  ArtworkFrame(
-                    artwork: artwork,
-                    matStyle: widget.settings.matStyle,
-                    transitionIndex: _transitionIndex,
-                    imageProviderBuilder: widget.imageProviderBuilder,
-                    onImageError: _handleImageError,
-                    onImageLoaded: _handleImageLoaded,
-                  )
-                else if (_catalog != null)
-                  _EmptyFeedView(
-                    feedId: widget.settings.activeFeedId,
-                    onBackToForYou: () => _handleSelectFeed('for_you'),
-                    onResetTaste: _handleResetTasteProfile,
-                  )
-                else
-                  const ColoredBox(color: CommonsTheme.canvasBackground),
-                if (showPill)
-                  LandscapeLocationPill(
-                    artwork: artwork,
-                    langCode: langCode,
-                    mode: widget.settings.locationPillMode,
-                    transitionIndex: _transitionIndex,
-                  ),
-                if (_showHoverControls && !_hasOpenOverlay && artwork != null)
-                  _HoverControlsBar(
-                    isFavorite: widget.tasteEngine.isFavorite(artwork.id),
-                    onPrev: _goPrevious,
-                    onToggleFavorite: _toggleFavorite,
-                    onOpenInfo: _openPlacard,
-                    onOpenShelf: _openBottomShelf,
-                    onNext: () => _goNext(manual: true),
-                  ),
-                if (_toastMessage != null)
-                  _ToastPill(
-                    message: _toastMessage!,
-                    icon: _toastIcon,
-                  ),
-                if (_showPlacard && artwork != null)
-                  MuseumPlacard(
-                    artwork: artwork,
-                    langCode: langCode,
-                    isFavorite: widget.tasteEngine.isFavorite(artwork.id),
-                    onToggleFavorite: _toggleFavorite,
-                    onHideArtwork: _hideCurrentArtwork,
-                    onClose: _closePlacard,
-                  ),
-                if (_showBottomShelf)
-                  BottomShelf(
-                    settings: widget.settings,
-                    onSelectFeed: _handleSelectFeed,
-                    onUpdateSettings: widget.onUpdateSettings,
-                    onResetTasteProfile: _handleResetTasteProfile,
-                    onClose: _closeBottomShelf,
-                  ),
-                if (_showExitDialog)
-                  ExitDialog(
-                    onConfirmExit: () => widget.webOSPlatform.exitApp(),
-                    onCancel: _closeExitDialog,
-                  ),
-              ],
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) {
+            _handleBackPressed();
+          }
+        },
+        child: Focus(
+          focusNode: _rootFocusNode,
+          autofocus: true,
+          onKeyEvent: _handleKeyEvent,
+          child: Scaffold(
+            backgroundColor: CommonsTheme.canvasBackground,
+            body: MouseRegion(
+              onHover: (_) => _onPointerActivity(),
+              onEnter: (_) => _onPointerActivity(),
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  if (artwork != null)
+                    ArtworkFrame(
+                      artwork: artwork,
+                      matStyle: widget.settings.matStyle,
+                      transitionIndex: _transitionIndex,
+                      imageProviderBuilder: widget.imageProviderBuilder,
+                      onImageError: _handleImageError,
+                      onImageLoaded: _handleImageLoaded,
+                    )
+                  else if (_catalog != null)
+                    _EmptyFeedView(
+                      feedId: widget.settings.activeFeedId,
+                      allImagesFailed: _allImagesFailed,
+                      focusScopeNode: _emptyFocusScopeNode,
+                      autofocus: !_hasOpenOverlay,
+                      onBackToForYou: () => _handleSelectFeed('for_you'),
+                      onResetTaste: _handleResetTasteProfile,
+                      onRetry: _handleRetry,
+                    )
+                  else
+                    const ColoredBox(color: CommonsTheme.canvasBackground),
+                  if (showPill)
+                    LandscapeLocationPill(
+                      artwork: artwork,
+                      langCode: langCode,
+                      mode: widget.settings.locationPillMode,
+                      transitionIndex: _transitionIndex,
+                    ),
+                  if (_showHoverControls && !_hasOpenOverlay && artwork != null)
+                    _HoverControlsBar(
+                      isFavorite: widget.tasteEngine.isFavorite(artwork.id),
+                      onPrev: _goPrevious,
+                      onToggleFavorite: _toggleFavorite,
+                      onOpenInfo: _openPlacard,
+                      onOpenShelf: _openBottomShelf,
+                      onNext: () => _goNext(manual: true),
+                    ),
+                  if (_toastMessage != null)
+                    _ToastPill(
+                      message: _toastMessage!,
+                      icon: _toastIcon,
+                    ),
+                  if (_showPlacard && artwork != null)
+                    MuseumPlacard(
+                      artwork: artwork,
+                      langCode: langCode,
+                      isFavorite: widget.tasteEngine.isFavorite(artwork.id),
+                      onToggleFavorite: _toggleFavorite,
+                      onHideArtwork: _hideCurrentArtwork,
+                      onClose: _closePlacard,
+                    ),
+                  if (_showBottomShelf)
+                    BottomShelf(
+                      settings: widget.settings,
+                      onSelectFeed: _handleSelectFeed,
+                      onUpdateSettings: widget.onUpdateSettings,
+                      onResetTasteProfile: _handleResetTasteProfile,
+                      onClose: _closeBottomShelf,
+                    ),
+                  if (_showExitDialog)
+                    ExitDialog(
+                      onConfirmExit: () => widget.webOSPlatform.exitApp(),
+                      onCancel: _closeExitDialog,
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -884,13 +944,21 @@ class _ToastPill extends StatelessWidget {
 class _EmptyFeedView extends StatelessWidget {
   const _EmptyFeedView({
     required this.feedId,
+    required this.allImagesFailed,
+    required this.focusScopeNode,
+    required this.autofocus,
     required this.onBackToForYou,
     required this.onResetTaste,
+    required this.onRetry,
   });
 
   final String feedId;
+  final bool allImagesFailed;
+  final FocusScopeNode focusScopeNode;
+  final bool autofocus;
   final VoidCallback onBackToForYou;
   final VoidCallback onResetTaste;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -898,78 +966,104 @@ class _EmptyFeedView extends StatelessWidget {
     final isFavorites = feedId == 'favorites';
     final isNewToYou = feedId == 'new_to_you';
 
-    final title = isFavorites
-        ? l10n.emptyFavoritesTitle
-        : (isNewToYou ? l10n.emptyNewToYouTitle : l10n.emptyAllHiddenTitle);
-    final body = isFavorites
-        ? l10n.emptyFavoritesBody
-        : (isNewToYou ? l10n.emptyNewToYouBody : l10n.emptyAllHiddenBody);
+    final title = allImagesFailed
+        ? l10n.emptyOfflineTitle
+        : (isFavorites
+            ? l10n.emptyFavoritesTitle
+            : (isNewToYou ? l10n.emptyNewToYouTitle : l10n.emptyAllHiddenTitle));
+    final body = allImagesFailed
+        ? l10n.emptyOfflineBody
+        : (isFavorites
+            ? l10n.emptyFavoritesBody
+            : (isNewToYou ? l10n.emptyNewToYouBody : l10n.emptyAllHiddenBody));
+    final iconData = allImagesFailed
+        ? Icons.wifi_off_outlined
+        : (isFavorites
+            ? Icons.favorite_border
+            : Icons.photo_library_outlined);
 
-    return ColoredBox(
-      color: CommonsTheme.canvasBackground,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Container(
-              padding: const EdgeInsets.all(34),
-              decoration: BoxDecoration(
-                color: CommonsTheme.surfaceDark,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: CommonsTheme.borderSubtle),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Icon(
-                    isFavorites
-                        ? Icons.favorite_border
-                        : Icons.photo_library_outlined,
-                    size: 36,
-                    color: CommonsTheme.accentGold,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w600,
-                      color: CommonsTheme.textPrimary,
+    return FocusScope(
+      node: focusScopeNode,
+      autofocus: autofocus,
+      child: ColoredBox(
+        color: CommonsTheme.canvasBackground,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Container(
+                padding: const EdgeInsets.all(34),
+                decoration: BoxDecoration(
+                  color: CommonsTheme.surfaceDark,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: CommonsTheme.borderSubtle),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(
+                      iconData,
+                      size: 36,
+                      color: CommonsTheme.accentGold,
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    body,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      height: 1.45,
-                      color: CommonsTheme.textSecondary,
+                    const SizedBox(height: 16),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w600,
+                        color: CommonsTheme.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 26),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: <Widget>[
-                      if (feedId != 'for_you')
-                        CommonsFocusChip(
-                          label: l10n.emptyActionForYou,
-                          selected: true,
-                          autofocus: true,
-                          onPressed: onBackToForYou,
-                        ),
-                      if (!isFavorites && !isNewToYou)
-                        CommonsFocusChip(
-                          label: l10n.emptyActionResetTaste,
-                          destructive: true,
-                          autofocus: feedId == 'for_you',
-                          onPressed: onResetTaste,
-                        ),
-                    ],
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    Text(
+                      body,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        height: 1.45,
+                        color: CommonsTheme.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 26),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: <Widget>[
+                        if (allImagesFailed) ...<Widget>[
+                          CommonsFocusChip(
+                            label: l10n.emptyActionRetry,
+                            icon: Icons.refresh,
+                            selected: true,
+                            autofocus: true,
+                            onPressed: onRetry,
+                          ),
+                          if (feedId != 'for_you')
+                            CommonsFocusChip(
+                              label: l10n.emptyActionForYou,
+                              onPressed: onBackToForYou,
+                            ),
+                        ] else ...<Widget>[
+                          if (feedId != 'for_you')
+                            CommonsFocusChip(
+                              label: l10n.emptyActionForYou,
+                              selected: true,
+                              autofocus: true,
+                              onPressed: onBackToForYou,
+                            ),
+                          if (!isFavorites && !isNewToYou)
+                            CommonsFocusChip(
+                              label: l10n.emptyActionResetTaste,
+                              destructive: true,
+                              autofocus: feedId == 'for_you',
+                              onPressed: onResetTaste,
+                            ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

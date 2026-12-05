@@ -197,10 +197,19 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 컬렉션의 모든 작품을 이미 감상했습니다. 추천 작품으로 돌아가 명작을 다시 만나보세요.';
 
   @override
+  String get emptyOfflineTitle => '작품을 불러올 수 없습니다';
+
+  @override
+  String get emptyOfflineBody => 'TV의 인터넷 연결을 확인하거나 다시 시도하여 이 컬렉션을 불러오세요.';
+
+  @override
   String get emptyActionForYou => '추천 작품으로 돌아가기';
 
   @override
   String get emptyActionResetTaste => '취향 프로필 초기화';
+
+  @override
+  String get emptyActionRetry => '다시 시도';
 
   @override
   String get exitDialogTitle => '커먼즈 프레임을 종료할까요?';

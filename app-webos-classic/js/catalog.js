@@ -23,6 +23,10 @@
     return Object.prototype.hasOwnProperty.call(obj, key);
   }
 
+  function isHttpUrl(url) {
+    return typeof url === 'string' && (url.indexOf('https://') === 0 || url.indexOf('http://') === 0);
+  }
+
   function resolveCdnUrl(rawUrl, cdnBaseUrl) {
     if (typeof rawUrl !== 'string') return '';
     var trimmed = rawUrl.trim();
@@ -171,7 +175,7 @@
     }
 
     if (!VALID_LICENSES.has(license)) return null;
-    if (sourceUrl.indexOf('https://') !== 0 && sourceUrl.indexOf('http://') !== 0) {
+    if (!isHttpUrl(sourceUrl)) {
       return null;
     }
     if (!VALID_ASPECT_CLASSES.has(aspectClass)) return null;
@@ -199,6 +203,9 @@
 
     var resolvedImageUrl = resolveCdnUrl(rawImageUrl, cdnBaseUrl);
     var resolvedThumbUrl = resolveCdnUrl(rawThumbUrl, cdnBaseUrl);
+    if (!isHttpUrl(resolvedImageUrl) || !isHttpUrl(resolvedThumbUrl)) {
+      return null;
+    }
 
     return {
       id: id,

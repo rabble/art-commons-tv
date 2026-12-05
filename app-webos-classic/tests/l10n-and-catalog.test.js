@@ -345,6 +345,30 @@ test('loadCatalog resolves relative CDN URLs, caches in storage, and falls back 
     resolveCdnUrl('/art/x.webp', 'https://commons.b-cdn.net/'),
     'https://commons.b-cdn.net/art/x.webp'
   );
+
+  // Invalid resolved image_url / thumb_url schemes are rejected cleanly
+  const { validateArtwork } = require('../js/catalog.js');
+  assert.equal(
+    validateArtwork(
+      makeSampleArtwork({ image_url: 'javascript:alert(1)' }),
+      ''
+    ),
+    null
+  );
+  assert.equal(
+    validateArtwork(
+      makeSampleArtwork({ thumb_url: 'ftp://example.org/thumb.webp' }),
+      ''
+    ),
+    null
+  );
+  assert.equal(
+    validateArtwork(
+      makeSampleArtwork({ image_url: 'art/rel/display.webp' }),
+      ''
+    ),
+    null
+  );
 });
 
 test('qr.js produces valid QR Code Model 2 matrices and SVG markup that round-trip byte payload', function () {
@@ -576,6 +600,113 @@ function buildFunctionMask(version, size) {
   return fn;
 }
 
+test('webOSTV.js bridges PalmSystem.platformBack and PalmServiceBridge without overwriting host webOS', function () {
+  const src = fs.readFileSync(path.resolve(__dirname, '../js/webOSTV.js'), 'utf8');
+
+  // 1. Bridges PalmSystem and PalmServiceBridge on webOS 6-25 TVs
+  let palmBackCount = 0;
+  const calls = [];
+  function MockPalmServiceBridge() {
+    this.onservicecallback = null;
+    this.cancelled = false;
+  }
+  MockPalmServiceBridge.prototype.call = function (uri, paramsJson) {
+    calls.push({ uri: uri, params: JSON.parse(paramsJson), bridge: this });
+  };
+  MockPalmServiceBridge.prototype.cancel = function () {
+    this.cancelled = true;
+  };
+
+  const tvSandbox = {
+    JSON: JSON,
+    Object: Object,
+    String: String,
+    PalmSystem: {
+      platformBack: function () {
+        palmBackCount += 1;
+      },
+    },
+    PalmServiceBridge: MockPalmServiceBridge,
+    close: function () {
+      throw new Error('Should prefer PalmSystem.platformBack');
+    },
+  };
+  tvSandbox.window = tvSandbox;
+  tvSandbox.globalThis = tvSandbox;
+
+  vm.runInNewContext(src, tvSandbox, { filename: 'webOSTV.js' });
+  assert.ok(tvSandbox.webOS);
+  tvSandbox.webOS.platformBack();
+  assert.equal(palmBackCount, 1);
+
+  let okPayload = null;
+  let failPayload = null;
+  tvSandbox.webOS.service.request('luna://com.webos.settingsservice', {
+    method: 'getSystemSettings',
+    parameters: { keys: ['localeInfo'] },
+    onSuccess: function (res) { okPayload = res; },
+    onFailure: function (err) { failPayload = err; },
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].uri, 'luna://com.webos.settingsservice/getSystemSettings');
+  assert.deepEqual(calls[0].params, { keys: ['localeInfo'] });
+  calls[0].bridge.onservicecallback(
+    JSON.stringify({
+      returnValue: true,
+      settings: { localeInfo: { locales: { UI: 'ko-KR' } } },
+    })
+  );
+  assert.equal(okPayload.settings.localeInfo.locales.UI, 'ko-KR');
+  assert.equal(failPayload, null);
+  assert.equal(calls[0].bridge.cancelled, true);
+
+  // Error callback path
+  tvSandbox.webOS.service.request('luna://com.webos.settingsservice', {
+    method: 'getSystemSettings',
+    parameters: { keys: ['localeInfo'] },
+    onSuccess: function () { throw new Error('Should not succeed'); },
+    onFailure: function (err) { failPayload = err; },
+  });
+  calls[1].bridge.onservicecallback(JSON.stringify({ returnValue: false, errorCode: 404 }));
+  assert.equal(failPayload.errorCode, 404);
+
+  // 2. Desktop browser no-op safety when PalmSystem and PalmServiceBridge are absent
+  let closed = 0;
+  let desktopFailed = null;
+  const desktopSandbox = {
+    JSON: JSON,
+    Object: Object,
+    String: String,
+    close: function () { closed += 1; },
+  };
+  desktopSandbox.window = desktopSandbox;
+  desktopSandbox.globalThis = desktopSandbox;
+  vm.runInNewContext(src, desktopSandbox, { filename: 'webOSTV.js' });
+  desktopSandbox.webOS.platformBack();
+  assert.equal(closed, 1);
+  const handle = desktopSandbox.webOS.service.request('luna://com.webos.settingsservice', {
+    method: 'getSystemSettings',
+    onFailure: function (err) { desktopFailed = err; },
+  });
+  assert.equal(desktopFailed.returnValue, false);
+  assert.equal(typeof handle.cancel, 'function');
+  handle.cancel();
+
+  // 3. Does NOT overwrite an existing host-provided window.webOS
+  const hostWebOS = { customHostMarker: true, platformBack: function () {} };
+  const hostSandbox = {
+    JSON: JSON,
+    Object: Object,
+    String: String,
+    webOS: hostWebOS,
+  };
+  hostSandbox.window = hostSandbox;
+  hostSandbox.globalThis = hostSandbox;
+  vm.runInNewContext(src, hostSandbox, { filename: 'webOSTV.js' });
+  assert.equal(hostSandbox.webOS, hostWebOS);
+  assert.equal(hostSandbox.webOS.customHostMarker, true);
+});
+
 test('ES2019 compatibility guard: app-webos-classic/js/*.js has zero ES2020+ syntax', function () {
   const jsDir = path.resolve(__dirname, '../js');
   const files = fs
@@ -585,6 +716,7 @@ test('ES2019 compatibility guard: app-webos-classic/js/*.js has zero ES2020+ syn
     })
     .sort();
 
+  assert.ok(files.indexOf('webOSTV.js') !== -1);
   assert.ok(files.indexOf('taste-engine.js') !== -1);
   assert.ok(files.indexOf('catalog.js') !== -1);
   assert.ok(files.indexOf('qr.js') !== -1);
@@ -863,6 +995,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
   sandbox.globalThis = sandbox;
 
   const loadOrder = [
+    'webOSTV.js',
     'l10n.generated.js',
     'starter-catalog.generated.js',
     'taste-engine.js',
@@ -972,7 +1105,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
     assert.ok(tasteStored.tag_scores[k] >= 0, 'Unexpected penalty on ' + k);
   });
 
-  // All remaining artworks failing terminates cleanly in empty-state without throwing
+  // All remaining artworks failing terminates cleanly in empty-state with new offline copy & Retry
   for (let i = 0; i < starterCatalog.artworks.length; i += 1) {
     const errTarget = ids['frame-img-a'].onerror
       ? ids['frame-img-a']
@@ -981,4 +1114,245 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
     errTarget.onerror();
   }
   assert.equal(ids['empty-state'].classList.contains('is-hidden'), false);
+  // Active lang was switched to 'ko' earlier
+  assert.equal(
+    ids['empty-state'].querySelector('.empty-title').textContent,
+    l10n.ui.ko.empty_offline_title
+  );
+  assert.equal(
+    ids['empty-state'].querySelector('.empty-body').textContent,
+    l10n.ui.ko.empty_offline_body
+  );
+  const retryBtn = ids['empty-state'].querySelector('[data-focus-id="empty-retry"]');
+  assert.ok(retryBtn !== null);
+  assert.equal(retryBtn.textContent, l10n.ui.ko.empty_action_retry);
+
+  // Switch back to English and verifyRetry recovers & openShelf focuses active feed chip
+  retryBtn.click();
+  triggerActiveImageLoad();
+  sendKey(40, 'ArrowDown');
+  const langEnBtn = ids['shelf-overlay'].querySelector('[data-focus-id="lang-en"]');
+  langEnBtn.click();
+  const catLandscapesBtn = ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:landscapes"]');
+  catLandscapesBtn.click();
+  triggerActiveImageLoad();
+  sendKey(27, 'Escape');
+  // Re-opening shelf must focus active feed chip ('feed-cat:landscapes'), not hardcoded 'feed-for_you'
+  sendKey(40, 'ArrowDown');
+  assert.equal(
+    mockDoc.activeElement && mockDoc.activeElement.getAttribute('data-focus-id'),
+    'feed-cat:landscapes'
+  );
+  sendKey(27, 'Escape');
+});
+
+test('app.js defers recordShown until onload and guards 1-item manual skip', function () {
+  const jsDir = path.resolve(__dirname, '../js');
+  const activeTimers = [];
+  let timerSeq = 0;
+  function createMockEl(tag, id) {
+    const el = {
+      tagName: (tag || 'div').toUpperCase(),
+      id: id || '',
+      className: '',
+      style: {},
+      attributes: {},
+      children: [],
+      listeners: {},
+      _textContent: '',
+      _innerHTML: '',
+      scrollTop: 0,
+      onload: null,
+      onerror: null,
+      src: '',
+      muted: false,
+      loop: false,
+      srcObject: null,
+      pause: function () {},
+      play: function () { return Promise.resolve(); },
+      setAttribute: function (k, v) { el.attributes[k] = String(v); },
+      getAttribute: function (k) { return el.attributes[k] || null; },
+      removeAttribute: function (k) {
+        delete el.attributes[k];
+        if (k === 'src') el.src = '';
+      },
+      appendChild: function (child) { el.children.push(child); return child; },
+      removeChild: function (child) {
+        const idx = el.children.indexOf(child);
+        if (idx !== -1) el.children.splice(idx, 1);
+      },
+      addEventListener: function (evt, fn) {
+        if (!el.listeners[evt]) el.listeners[evt] = [];
+        el.listeners[evt].push(fn);
+      },
+      dispatchEvent: function (evt) {
+        (el.listeners[evt.type] || []).forEach(function (fn) { fn(evt); });
+      },
+      click: function () {
+        el.dispatchEvent({ type: 'click', stopPropagation: function () {} });
+      },
+      focus: function () { mockDoc.activeElement = el; },
+      getBoundingClientRect: function () { return { left: 10, top: 10, width: 100, height: 40 }; },
+      querySelectorAll: function (sel) {
+        const out = [];
+        function walk(n) {
+          n.children.forEach(function (c) {
+            if (sel === '[data-focusable="true"]' && c.attributes['data-focusable'] === 'true') out.push(c);
+            const m = sel.match(/^\[data-focus-id="([^"]+)"\]$/);
+            if (m && c.attributes['data-focus-id'] === m[1]) out.push(c);
+            if (sel.charAt(0) === '.' && (c.className || '').split(/\s+/).indexOf(sel.substring(1)) !== -1) out.push(c);
+            walk(c);
+          });
+        }
+        walk(el);
+        return out;
+      },
+      querySelector: function (sel) {
+        const all = el.querySelectorAll(sel);
+        return all.length > 0 ? all[0] : null;
+      },
+    };
+    el.classList = {
+      add: function (cls) {
+        const p = (el.className || '').split(/\s+/).filter(Boolean);
+        if (p.indexOf(cls) === -1) p.push(cls);
+        el.className = p.join(' ');
+      },
+      remove: function (cls) {
+        el.className = (el.className || '').split(/\s+/).filter(function (c) { return c !== cls; }).join(' ');
+      },
+      contains: function (cls) {
+        return (el.className || '').split(/\s+/).filter(Boolean).indexOf(cls) !== -1;
+      },
+    };
+    Object.defineProperty(el, 'firstChild', { get: function () { return el.children[0] || null; } });
+    Object.defineProperty(el, 'textContent', {
+      get: function () {
+        if (el.children.length === 0) return el._textContent;
+        return el.children.map(function (c) { return c.textContent; }).join('');
+      },
+      set: function (val) {
+        el.children = [];
+        el._textContent = String(val == null ? '' : val);
+      },
+    });
+    Object.defineProperty(el, 'innerHTML', {
+      get: function () { return el._innerHTML; },
+      set: function (val) {
+        el._innerHTML = String(val);
+        el.children = [];
+        if (el._innerHTML.indexOf('<svg') !== -1) {
+          el.children.push(createMockEl('svg', ''));
+        }
+      },
+    });
+    return el;
+  }
+
+  const ids = {};
+  [
+    'gallery-root',
+    'frame-layer-a',
+    'frame-layer-b',
+    'frame-img-a',
+    'frame-img-b',
+    'empty-state',
+    'location-pill',
+    'hover-controls',
+    'toast-pill',
+    'placard-overlay',
+    'shelf-overlay',
+    'exit-overlay',
+    'keepalive-video',
+  ].forEach(function (id) {
+    ids[id] = createMockEl(id.indexOf('img') !== -1 ? 'img' : 'div', id);
+  });
+  const docListeners = {};
+  const mockDoc = {
+    title: '',
+    activeElement: ids['gallery-root'],
+    getElementById: function (id) { return ids[id] || null; },
+    createElement: function (tag) { return createMockEl(tag, ''); },
+    addEventListener: function (evt, fn) {
+      if (!docListeners[evt]) docListeners[evt] = [];
+      docListeners[evt].push(fn);
+    },
+  };
+  const mockStorage = createMemoryStorage();
+  const singleWorkCatalog = {
+    version: 1,
+    generated_at: '2026-12-05T00:00:00Z',
+    artworks: [
+      makeSampleArtwork({
+        id: 'solo-classic',
+        tags: ['solo_classic_tag'],
+        image_url: 'https://cdn.example.org/art/solo-classic/display.webp',
+        thumb_url: 'https://cdn.example.org/art/solo-classic/thumb.webp',
+      }),
+    ],
+  };
+  const sandbox = {
+    console: console,
+    Math: Math,
+    Date: Date,
+    JSON: JSON,
+    Set: Set,
+    Map: Map,
+    Array: Array,
+    Object: Object,
+    String: String,
+    Number: Number,
+    RegExp: RegExp,
+    Error: Error,
+    Promise: Promise,
+    isFinite: isFinite,
+    parseInt: parseInt,
+    navigator: { language: 'en-US' },
+    document: mockDoc,
+    localStorage: mockStorage,
+    COMMONS_STARTER_CATALOG: singleWorkCatalog,
+    Image: function () { return { decoding: '', src: '' }; },
+    setTimeout: function (fn, ms) {
+      const id = ++timerSeq;
+      activeTimers.push({ id: id, fn: fn, ms: ms, cleared: false });
+      return id;
+    },
+    clearTimeout: function (id) {
+      activeTimers.forEach(function (t) { if (t.id === id) t.cleared = true; });
+    },
+    setInterval: function (fn, ms) { return ++timerSeq; },
+    clearInterval: function () {},
+    close: function () {},
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  ['webOSTV.js', 'l10n.generated.js', 'taste-engine.js', 'catalog.js', 'qr.js', 'app.js'].forEach(
+    function (file) {
+      vm.runInNewContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), sandbox, { filename: file });
+    }
+  );
+
+  // Before onload fires, solo-classic must NOT be marked seen
+  assert.equal(mockStorage.getItem('commons_frame.taste_profile.v1'), null);
+
+  // If image fails before onload, it is still NOT marked seen (New to You unaffected)
+  const imgEl = ids['frame-img-a'].onerror ? ids['frame-img-a'] : ids['frame-img-b'];
+  imgEl.onerror();
+  assert.equal(mockStorage.getItem('commons_frame.taste_profile.v1'), null);
+
+  // Retry loads image -> onload marks seen
+  const retryBtn = ids['empty-state'].querySelector('[data-focus-id="empty-retry"]');
+  retryBtn.click();
+  const loadedImg = ids['frame-img-a'].onload ? ids['frame-img-a'] : ids['frame-img-b'];
+  loadedImg.onload();
+  let stored = JSON.parse(mockStorage.getItem('commons_frame.taste_profile.v1'));
+  assert.ok(stored.recent_seen_micros['solo-classic'] > 0);
+
+  // Manual Right on 1-item feed within 12s fast-skip window must NOT record skip penalty
+  (docListeners.keydown || []).forEach(function (fn) {
+    fn({ keyCode: 39, which: 39, key: 'ArrowRight', preventDefault: function () {} });
+  });
+  stored = JSON.parse(mockStorage.getItem('commons_frame.taste_profile.v1'));
+  assert.equal(stored.tag_scores['solo_classic_tag'] || 0, 0);
 });

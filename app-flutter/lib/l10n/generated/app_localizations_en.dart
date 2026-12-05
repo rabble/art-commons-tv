@@ -200,10 +200,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every artwork in this collection has already appeared. Switch to For You to revisit favorites and classics.';
 
   @override
+  String get emptyOfflineTitle => 'Unable to Load Artworks';
+
+  @override
+  String get emptyOfflineBody =>
+      'Check your TV\'s internet connection or try again to reload this collection.';
+
+  @override
   String get emptyActionForYou => 'Back to For You';
 
   @override
   String get emptyActionResetTaste => 'Reset Taste Profile';
+
+  @override
+  String get emptyActionRetry => 'Retry';
 
   @override
   String get exitDialogTitle => 'Exit Commons Frame?';
