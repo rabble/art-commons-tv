@@ -1,0 +1,29 @@
+{
+  "name": "Commons Frame — LG flutter-webos (Ubuntu 24.04)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "runArgs": [
+    "--platform=linux/amd64"
+  ],
+  "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspace,type=bind,consistency=cached",
+  "workspaceFolder": "/workspace/app-flutter",
+  "containerEnv": {
+    "WEBOS_NDK_ACCEPT_EULA": "1",
+    "FLUTTER_WEBOS_HOME": "/opt/flutter-webos"
+  },
+  "forwardPorts": [
+    8080,
+    9999
+  ],
+  "postCreateCommand": "if command -v flutter-webos >/dev/null 2>&1; then flutter-webos doctor -v; else echo 'NOTE: Base Ubuntu 24.04 container started. To build webOS .ipk packages, use LG official devcontainer (https://github.com/lg-flutter-webos/devcontainer) with WEBOS_NDK_ACCEPT_EULA=1.'; fi",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Dart-Code.flutter",
+        "Dart-Code.dart-code"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
+}
