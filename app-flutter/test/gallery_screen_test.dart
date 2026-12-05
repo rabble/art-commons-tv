@@ -1,0 +1,1155 @@
+import 'dart:convert';
+import 'dart:math';
+import 'dart:ui' as ui show KeyData, KeyEventType, PointerDeviceKind;
+
+import 'package:commons_frame/l10n/generated/app_localizations.dart';
+import 'package:commons_frame/main.dart';
+import 'package:commons_frame/models/artwork.dart';
+import 'package:commons_frame/models/catalog.dart';
+import 'package:commons_frame/models/frame_settings.dart';
+import 'package:commons_frame/services/catalog_repository.dart';
+import 'package:commons_frame/services/taste_engine.dart';
+import 'package:commons_frame/services/taste_store.dart';
+import 'package:commons_frame/services/webos_platform.dart';
+import 'package:commons_frame/ui/artwork_frame.dart';
+import 'package:commons_frame/ui/bottom_shelf.dart';
+import 'package:commons_frame/ui/exit_dialog.dart';
+import 'package:commons_frame/ui/landscape_location_pill.dart';
+import 'package:commons_frame/ui/museum_placard.dart';
+import 'package:commons_frame/ui/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+/// Valid 1x1 dark charcoal PNG bytes for deterministic offline widget testing.
+final Uint8List _validPngBytes = Uint8List.fromList(<int>[
+  137,
+  80,
+  78,
+  71,
+  13,
+  10,
+  26,
+  10,
+  0,
+  0,
+  0,
+  13,
+  73,
+  72,
+  68,
+  82,
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  1,
+  8,
+  6,
+  0,
+  0,
+  0,
+  31,
+  21,
+  196,
+  137,
+  0,
+  0,
+  0,
+  13,
+  73,
+  68,
+  65,
+  84,
+  120,
+  156,
+  99,
+  80,
+  80,
+  80,
+  248,
+  15,
+  0,
+  2,
+  36,
+  1,
+  96,
+  251,
+  160,
+  90,
+  138,
+  0,
+  0,
+  0,
+  0,
+  73,
+  69,
+  78,
+  68,
+  174,
+  66,
+  96,
+  130,
+]);
+
+/// Invalid bytes that cause Flutter's image decoder to invoke Image.errorBuilder.
+final Uint8List _invalidImageBytes = Uint8List.fromList(<int>[1, 2, 3, 4, 5]);
+
+class _FixedRandom implements Random {
+  _FixedRandom({this.doubleValue = 0.9, this.intValue = 0});
+
+  final double doubleValue;
+  final int intValue;
+
+  @override
+  bool nextBool() => doubleValue >= 0.5;
+
+  @override
+  double nextDouble() => doubleValue;
+
+  @override
+  int nextInt(int max) => max <= 0 ? 0 : intValue % max;
+}
+
+class _FakeWebOSPlatform extends WebOSPlatform {
+  _FakeWebOSPlatform({this.systemLocale});
+
+  Locale? systemLocale;
+  int keepAwakeCalls = 0;
+  bool? lastKeepAwakeEnabled;
+  int exitAppCalls = 0;
+
+  @override
+  Future<void> enableKeepAwake({bool enabled = true}) async {
+    keepAwakeCalls++;
+    lastKeepAwakeEnabled = enabled;
+  }
+
+  @override
+  Future<Locale?> detectSystemLocale() async => systemLocale;
+
+  @override
+  Future<void> exitApp() async {
+    exitAppCalls++;
+  }
+}
+
+Artwork _makeArtwork({
+  required String id,
+  required String title,
+  String artist = 'Albert Bierstadt',
+  String year = '1868',
+  String medium = 'Oil on canvas',
+  String sourceInstitution = 'National Gallery of Art',
+  String institutionSlug = 'nga',
+  String license = 'CC0 1.0',
+  List<String> categories = const <String>['landscapes'],
+  List<String> tags = const <String>['mountains', 'valley'],
+  String aspectClass = 'widescreen',
+  int width = 1920,
+  int height = 1080,
+  String dominantHex = '#68745a',
+  String mood = 'warm',
+  Map<String, String>? depictedLocation = const <String, String>{
+    'en': 'Yosemite Valley, California',
+    'ko': '캘리포니아 요세미티 밸리',
+  },
+}) {
+  return Artwork(
+    id: id,
+    title: title,
+    artist: artist,
+    year: year,
+    medium: medium,
+    sourceInstitution: sourceInstitution,
+    institutionSlug: institutionSlug,
+    license: license,
+    attributionText: '$artist, $title ($year). $sourceInstitution, $license.',
+    sourceUrl: 'https://example.org/works/$id',
+    categories: categories,
+    tags: tags,
+    aspectClass: aspectClass,
+    width: width,
+    height: height,
+    dominantHex: dominantHex,
+    mood: mood,
+    depictedLocation: depictedLocation,
+    imageUrl: 'https://cdn.example.org/art/$id/display.webp',
+    thumbUrl: 'https://cdn.example.org/art/$id/thumb.webp',
+  );
+}
+
+Catalog _buildMixedCatalog() {
+  return Catalog(
+    version: 1,
+    generatedAt: '2026-12-05T00:00:00Z',
+    source: CatalogSource.cache,
+    artworks: <Artwork>[
+      _makeArtwork(
+        id: 'land-yosemite',
+        title: 'Among the Sierra Nevada',
+        artist: 'Albert Bierstadt',
+        sourceInstitution: 'National Gallery of Art',
+        institutionSlug: 'nga',
+        categories: const <String>['landscapes', 'national_parks'],
+        tags: const <String>['sierra', 'mountains', 'yosemite'],
+        aspectClass: 'widescreen',
+        dominantHex: '#7d8a69',
+        depictedLocation: const <String, String>{
+          'en': 'Yosemite Valley, California',
+          'ko': '캘리포니아 요세미티 밸리',
+        },
+      ),
+      _makeArtwork(
+        id: 'land-giverny',
+        title: 'Water Lilies at Giverny',
+        artist: 'Claude Monet',
+        sourceInstitution: 'Art Institute of Chicago',
+        institutionSlug: 'aic',
+        categories: const <String>['landscapes', 'impressionism'],
+        tags: const <String>['water-lilies', 'pond', 'giverny'],
+        aspectClass: 'standard',
+        width: 1600,
+        height: 1200,
+        dominantHex: '#4f6d7a',
+        depictedLocation: const <String, String>{
+          'en': 'Giverny, Normandy, France',
+          'ko': '프랑스 노르망디 지베르니',
+        },
+      ),
+      _makeArtwork(
+        id: 'portrait-milkmaid',
+        title: 'The Milkmaid',
+        artist: 'Johannes Vermeer',
+        sourceInstitution: 'Rijksmuseum',
+        institutionSlug: 'rijksmuseum',
+        categories: const <String>['dutch_masters', 'portraits'],
+        tags: const <String>['vermeer', 'interior'],
+        aspectClass: 'portrait',
+        width: 1200,
+        height: 1600,
+        dominantHex: '#d4af37',
+        depictedLocation: null,
+      ),
+      _makeArtwork(
+        id: 'ukiyo-wave',
+        title: 'The Great Wave',
+        artist: 'Katsushika Hokusai',
+        sourceInstitution: 'The Metropolitan Museum of Art',
+        institutionSlug: 'met',
+        categories: const <String>['ukiyo_e', 'seascapes'],
+        tags: const <String>['wave', 'fuji', 'ocean'],
+        aspectClass: 'standard',
+        width: 1600,
+        height: 1120,
+        dominantHex: '#2c4c6b',
+        depictedLocation: const <String, String>{
+          'en': '   ',
+        },
+      ),
+      _makeArtwork(
+        id: 'extra-1',
+        title: 'Nocturne in Black and Gold',
+        artist: 'James McNeill Whistler',
+        sourceInstitution: 'Cleveland Museum of Art',
+        institutionSlug: 'cma',
+        categories: const <String>['night_nocturnes'],
+        tags: const <String>['night', 'fireworks'],
+        aspectClass: 'portrait',
+        width: 1200,
+        height: 1600,
+        dominantHex: '#1c2430',
+        depictedLocation: null,
+      ),
+      _makeArtwork(
+        id: 'extra-2',
+        title: 'Water Lilies',
+        artist: 'Odilon Redon',
+        sourceInstitution: 'The Metropolitan Museum of Art',
+        institutionSlug: 'met',
+        categories: const <String>['botanical'],
+        tags: const <String>['floral'],
+        aspectClass: 'standard',
+        width: 1600,
+        height: 1200,
+        dominantHex: '#3c5a4c',
+        depictedLocation: null,
+      ),
+      _makeArtwork(
+        id: 'extra-3',
+        title: 'Grand Canyon Sunset',
+        artist: 'Thomas Moran',
+        sourceInstitution: 'U.S. National Park Service',
+        institutionSlug: 'nps',
+        categories: const <String>['national_parks'],
+        tags: const <String>['canyon'],
+        aspectClass: 'widescreen',
+        dominantHex: '#7e4a32',
+        depictedLocation: const <String, String>{
+          'en': 'Grand Canyon, Arizona',
+          'ko': '애리조나 그랜드 캐니언',
+        },
+      ),
+      _makeArtwork(
+        id: 'extra-4',
+        title: 'Blue Ridge Mist',
+        artist: 'Carol M. Highsmith',
+        sourceInstitution: 'Library of Congress',
+        institutionSlug: 'loc',
+        categories: const <String>['skies_sunsets'],
+        tags: const <String>['mist'],
+        aspectClass: 'widescreen',
+        dominantHex: '#435b73',
+        depictedLocation: const <String, String>{
+          'en': 'Blue Ridge Mountains, Virginia',
+        },
+      ),
+    ],
+  );
+}
+
+({
+  InMemoryTasteStore store,
+  CatalogRepository repo,
+  TasteEngine engine,
+  _FakeWebOSPlatform platform,
+}) _createHarness({
+  Catalog? catalog,
+  FrameSettings initialSettings = const FrameSettings(),
+  Locale? systemLocale,
+}) {
+  final effectiveCatalog = catalog ?? _buildMixedCatalog();
+  final store = InMemoryTasteStore(
+    initialSettings: initialSettings,
+    initialCatalogJson: jsonEncode(effectiveCatalog.toJson()),
+  );
+  final repo = CatalogRepository(
+    cdnBaseUrl: '',
+    cacheStore: store,
+    httpClient: MockClient((_) async => http.Response('unused', 500)),
+  );
+  final engine = TasteEngine(
+    store: store,
+    random: _FixedRandom(doubleValue: 0.9, intValue: 0),
+  );
+  final platform = _FakeWebOSPlatform(systemLocale: systemLocale);
+  return (store: store, repo: repo, engine: engine, platform: platform);
+}
+
+void _configureTvViewport(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1920, 1080);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+}
+
+Future<void> _pumpGallery(
+  WidgetTester tester, {
+  required CatalogRepository repo,
+  required InMemoryTasteStore store,
+  required TasteEngine engine,
+  required _FakeWebOSPlatform platform,
+  ImageProviderBuilder? imageProviderBuilder,
+}) async {
+  await tester.pumpWidget(
+    CommonsFrameApp(
+      catalogRepository: repo,
+      tasteStore: store,
+      tasteEngine: engine,
+      webOSPlatform: platform,
+      imageProviderBuilder:
+          imageProviderBuilder ?? (_) => MemoryImage(_validPngBytes),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
+Future<void> _sendGoBack(WidgetTester tester) async {
+  tester.binding.platformDispatcher.onKeyData?.call(
+    ui.KeyData(
+      type: ui.KeyEventType.down,
+      physical: PhysicalKeyboardKey.browserBack.usbHidUsage,
+      logical: LogicalKeyboardKey.goBack.keyId,
+      timeStamp: Duration.zero,
+      character: null,
+      synthesized: true,
+    ),
+  );
+  tester.binding.platformDispatcher.onKeyData?.call(
+    ui.KeyData(
+      type: ui.KeyEventType.up,
+      physical: PhysicalKeyboardKey.browserBack.usbHidUsage,
+      logical: LogicalKeyboardKey.goBack.keyId,
+      timeStamp: Duration.zero,
+      character: null,
+      synthesized: true,
+    ),
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('CommonsFrame Gallery UI & 10-Foot Remote UX', () {
+    testWidgets('launches_straight_into_artwork_with_no_login',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness();
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      // Straight-to-art: zero login/sign-in prompts, ArtworkFrame + Pill visible.
+      expect(find.textContaining('Sign in'), findsNothing);
+      expect(find.textContaining('Log in'), findsNothing);
+      expect(find.byType(ArtworkFrame), findsOneWidget);
+      expect(find.byType(LandscapeLocationPill), findsOneWidget);
+      expect(find.text('Yosemite Valley, California'), findsOneWidget);
+
+      // Multi-hour OLED TV imageCache safety caps are enforced.
+      expect(PaintingBinding.instance.imageCache.maximumSize, equals(20));
+      expect(
+        PaintingBinding.instance.imageCache.maximumSizeBytes,
+        equals(64 << 20),
+      );
+
+      // OLED keep-awake invoked cleanly on launch.
+      expect(h.platform.keepAwakeCalls, greaterThanOrEqualTo(1));
+      expect(h.platform.lastKeepAwakeEnabled, isTrue);
+
+      // Dark Gallery Mat computes low-luminance OLED-safe tint (HSL L <= 0.10).
+      final matColor = computeDarkGalleryMatColor('#ffffff');
+      expect(HSLColor.fromColor(matColor).lightness, lessThanOrEqualTo(0.10));
+    });
+
+    testWidgets('location_pill_alternates_corners_and_hides_for_non_landscapes',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness();
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      // Artwork 1 (Yosemite): corner 0 -> bottomLeft
+      expect(find.byType(LandscapeLocationPill), findsOneWidget);
+      expect(find.text('Yosemite Valley, California'), findsOneWidget);
+      final align1 = tester.widget<Align>(
+        find.descendant(
+          of: find.byType(LandscapeLocationPill),
+          matching: find.byType(Align),
+        ),
+      );
+      expect(align1.alignment, equals(Alignment.bottomLeft));
+
+      // Wait past 12s fast-skip threshold so shared tags are not penalized,
+      // then press Right -> Artwork 2 (Giverny): corner 1 -> bottomRight
+      await tester.pump(const Duration(seconds: 13));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(LandscapeLocationPill), findsOneWidget);
+      expect(find.text('Giverny, Normandy, France'), findsOneWidget);
+      final align2 = tester.widget<Align>(
+        find.descendant(
+          of: find.byType(LandscapeLocationPill),
+          matching: find.byType(Align),
+        ),
+      );
+      expect(align2.alignment, equals(Alignment.bottomRight));
+
+      // Press Right -> Artwork 3 (The Milkmaid, depictedLocation == null): zero pill
+      await tester.pump(const Duration(seconds: 13));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final frame3 = tester.widget<ArtworkFrame>(find.byType(ArtworkFrame));
+      expect(frame3.artwork.id, equals('portrait-milkmaid'));
+      expect(find.byType(LandscapeLocationPill), findsNothing);
+
+      // Press Right -> Artwork 4 (whitespace-only depictedLocation): zero pill
+      await tester.pump(const Duration(seconds: 13));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final frame4 = tester.widget<ArtworkFrame>(find.byType(ArtworkFrame));
+      expect(frame4.artwork.id, equals('ukiyo-wave'));
+      expect(find.byType(LandscapeLocationPill), findsNothing);
+    });
+
+    testWidgets(
+        'remote_ok_toggles_museum_placard_with_cc0_badge_and_hide_action',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness();
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      final initialFrame =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame));
+      final firstArtwork = initialFrame.artwork;
+
+      // Press Up to Favorite/Like on bare canvas
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+      expect(h.engine.isFavorite(firstArtwork.id), isTrue);
+      expect(find.text('Saved to Favorites'), findsOneWidget);
+
+      // Press OK/Enter to open Museum Placard
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(MuseumPlacard), findsOneWidget);
+      expect(find.text(firstArtwork.title), findsOneWidget);
+      expect(find.text(firstArtwork.sourceInstitution), findsOneWidget);
+      expect(find.text('CC0 Public Domain'), findsOneWidget);
+      expect(find.byType(QrImageView), findsOneWidget);
+      expect(find.text('Less like this'), findsOneWidget);
+
+      // Tap "Less like this" -> hides artwork, closes placard, advances immediately
+      await tester.tap(find.text('Less like this'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(h.engine.isHidden(firstArtwork.id), isTrue);
+      expect(h.engine.isFavorite(firstArtwork.id), isFalse);
+      expect(find.byType(MuseumPlacard), findsNothing);
+
+      final nextFrame = tester.widget<ArtworkFrame>(find.byType(ArtworkFrame));
+      expect(nextFrame.artwork.id, isNot(equals(firstArtwork.id)));
+    });
+
+    testWidgets('remote_down_opens_shelf_with_16_categories_and_korean_switch',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness();
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      // Press ArrowDown to open Bottom Shelf
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(BottomShelf), findsOneWidget);
+
+      // Smart feeds present
+      expect(find.text('For You'), findsOneWidget);
+      expect(find.text('Favorites'), findsOneWidget);
+      expect(find.text('New to You'), findsOneWidget);
+
+      // All 16 categories rendered
+      final expectedCategoryLabels = <String>[
+        'Landscapes',
+        'National Parks & Wild Nature',
+        'Seascapes & Oceans',
+        'Skies, Clouds & Sunsets',
+        'Night & Nocturnes',
+        'Impressionism',
+        'Japanese Woodblock Prints (Ukiyo-e)',
+        'East Asian Ink & Scrolls',
+        'Dutch & Flemish Masters',
+        'Renaissance & Classical',
+        'Architecture & Historic Cities',
+        'Botanical & Floral',
+        'Animals & Wildlife',
+        'Still Life',
+        'Abstract, Modern & Geometric',
+        'Portraits & Figures',
+      ];
+      expect(expectedCategoryLabels.length,
+          equals(Artwork.validCategorySlugs.length));
+      for (final label in expectedCategoryLabels) {
+        expect(find.text(label), findsOneWidget);
+      }
+
+      // All 7 institutions rendered
+      for (final inst in <String>[
+        'The Metropolitan Museum of Art',
+        'Art Institute of Chicago',
+        'Cleveland Museum of Art',
+        'National Gallery of Art',
+        'Rijksmuseum',
+        'U.S. National Park Service',
+        'Library of Congress',
+      ]) {
+        expect(find.text(inst), findsOneWidget);
+      }
+
+      // Scroll to and tap Korean language chip ('한국어')
+      await tester.ensureVisible(find.text('한국어'));
+      await tester.tap(find.text('한국어'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Shelf UI switches immediately to Korean
+      expect(find.text('추천 작품'), findsOneWidget);
+      expect(find.text('카테고리'), findsOneWidget);
+      expect(find.text('미술관 및 아카이브'), findsOneWidget);
+      expect(find.text('액자 설정'), findsOneWidget);
+
+      // Close shelf and verify landscape location pill updates to Korean
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(BottomShelf), findsNothing);
+      expect(find.text('캘리포니아 요세미티 밸리'), findsOneWidget);
+    });
+
+    testWidgets('unsupported_system_locale_falls_back_to_english',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness(systemLocale: const Locale('fr', 'FR'));
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      // French system locale resolves cleanly to English UI & English location
+      expect(find.text('Yosemite Valley, California'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('For You'), findsOneWidget);
+      expect(find.text('Frame Settings'), findsOneWidget);
+
+      // Direct unit check on localeResolutionCallback helper
+      expect(
+        resolveSupportedLocale(
+          const Locale('de', 'DE'),
+          AppLocalizations.supportedLocales,
+        ),
+        equals(const Locale('en')),
+      );
+      expect(
+        resolveSupportedLocale(
+          const Locale('ko', 'KR'),
+          AppLocalizations.supportedLocales,
+        ),
+        equals(const Locale('ko')),
+      );
+    });
+
+    testWidgets('remote_back_closes_overlays_before_exit_dialog',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness();
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      // 1. Open Placard -> Escape closes Placard without ExitDialog
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(find.byType(MuseumPlacard), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byType(MuseumPlacard), findsNothing);
+      expect(find.byType(ExitDialog), findsNothing);
+
+      // 2. Open Bottom Shelf -> GoBack closes Bottom Shelf without ExitDialog
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(find.byType(BottomShelf), findsOneWidget);
+
+      await _sendGoBack(tester);
+      await tester.pump();
+      expect(find.byType(BottomShelf), findsNothing);
+      expect(find.byType(ExitDialog), findsNothing);
+
+      // 3. Bare canvas -> GoBack opens LG-required ExitDialog
+      await _sendGoBack(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(ExitDialog), findsOneWidget);
+      expect(find.text('Exit Commons Frame?'), findsOneWidget);
+      expect(h.platform.exitAppCalls, equals(0));
+
+      // Cancel keeps viewing
+      await tester.tap(find.text('Keep Viewing'));
+      await tester.pump();
+      expect(find.byType(ExitDialog), findsNothing);
+      expect(h.platform.exitAppCalls, equals(0));
+
+      // Re-open with Escape and confirm Exit invokes WebOSPlatform.exitApp()
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byType(ExitDialog), findsOneWidget);
+
+      await tester.tap(find.text('Exit'));
+      await tester.pump();
+      expect(h.platform.exitAppCalls, equals(1));
+    });
+
+    testWidgets(
+        'rapid_next_does_not_stack_timers_and_all_hidden_shows_calm_empty_state',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness(
+        initialSettings: const FrameSettings(
+          rotationSeconds: 90,
+          activeFeedId: 'cat:ukiyo_e',
+        ),
+      );
+
+      // Start on cat:ukiyo_e (1 item) or let's build a 4-item landscapes catalog
+      final catCatalog = Catalog(
+        version: 1,
+        generatedAt: '2026-12-05T00:00:00Z',
+        source: CatalogSource.cache,
+        artworks: <Artwork>[
+          _makeArtwork(id: 'art-1', title: 'One', artist: 'A1'),
+          _makeArtwork(id: 'art-2', title: 'Two', artist: 'A2'),
+          _makeArtwork(id: 'art-3', title: 'Three', artist: 'A3'),
+          _makeArtwork(id: 'art-4', title: 'Four', artist: 'A4'),
+        ],
+      );
+      final h2 = _createHarness(
+        catalog: catCatalog,
+        initialSettings: const FrameSettings(
+          rotationSeconds: 90,
+          activeFeedId: 'for_you',
+        ),
+      );
+
+      await _pumpGallery(
+        tester,
+        repo: h2.repo,
+        store: h2.store,
+        engine: h2.engine,
+        platform: h2.platform,
+      );
+
+      final firstId =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id;
+
+      // Rapidly press Right 5 times in < 1 second
+      final shownOrder = <String>[firstId];
+      for (var i = 0; i < 5; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump(const Duration(milliseconds: 100));
+        shownOrder.add(
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        );
+      }
+
+      // Back-history stack returns cleanly to previous artwork on ArrowLeft
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final afterLeftId =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id;
+      expect(afterLeftId, equals(shownOrder[shownOrder.length - 2]));
+
+      // At 89s, single timer has NOT fired yet (if stacked timers existed, earlier ones would fire!)
+      await tester.pump(const Duration(seconds: 89));
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        equals(afterLeftId),
+      );
+
+      // Crossing 90s fires exactly once and advances
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(milliseconds: 50));
+      final afterRotateId =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id;
+      expect(afterRotateId, isNot(equals(afterLeftId)));
+
+      // Switch to a 1-item category ('cat:ukiyo_e' from mixed catalog or test category)
+      // Use mixed catalog where 'ukiyo_e' has 1 artwork ('ukiyo-wave')
+      // Actually hide all 4 works in current catalog via placard on 'cat:landscapes'
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.ensureVisible(find.text('Landscapes'));
+      await tester.tap(find.text('Landscapes'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Close shelf
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+
+      // Hide all 4 artworks in 'cat:landscapes'
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(find.byType(MuseumPlacard), findsOneWidget);
+        await tester.tap(find.text('Less like this'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      // Calm empty state shown with "Back to For You"
+      expect(find.text('Nothing Left in This View'), findsOneWidget);
+      expect(find.text('Back to For You'), findsOneWidget);
+      expect(find.text('Reset Taste Profile'), findsOneWidget);
+
+      // Tapping "Reset Taste Profile" or "Back to For You" restores calm viewing
+      // Here let's verify "Back to For You" updates feed (after un-hiding or if mixed)
+      // Since all 4 were hidden globally, tap "Reset Taste Profile" or switch feed:
+      // Let's also verify "Back to For You" switches activeFeedId to 'for_you'
+      await tester.tap(find.text('Back to For You'));
+      await tester.pump();
+      expect(h2.store.readSettingsSync().activeFeedId, equals('for_you'));
+
+      // Now Reset Taste Profile restores artworks cleanly
+      await tester.tap(find.text('Reset Taste Profile'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(ArtworkFrame), findsOneWidget);
+
+      // Keep h referenced to avoid unused warning if needed
+      expect(h.engine.favoriteIds, isEmpty);
+    });
+
+    testWidgets(
+        'broken_image_silently_advances_without_skip_penalty_and_caps_loop',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final cat = Catalog(
+        version: 1,
+        generatedAt: '2026-12-05T00:00:00Z',
+        source: CatalogSource.cache,
+        artworks: <Artwork>[
+          _makeArtwork(
+            id: 'broken-1',
+            title: 'Broken One',
+            tags: const <String>['broken_tag'],
+          ),
+          _makeArtwork(
+            id: 'healthy-2',
+            title: 'Healthy Two',
+            tags: const <String>['healthy_tag'],
+          ),
+        ],
+      );
+      final h = _createHarness(catalog: cat);
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+        imageProviderBuilder: (art) => MemoryImage(
+          art.id == 'broken-1' ? _invalidImageBytes : _validPngBytes,
+        ),
+      );
+
+      // Allow async image decode failure & post-frame silent advance
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final currentFrame =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame));
+      expect(currentFrame.artwork.id, equals('healthy-2'));
+
+      // Crucial: NO skip penalty recorded on broken-1!
+      expect(h.engine.tagScore('broken_tag'), equals(0.0));
+
+      // All-broken catalog must cap auto-advances at catalog.length (zero infinite loop)
+      var buildCalls = 0;
+      final hAllBroken = _createHarness(catalog: cat);
+      await _pumpGallery(
+        tester,
+        repo: hAllBroken.repo,
+        store: hAllBroken.store,
+        engine: hAllBroken.engine,
+        platform: hAllBroken.platform,
+        imageProviderBuilder: (_) {
+          buildCalls++;
+          return MemoryImage(_invalidImageBytes);
+        },
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(buildCalls, lessThanOrEqualTo(cat.artworks.length * 4));
+      expect(hAllBroken.engine.tagScore('broken_tag'), equals(0.0));
+      expect(hAllBroken.engine.tagScore('healthy_tag'), equals(0.0));
+    });
+
+    testWidgets('pointer_hover_reveals_controls_and_autohides_after_4s',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness();
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      // Initially hidden
+      expect(find.byKey(const Key('hover_controls')), findsNothing);
+
+      // Move Magic Remote pointer over the gallery canvas
+      final gesture =
+          await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+      await tester.pump();
+      await gesture.moveTo(const Offset(500, 400));
+      await tester.pump();
+
+      expect(find.byKey(const Key('hover_controls')), findsOneWidget);
+      expect(find.byTooltip('Previous'), findsOneWidget);
+      expect(find.byTooltip('Next'), findsOneWidget);
+
+      // Stillness for 4 seconds hides the controls
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('hover_controls')), findsNothing);
+    });
+
+    testWidgets('dwell_and_fast_skip_record_exact_taste_signals',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final cat = Catalog(
+        version: 1,
+        generatedAt: '2026-12-05T00:00:00Z',
+        source: CatalogSource.cache,
+        artworks: <Artwork>[
+          _makeArtwork(
+            id: 'art-dwell',
+            title: 'Dwell Work',
+            tags: const <String>['dwell_tag'],
+          ),
+          _makeArtwork(
+            id: 'art-skip',
+            title: 'Skip Work',
+            tags: const <String>['skip_tag'],
+          ),
+        ],
+      );
+      final h = _createHarness(
+        catalog: cat,
+        initialSettings: const FrameSettings(rotationSeconds: 60),
+      );
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        equals('art-dwell'),
+      );
+
+      // 75% of 60s = 45s -> records passive dwell (+0.25)
+      await tester.pump(const Duration(seconds: 46));
+      expect(
+        h.engine.tagScore('dwell_tag'),
+        closeTo(TasteEngine.dwellDelta, 1e-9),
+      );
+
+      // Auto-rotates at 60s to art-skip
+      await tester.pump(const Duration(seconds: 15));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        equals('art-skip'),
+      );
+
+      // Manual Next within 12s records skip (-0.4)
+      await tester.pump(const Duration(seconds: 3));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(
+        h.engine.tagScore('skip_tag'),
+        closeTo(TasteEngine.skipDelta, 1e-9),
+      );
+    });
+
+    testWidgets('location_pill_respects_fade15s_and_off_modes',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness(
+        initialSettings: const FrameSettings(
+          locationPillMode: LocationPillMode.fade15s,
+        ),
+      );
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      // Initially opacity 1.0
+      final opacityBefore = tester.widget<AnimatedOpacity>(
+        find.descendant(
+          of: find.byType(LandscapeLocationPill),
+          matching: find.byType(AnimatedOpacity),
+        ),
+      );
+      expect(opacityBefore.opacity, equals(1.0));
+
+      // After 15s, fades to 0.0
+      await tester.pump(const Duration(seconds: 15));
+      await tester.pump(const Duration(milliseconds: 100));
+      final opacityAfter = tester.widget<AnimatedOpacity>(
+        find.descendant(
+          of: find.byType(LandscapeLocationPill),
+          matching: find.byType(AnimatedOpacity),
+        ),
+      );
+      expect(opacityAfter.opacity, equals(0.0));
+
+      // Switch Location Pill to Off via Bottom Shelf
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.ensureVisible(find.text('Off'));
+      await tester.tap(find.text('Off'));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byType(LandscapeLocationPill), findsNothing);
+    });
+
+    testWidgets('framing_applies_oled_dark_mat_warm_linen_and_full_bleed',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final portraitOnly = Catalog(
+        version: 1,
+        generatedAt: '2026-12-05T00:00:00Z',
+        source: CatalogSource.cache,
+        artworks: <Artwork>[
+          _makeArtwork(
+            id: 'portrait-test',
+            title: 'Portrait Work',
+            aspectClass: 'portrait',
+            width: 1200,
+            height: 1600,
+            dominantHex: '#c87032',
+            depictedLocation: null,
+          ),
+        ],
+      );
+      final h = _createHarness(catalog: portraitOnly);
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      // Default darkGallery mat uses darkened dominant color (HSL L <= 0.10).
+      final darkMatColors = tester
+          .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .map((d) => d.color)
+          .whereType<Color>()
+          .toList();
+      expect(darkMatColors, isNotEmpty);
+      expect(
+        HSLColor.fromColor(darkMatColors.first).lightness,
+        lessThanOrEqualTo(0.10),
+      );
+
+      // Switch to Warm Linen Mat via Bottom Shelf.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.ensureVisible(find.text('Warm Linen Mat'));
+      await tester.tap(find.text('Warm Linen Mat'));
+      await tester.pump();
+      expect(
+        h.store.readSettingsSync().matStyle,
+        equals(MatStyle.warmLinen),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 650));
+
+      final linenColors = tester
+          .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .map((d) => d.color)
+          .where((color) => color == CommonsTheme.warmLinenMat)
+          .toList();
+      expect(linenColors, isNotEmpty);
+
+      // Switch to Fill Screen (fullBleed).
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.ensureVisible(find.text('Fill Screen'));
+      await tester.tap(find.text('Fill Screen'));
+      await tester.pump();
+      expect(
+        h.store.readSettingsSync().matStyle,
+        equals(MatStyle.fullBleed),
+      );
+    });
+
+    test('webos_platform_desktop_fallback_and_locale_parsing', () async {
+      final platform = WebOSPlatform();
+      // Method channel has no handler in test/desktop host; must not throw.
+      await platform.enableKeepAwake(enabled: true);
+      expect(await platform.detectSystemLocale(), isNull);
+
+      expect(WebOSPlatform.parseLocaleTag('ko-KR'),
+          equals(const Locale('ko', 'KR')));
+      expect(WebOSPlatform.parseLocaleTag('en_US'),
+          equals(const Locale('en', 'US')));
+      expect(WebOSPlatform.parseLocaleTag('fr'), equals(const Locale('fr')));
+      expect(WebOSPlatform.parseLocaleTag('  '), isNull);
+      expect(WebOSPlatform.parseLocaleTag(null), isNull);
+    });
+  });
+}
