@@ -1,0 +1,335 @@
+import json
+
+import httpx
+
+from commons_pipeline.sources import DEFAULT_USER_AGENT
+from commons_pipeline.sources.artic import fetch_artic
+from commons_pipeline.sources.cleveland import fetch_cleveland
+from commons_pipeline.sources.loc_nps import fetch_loc, fetch_nps
+from commons_pipeline.sources.met import fetch_met
+from commons_pipeline.sources.nga import fetch_nga
+from commons_pipeline.sources.rijksmuseum import fetch_rijksmuseum
+
+
+def test_sources_normalize_api_payloads():
+    captured_headers: list[str] = []
+
+    # 1. Cleveland Museum of Art
+    def cma_handler(request: httpx.Request) -> httpx.Response:
+        captured_headers.append(request.headers.get("User-Agent", ""))
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "id": 122351,
+                        "share_license_status": "CC0",
+                        "title": "The Burning of the Houses of Lords and Commons",
+                        "creation_date": "1835",
+                        "creators": [{"description": "Joseph Mallord William Turner (British, 1775–1851)"}],
+                        "technique": "Oil on canvas",
+                        "department": "European Painting and Sculpture",
+                        "type": "Painting",
+                        "url": "https://clevelandart.org/art/1942.647",
+                        "creditline": "Bequest of John L. Severance",
+                        "images": {
+                            "print": {
+                                "url": "https://openaccess-cdn.clevelandart.org/1942.647/1942.647_print.jpg",
+                                "width": "3400",
+                                "height": "2525",
+                            },
+                            "web": {
+                                "url": "https://openaccess-cdn.clevelandart.org/1942.647/1942.647_web.jpg",
+                                "width": "1200",
+                                "height": "891",
+                            },
+                        },
+                    },
+                    {
+                        "id": 999999,
+                        "share_license_status": "Restricted",
+                        "title": "Restricted Work",
+                        "url": "https://clevelandart.org/art/999999",
+                        "images": {
+                            "print": {
+                                "url": "https://openaccess-cdn.clevelandart.org/999999/print.jpg",
+                                "width": "2400",
+                                "height": "1800",
+                            }
+                        },
+                    },
+                ]
+            },
+        )
+
+    cma_works = fetch_cleveland(limit=10, client=httpx.Client(transport=httpx.MockTransport(cma_handler)))
+    assert len(cma_works) == 1
+    assert cma_works[0].id == "cma-122351"
+    assert cma_works[0].institution_slug == "cma"
+    assert cma_works[0].license == "CC0 1.0"
+    assert cma_works[0].width == 3400
+    assert cma_works[0].height == 2525
+    assert cma_works[0].artist == "Joseph Mallord William Turner"
+    assert cma_works[0].raw_location is None
+
+    # 2. Art Institute of Chicago (IIIF URL construction)
+    def aic_handler(request: httpx.Request) -> httpx.Response:
+        captured_headers.append(request.headers.get("User-Agent", ""))
+        return httpx.Response(
+            200,
+            json={
+                "config": {"iiif_url": "https://www.artic.edu/iiif/2"},
+                "data": [
+                    {
+                        "id": 27992,
+                        "title": "A Sunday on La Grande Jatte — 1884",
+                        "artist_title": "Georges Seurat",
+                        "date_display": "1884–1886",
+                        "medium_display": "Oil on canvas",
+                        "artwork_type_title": "Painting",
+                        "department_title": "Painting and Sculpture of Europe",
+                        "place_of_origin": "Paris, France",
+                        "credit_line": "Helen Birch Bartlett Memorial Collection",
+                        "is_public_domain": True,
+                        "image_id": "2d484387-2509-5e8e-2c43-22f9981972eb",
+                        "thumbnail": {"width": 3000, "height": 1997},
+                        "subject_titles": ["parks", "Seine", "Paris"],
+                    },
+                    {
+                        "id": 11111,
+                        "title": "Protected Modern Work",
+                        "is_public_domain": False,
+                        "image_id": "abc-123",
+                        "thumbnail": {"width": 3000, "height": 2000},
+                    },
+                ],
+            },
+        )
+
+    aic_works = fetch_artic(limit=10, client=httpx.Client(transport=httpx.MockTransport(aic_handler)))
+    assert len(aic_works) == 1
+    assert aic_works[0].id == "aic-27992"
+    assert aic_works[0].institution_slug == "aic"
+    assert aic_works[0].license == "CC0 1.0"
+    assert aic_works[0].image_url == "https://www.artic.edu/iiif/2/2d484387-2509-5e8e-2c43-22f9981972eb/full/1920,/0/default.jpg"
+    assert aic_works[0].thumb_url == "https://www.artic.edu/iiif/2/2d484387-2509-5e8e-2c43-22f9981972eb/full/480,/0/default.jpg"
+    assert aic_works[0].width == 3000
+    assert aic_works[0].raw_location == "Paris, France"
+
+    # 3. The Met
+    def met_handler(request: httpx.Request) -> httpx.Response:
+        captured_headers.append(request.headers.get("User-Agent", ""))
+        path = request.url.path
+        if path.endswith("/search"):
+            return httpx.Response(200, json={"total": 2, "objectIDs": [436535, 999998]})
+        if path.endswith("/objects/436535"):
+            return httpx.Response(
+                200,
+                json={
+                    "objectID": 436535,
+                    "isPublicDomain": True,
+                    "title": "Wheat Field with Cypresses",
+                    "artistDisplayName": "Vincent van Gogh",
+                    "objectDate": "1889",
+                    "medium": "Oil on canvas",
+                    "classification": "Paintings",
+                    "department": "European Paintings",
+                    "creditLine": "Purchase, The Annenberg Foundation Gift, 1993",
+                    "objectURL": "https://www.metmuseum.org/art/collection/search/436535",
+                    "primaryImage": "https://images.metmuseum.org/CRDImages/ep/original/DP-42549-001.jpg",
+                    "primaryImageSmall": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-42549-001.jpg",
+                    "city": "Saint-Rémy-de-Provence",
+                    "country": "France",
+                    "tags": [{"term": "Landscapes"}, {"term": "Cypresses"}],
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "objectID": 999998,
+                "isPublicDomain": False,
+                "title": "Copyrighted Work",
+                "primaryImage": "https://images.metmuseum.org/CRDImages/ma/original/test.jpg",
+                "objectURL": "https://www.metmuseum.org/art/collection/search/999998",
+            },
+        )
+
+    met_works = fetch_met(
+        query="landscape",
+        limit=10,
+        rate_limit_delay=0.0,
+        client=httpx.Client(transport=httpx.MockTransport(met_handler)),
+    )
+    assert len(met_works) == 1
+    assert met_works[0].id == "met-436535"
+    assert met_works[0].institution_slug == "met"
+    assert met_works[0].license == "CC0 1.0"
+    assert met_works[0].raw_location == "Saint-Rémy-de-Provence, France"
+
+    # 4. National Gallery of Art
+    def nga_handler(request: httpx.Request) -> httpx.Response:
+        captured_headers.append(request.headers.get("User-Agent", ""))
+        return httpx.Response(
+            200,
+            json={
+                "records": [
+                    {
+                        "objectid": 166428,
+                        "title": "Mount Corcoran",
+                        "attribution": "Albert Bierstadt",
+                        "displaydate": "c. 1876–1877",
+                        "medium": "Oil on canvas",
+                        "classification": "Painting",
+                        "creditline": "Corcoran Collection",
+                        "uuid": "b5657933-52bc-4bfa-9bb9-12ea235e7198",
+                        "width": 3200,
+                        "height": 2010,
+                        "openaccess": 1,
+                        "depicted_location": "Sierra Nevada, California",
+                    },
+                    {
+                        "objectid": 166429,
+                        "title": "Non Open Access Work",
+                        "uuid": "00000000-0000-0000-0000-000000000000",
+                        "openaccess": 0,
+                    },
+                ]
+            },
+        )
+
+    nga_works = fetch_nga(limit=10, client=httpx.Client(transport=httpx.MockTransport(nga_handler)))
+    assert len(nga_works) == 1
+    assert nga_works[0].id == "nga-166428"
+    assert nga_works[0].institution_slug == "nga"
+    assert nga_works[0].image_url == "https://api.nga.gov/iiif/b5657933-52bc-4bfa-9bb9-12ea235e7198/full/!1920,1920/0/default.jpg"
+    assert nga_works[0].thumb_url == "https://api.nga.gov/iiif/b5657933-52bc-4bfa-9bb9-12ea235e7198/full/!480,480/0/default.jpg"
+
+    # 5. Rijksmuseum
+    def rijks_handler(request: httpx.Request) -> httpx.Response:
+        captured_headers.append(request.headers.get("User-Agent", ""))
+        return httpx.Response(
+            200,
+            json={
+                "artObjects": [
+                    {
+                        "objectNumber": "SK-A-2344",
+                        "title": "The Milkmaid",
+                        "principalOrFirstMaker": "Johannes Vermeer",
+                        "dating": {"presentingDate": "c. 1660"},
+                        "medium": "Oil on canvas",
+                        "hasImage": True,
+                        "permitDownload": True,
+                        "iiifId": "QkOGy",
+                        "webImage": {
+                            "url": "https://iiif.micr.io/QkOGy/full/1920,/0/default.jpg",
+                            "width": 2500,
+                            "height": 2784,
+                        },
+                        "links": {"web": "https://www.rijksmuseum.nl/en/collection/SK-A-2344"},
+                        "productionPlaces": ["Delft"],
+                    },
+                    {
+                        "objectNumber": "SK-X-9999",
+                        "title": "Loan Restricted Work",
+                        "hasImage": True,
+                        "permitDownload": False,
+                        "webImage": {"url": "https://example.com/nope.jpg", "width": 2000, "height": 2000},
+                    },
+                ]
+            },
+        )
+
+    rijks_works = fetch_rijksmuseum(limit=10, client=httpx.Client(transport=httpx.MockTransport(rijks_handler)))
+    assert len(rijks_works) == 1
+    assert rijks_works[0].id == "rijks-sk-a-2344"
+    assert rijks_works[0].institution_slug == "rijksmuseum"
+    assert rijks_works[0].license == "CC0 1.0"
+    assert rijks_works[0].image_url == "https://iiif.micr.io/QkOGy/full/1920,/0/default.jpg"
+
+    # 6. Library of Congress & National Park Service (strictly skipping non-PD contributor items)
+    def loc_handler(request: httpx.Request) -> httpx.Response:
+        captured_headers.append(request.headers.get("User-Agent", ""))
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {
+                        "id": "https://www.loc.gov/pictures/item/2010630909/",
+                        "title": "Glacier National Park, Montana",
+                        "contributor": ["Highsmith, Carol M., 1946-, photographer"],
+                        "date": "2009",
+                        "medium": ["1 photograph : digital, TIFF file, color."],
+                        "rights": ["No known restrictions on publication."],
+                        "image_url": [
+                            "https://tile.loc.gov/storage-services/service/pnp/highsm/04900/04929r.jpg",
+                            "https://tile.loc.gov/storage-services/service/pnp/highsm/04900/04929v.jpg",
+                        ],
+                        "subject": ["Glacier National Park (Mont.)", "National parks"],
+                        "location": ["Montana"],
+                    },
+                    {
+                        "id": "https://www.loc.gov/pictures/item/2020000001/",
+                        "title": "Restricted Contributor Print",
+                        "rights": ["Publication may be restricted. Copyright claimant asserts rights."],
+                        "image_url": ["https://tile.loc.gov/storage-services/service/pnp/restricted/00001v.jpg"],
+                    },
+                ]
+            },
+        )
+
+    loc_works = fetch_loc(limit=10, client=httpx.Client(transport=httpx.MockTransport(loc_handler)))
+    assert len(loc_works) == 1
+    assert loc_works[0].institution_slug == "loc"
+    assert loc_works[0].license == "Public Domain"
+    assert loc_works[0].image_url.endswith("04929v.jpg")
+
+    def nps_handler(request: httpx.Request) -> httpx.Response:
+        captured_headers.append(request.headers.get("User-Agent", ""))
+        return httpx.Response(
+            200,
+            json={
+                "items": [
+                    {
+                        "guid": "0d079688-1dd8-b71b-0bc1-d83277ca6793",
+                        "title": "Milky Way over Crater Lake",
+                        "creator": "Jeremy M. White",
+                        "credit": "National Park Service, Natural Sounds and Night Skies Division",
+                        "date": "2018",
+                        "license": "Public Domain",
+                        "rights": "Public Domain - U.S. Government Work",
+                        "parkName": "Crater Lake National Park, Oregon",
+                        "width": 5965,
+                        "height": 2540,
+                    },
+                    {
+                        "guid": "11111111-1111-1111-1111-111111111111",
+                        "title": "Volunteer Photo Under CC BY-NC",
+                        "creator": "External Contributor",
+                        "license": "CC BY-NC 4.0",
+                        "rights": "© External Contributor, All Rights Reserved unless licensed",
+                        "parkName": "Yosemite National Park",
+                        "width": 4000,
+                        "height": 3000,
+                    },
+                    {
+                        "guid": "22222222-2222-2222-2222-222222222222",
+                        "title": "Ambiguous Unverified Asset",
+                        "creator": "Unknown Volunteer",
+                        "license": "",
+                        "rights": "Permission required from photographer",
+                        "parkName": "Zion National Park",
+                        "width": 4000,
+                        "height": 3000,
+                    },
+                ]
+            },
+        )
+
+    nps_works = fetch_nps(limit=10, client=httpx.Client(transport=httpx.MockTransport(nps_handler)))
+    assert len(nps_works) == 1
+    assert nps_works[0].institution_slug == "nps"
+    assert nps_works[0].license == "Public Domain"
+    assert "0d079688-1dd8-b71b-0bc1-d83277ca6793" in nps_works[0].image_url
+
+    assert captured_headers
+    assert all(ua == DEFAULT_USER_AGENT for ua in captured_headers)

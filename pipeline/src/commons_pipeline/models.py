@@ -1,0 +1,256 @@
+"""Pydantic models and canonical schema constants for Commons Frame."""
+
+from __future__ import annotations
+
+import re
+from datetime import datetime, timezone
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+CATEGORY_SLUGS: tuple[str, ...] = (
+    "landscapes",
+    "national_parks",
+    "seascapes",
+    "skies_sunsets",
+    "night_nocturnes",
+    "impressionism",
+    "ukiyo_e",
+    "east_asian_ink",
+    "dutch_masters",
+    "renaissance",
+    "architecture",
+    "botanical",
+    "wildlife",
+    "still_life",
+    "abstract_modern",
+    "portraits",
+)
+
+CATEGORY_LABELS_EN: dict[str, str] = {
+    "landscapes": "Landscapes",
+    "national_parks": "National Parks & Wild Nature",
+    "seascapes": "Seascapes & Oceans",
+    "skies_sunsets": "Skies, Clouds & Sunsets",
+    "night_nocturnes": "Night & Nocturnes",
+    "impressionism": "Impressionism",
+    "ukiyo_e": "Japanese Woodblock Prints (Ukiyo-e)",
+    "east_asian_ink": "East Asian Ink & Scrolls",
+    "dutch_masters": "Dutch & Flemish Masters",
+    "renaissance": "Renaissance & Classical",
+    "architecture": "Architecture & Historic Cities",
+    "botanical": "Botanical & Floral",
+    "wildlife": "Animals & Wildlife",
+    "still_life": "Still Life",
+    "abstract_modern": "Abstract, Modern & Geometric",
+    "portraits": "Portraits & Figures",
+}
+
+INSTITUTION_SLUGS: tuple[str, ...] = (
+    "met",
+    "aic",
+    "cma",
+    "nga",
+    "rijksmuseum",
+    "nps",
+    "loc",
+)
+
+INSTITUTION_NAMES: dict[str, str] = {
+    "met": "The Metropolitan Museum of Art",
+    "aic": "Art Institute of Chicago",
+    "cma": "Cleveland Museum of Art",
+    "nga": "National Gallery of Art",
+    "rijksmuseum": "Rijksmuseum",
+    "nps": "U.S. National Park Service",
+    "loc": "Library of Congress",
+}
+
+CategorySlug = Literal[
+    "landscapes",
+    "national_parks",
+    "seascapes",
+    "skies_sunsets",
+    "night_nocturnes",
+    "impressionism",
+    "ukiyo_e",
+    "east_asian_ink",
+    "dutch_masters",
+    "renaissance",
+    "architecture",
+    "botanical",
+    "wildlife",
+    "still_life",
+    "abstract_modern",
+    "portraits",
+]
+
+InstitutionSlug = Literal["met", "aic", "cma", "nga", "rijksmuseum", "nps", "loc"]
+LicenseType = Literal["CC0 1.0", "Public Domain"]
+AspectClass = Literal["widescreen", "standard", "portrait"]
+MoodType = Literal["warm", "cool", "moody", "bright"]
+
+_ID_SANITIZE_RE = re.compile(r"[^a-z0-9-]+")
+_MULTI_DASH_RE = re.compile(r"-{2,}")
+
+
+def utc_now_iso() -> str:
+    """Return an ISO-8601 UTC timestamp string ending in Z."""
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def slugify_id(prefix: str, raw_id: str) -> str:
+    """Build a schema-compliant lowercase alphanumeric-hyphen artwork ID."""
+    combined = f"{prefix}-{raw_id}".lower().strip()
+    cleaned = _ID_SANITIZE_RE.sub("-", combined)
+    cleaned = _MULTI_DASH_RE.sub("-", cleaned).strip("-")
+    if not cleaned:
+        raise ValueError(f"Cannot slugify empty identifier from {prefix!r}, {raw_id!r}")
+    return cleaned
+
+
+class DepictedLocation(BaseModel):
+    """Localized geographic location depicted by an artwork."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    en: str = Field(min_length=1)
+    ko: str | None = None
+
+    @field_validator("en", mode="before")
+    @classmethod
+    def _strip_en(cls, value: Any) -> str:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("depicted_location.en must be a non-empty string")
+        return value.strip()
+
+    @field_validator("ko", mode="before")
+    @classmethod
+    def _normalize_ko(cls, value: Any) -> str | None:
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("depicted_location.ko must be a string or None")
+        stripped = value.strip()
+        return stripped or None
+
+    def to_dict(self) -> dict[str, str]:
+        """Return schema-compliant dict omitting ko when absent."""
+        out = {"en": self.en}
+        if self.ko:
+            out["ko"] = self.ko
+        return out
+
+
+class RawWork(BaseModel):
+    """Normalized source record prior to wall-worthiness curation and transcoding."""
+
+    id: str = Field(pattern=r"^[a-z0-9-]+$")
+    title: str = Field(min_length=1)
+    artist: str = "Unknown"
+    year: str = "Unknown"
+    medium: str = ""
+    object_type: str = ""
+    department: str = ""
+    culture: str = ""
+    description: str = ""
+    source_institution: str = ""
+    institution_slug: InstitutionSlug
+    license: str = ""
+    attribution_text: str = ""
+    source_url: str = ""
+    image_url: str = ""
+    thumb_url: str = ""
+    width: int = 0
+    height: int = 0
+    raw_location: str | None = None
+    subjects: list[str] = Field(default_factory=list)
+    is_highlight: bool = False
+    extra: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _fill_defaults(self) -> RawWork:
+        if not self.source_institution.strip():
+            self.source_institution = INSTITUTION_NAMES[self.institution_slug]
+        if not self.artist.strip():
+            self.artist = "Unknown"
+        if not self.year.strip():
+            self.year = "Unknown"
+        return self
+
+
+class CuratedArtwork(BaseModel):
+    """Schema-validated curated artwork entry matching shared/catalog/schema.json."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(pattern=r"^[a-z0-9-]+$")
+    title: str = Field(min_length=1)
+    artist: str = Field(min_length=1)
+    year: str = Field(min_length=1)
+    medium: str = Field(min_length=1)
+    source_institution: str = Field(min_length=1)
+    institution_slug: InstitutionSlug
+    license: LicenseType
+    attribution_text: str = Field(min_length=1)
+    source_url: str = Field(pattern=r"^https://")
+    categories: list[CategorySlug] = Field(min_length=1)
+    tags: list[str] = Field(min_length=1)
+    aspect_class: AspectClass
+    width: int = Field(ge=1)
+    height: int = Field(ge=1)
+    dominant_hex: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    mood: MoodType
+    depicted_location: DepictedLocation | None = None
+    image_url: str = Field(pattern=r"^https://")
+    thumb_url: str = Field(pattern=r"^https://")
+
+    @field_validator("categories")
+    @classmethod
+    def _unique_categories(cls, values: list[CategorySlug]) -> list[CategorySlug]:
+        seen: list[CategorySlug] = []
+        for item in values:
+            if item not in seen:
+                seen.append(item)
+        if not seen:
+            raise ValueError("categories must contain at least one entry")
+        return seen
+
+    @field_validator("tags")
+    @classmethod
+    def _unique_tags(cls, values: list[str]) -> list[str]:
+        seen: list[str] = []
+        for raw in values:
+            tag = raw.strip().lower()
+            if tag and tag not in seen:
+                seen.append(tag)
+        if not seen:
+            raise ValueError("tags must contain at least one non-empty entry")
+        return seen
+
+    @field_validator("dominant_hex")
+    @classmethod
+    def _normalize_hex(cls, value: str) -> str:
+        return value.lower()
+
+
+class CatalogFile(BaseModel):
+    """Static curated artwork catalog payload matching shared/catalog/schema.json."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: int = Field(ge=1)
+    generated_at: str = Field(default_factory=utc_now_iso, min_length=1)
+    artworks: list[CuratedArtwork] = Field(min_length=1)
+
+
+class CatalogManifest(BaseModel):
+    """Remote catalog manifest pointing TV apps to the versioned catalog file."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: int = Field(ge=1)
+    catalog_url: str = Field(pattern=r"^https://")
+    generated_at: str = Field(min_length=1)
+    artwork_count: int = Field(ge=0)
+    sha256: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{64}$")
