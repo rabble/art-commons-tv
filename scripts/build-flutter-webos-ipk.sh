@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build an unsigned release .ipk for Commons Frame using the shared
-# app-flutter/.devcontainer/Dockerfile (Ubuntu 24.04 + lg-flutter-webos).
+# app-flutter/.devcontainer/Dockerfile (Ubuntu 22.04 + lg-flutter-webos + webOS NDK + ares CLI).
 #
 # Usage:
 #   ./scripts/build-flutter-webos-ipk.sh
@@ -25,29 +25,39 @@ build_devcontainer_image() {
     exit 1
   fi
 
-  echo "==> Building ${IMAGE_NAME} from ${DOCKERFILE_PATH} (first run downloads flutter-webos & NDK)..."
+  echo "==> Building ${IMAGE_NAME} from ${DOCKERFILE_PATH} (first run downloads flutter-webos, @webos-tools/cli, & webOS NDK)..."
   if ! docker build \
     --platform=linux/amd64 \
+    --build-arg "WEBOS_NDK_VERSION=${WEBOS_NDK_VERSION:-11.2.0}" \
     --build-arg "WEBOS_NDK_ACCEPT_EULA=${WEBOS_NDK_ACCEPT_EULA:-1}" \
     -t "${IMAGE_NAME}" \
     -f "${DOCKERFILE_PATH}" \
     "${DEVCONTAINER_DIR}"; then
     cat >&2 <<EOF
 ERROR: Failed to build Docker image '${IMAGE_NAME}' from ${DOCKERFILE_PATH}.
-Verify Docker Desktop is running with internet access (to clone lg-flutter-webos/flutter-webos
-and download webOS engine/NDK artifacts), or pass a pre-built image via LG_FLUTTER_WEBOS_IMAGE=<image>.
+Verify Docker Desktop is running with internet access (to clone lg-flutter-webos/flutter-webos,
+install @webos-tools/cli, and download the webOS NDK), or pass a pre-built image via
+LG_FLUTTER_WEBOS_IMAGE=<image>.
 EOF
     exit 1
   fi
 }
 
 build_inside_container() {
-  if ! command -v flutter-webos >/dev/null 2>&1; then
-    cat >&2 <<EOF
-ERROR: 'flutter-webos' CLI was not found on PATH inside this environment.
+  for cmd in flutter-webos ares-package; do
+    if ! command -v "${cmd}" >/dev/null 2>&1; then
+      cat >&2 <<EOF
+ERROR: '${cmd}' was not found on PATH inside this environment.
 Make sure you are running inside the app-flutter/.devcontainer environment
-or have added /opt/flutter-webos/bin to PATH.
+(built from app-flutter/.devcontainer/Dockerfile).
 EOF
+      exit 1
+    fi
+  done
+
+  local ndk_env="${WEBOS_FLUTTER_NDK_ENV:-/opt/webos-ndk/active/env-setup}"
+  if [[ ! -f "${ndk_env}" ]]; then
+    echo "ERROR: webOS NDK env-setup not found at ${ndk_env}." >&2
     exit 1
   fi
 
@@ -117,6 +127,8 @@ main() {
     echo "ERROR: Docker daemon is not running. Start Docker Desktop and re-run." >&2
     exit 1
   fi
+
+  mkdir -p "${DIST_DIR}"
 
   if [[ "${1:-}" == "--build-image" ]] || ! docker image inspect "${IMAGE_NAME}" >/dev/null 2>&1; then
     build_devcontainer_image

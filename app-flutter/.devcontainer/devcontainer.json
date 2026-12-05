@@ -1,26 +1,29 @@
 {
-  "name": "Commons Frame — LG flutter-webos (Ubuntu 24.04)",
+  "name": "Commons Frame — LG flutter-webos (Ubuntu 22.04)",
   "build": {
     "dockerfile": "Dockerfile",
     "context": ".",
     "args": {
+      "WEBOS_NDK_VERSION": "11.2.0",
       "WEBOS_NDK_ACCEPT_EULA": "1"
     }
   },
   "runArgs": [
     "--platform=linux/amd64"
   ],
+  "remoteUser": "vscode",
+  "updateRemoteUserUID": true,
   "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspace,type=bind,consistency=cached",
   "workspaceFolder": "/workspace/app-flutter",
   "containerEnv": {
-    "WEBOS_NDK_ACCEPT_EULA": "1",
-    "FLUTTER_WEBOS_HOME": "/opt/flutter-webos"
+    "WEBOS_NDK_ROOT": "/opt/webos-ndk",
+    "WEBOS_FLUTTER_NDK_ENV": "/opt/webos-ndk/active/env-setup"
   },
   "forwardPorts": [
     8080,
     9999
   ],
-  "postCreateCommand": "flutter-webos doctor -v || true",
+  "postCreateCommand": "flutter-webos doctor -v",
   "customizations": {
     "vscode": {
       "extensions": [
