@@ -19,8 +19,12 @@ def _is_open_access(item: dict[str, Any]) -> bool:
         return openaccess
     if isinstance(openaccess, (int, float)):
         return int(openaccess) == 1
-    if isinstance(openaccess, str) and openaccess.strip().lower() in {"1", "true", "yes"}:
-        return True
+    if isinstance(openaccess, str):
+        norm = openaccess.strip().lower()
+        if norm in {"1", "true", "yes"}:
+            return True
+        if norm in {"0", "false", "no"}:
+            return False
     license_str = str(item.get("license") or "").strip().lower()
     return license_str in {"cc0", "cc0 1.0", "public domain"}
 

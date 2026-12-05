@@ -25,7 +25,7 @@
 | Check | Status | Evidence / Notes |
 | :--- | :--- | :--- |
 | Immediate launch-to-art without login or ad clutter | Verified | Both clients boot from cached/bundled starter catalog (20 CC0/PD works) and refresh Bunny CDN asynchronously (3s timeout) |
-| Full 5-way D-pad navigation (`Left`, `Right`, `Up`, `Down`, `OK/Enter`) | Verified | Covered in Flutter widget tests (`app-flutter/test/gallery_widget_test.dart`) and Classic controller (`app-webos-classic/js/app.js`) |
+| Full 5-way D-pad navigation (`Left`, `Right`, `Up`, `Down`, `OK/Enter`) | Verified | Covered in Flutter widget tests (`app-flutter/test/gallery_screen_test.dart`) and Classic controller (`app-webos-classic/js/app.js`) |
 | Magic Remote pointer hover controls + auto-hide (`4s`) | Verified | `MouseRegion` in `GalleryScreen` / `pointermove` in Classic; backdrop click dismisses open overlays |
 | Strict `Back` key hierarchy & Exit Confirmation Dialog | Verified | `Back` closes Exit Dialog → Bottom Shelf → Museum Placard → opens Exit Confirmation Dialog (`Keep Viewing` focused, `Exit` terminates app) |
 | Focus visibility & no focus traps across overlays | Verified | `CommonsFocusChip` (`#D4AF6A` border + `Scrollable.ensureVisible`) and Classic spatial `moveFocus()` + `focusById()` |

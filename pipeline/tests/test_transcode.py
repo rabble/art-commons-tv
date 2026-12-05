@@ -1,8 +1,11 @@
+import io
 import json
+import logging
 import re
 from pathlib import Path
 from typing import Any
 
+import httpx
 from PIL import Image
 
 from commons_pipeline.cli import main as cli_main
@@ -295,3 +298,101 @@ def test_cli_curate_build_and_contact_sheet_offline(tmp_path: Path):
     ).model_dump(mode="json")
     assert "sha256" not in manifest_without_sha
     _assert_matches_schema_def(manifest_without_sha, "manifest")
+
+
+def test_cli_build_isolates_failing_items_and_cleans_temp_files(
+    tmp_path: Path, monkeypatch, caplog
+):
+    buf = io.BytesIO()
+    Image.new("RGB", (2400, 1600), (100, 130, 160)).save(buf, format="PNG")
+    valid_png = buf.getvalue()
+
+    raw_works = [
+        RawWork(
+            id="met-fail-404",
+            title="Missing Remote Work",
+            artist="Unknown",
+            year="1880",
+            medium="Oil on canvas",
+            object_type="Painting",
+            institution_slug="met",
+            license="CC0 1.0",
+            source_url="https://www.metmuseum.org/art/collection/search/1",
+            image_url="https://cdn.example.org/missing.jpg",
+            width=2400,
+            height=1600,
+        ).model_dump(mode="json"),
+        RawWork(
+            id="met-corrupt-img",
+            title="Corrupt Download Work",
+            artist="Unknown",
+            year="1881",
+            medium="Oil on canvas",
+            object_type="Painting",
+            institution_slug="met",
+            license="CC0 1.0",
+            source_url="https://www.metmuseum.org/art/collection/search/2",
+            image_url="https://cdn.example.org/corrupt.jpg",
+            width=2400,
+            height=1600,
+        ).model_dump(mode="json"),
+        RawWork(
+            id="met-valid-ok",
+            title="Valid Landscape",
+            artist="Claude Monet",
+            year="1882",
+            medium="Oil on canvas",
+            object_type="Painting",
+            institution_slug="met",
+            license="CC0 1.0",
+            source_url="https://www.metmuseum.org/art/collection/search/3",
+            image_url="https://cdn.example.org/valid.png",
+            width=2400,
+            height=1600,
+            subjects=["landscape"],
+        ).model_dump(mode="json"),
+    ]
+    raw_path = tmp_path / "raw_batch.json"
+    raw_path.write_text(json.dumps(raw_works), encoding="utf-8")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/missing.jpg"):
+            return httpx.Response(404, text="Not Found")
+        if request.url.path.endswith("/corrupt.jpg"):
+            return httpx.Response(200, content=b"<html>not an image</html>")
+        if request.url.path.endswith("/valid.png"):
+            return httpx.Response(200, content=valid_png)
+        return httpx.Response(500)
+
+    monkeypatch.setattr(
+        "commons_pipeline.cli.build_http_client",
+        lambda: httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+
+    build_dir = tmp_path / "build"
+    cache_dir = tmp_path / "cache"
+    with caplog.at_level(logging.WARNING, logger="commons_pipeline.cli"):
+        rc = cli_main(
+            [
+                "build",
+                "--in",
+                str(raw_path),
+                "--build-dir",
+                str(build_dir),
+                "--cache-dir",
+                str(cache_dir),
+                "--cdn-base-url",
+                "https://commons.b-cdn.net",
+            ]
+        )
+
+    assert rc == 0
+    built = json.loads((build_dir / "catalog" / "artworks-v1.json").read_text(encoding="utf-8"))
+    _assert_matches_schema_def(built, "catalog")
+    assert [art["id"] for art in built["artworks"]] == ["met-valid-ok"]
+    assert (build_dir / "art" / "met-valid-ok" / "display.webp").exists()
+    assert not (cache_dir / "met-fail-404.img").exists()
+    assert not (cache_dir / "met-corrupt-img.img").exists()
+    assert list(cache_dir.glob("*.tmp")) == []
+    assert "met-fail-404" in caplog.text
+    assert "met-corrupt-img" in caplog.text

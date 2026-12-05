@@ -126,7 +126,12 @@ class BunnyStorageClient:
 
     def purge_url(self, url: str, *, api_key: str = "") -> None:
         """Request Bunny CDN cache purge for a published URL."""
-        key = api_key.strip() or self.purge_api_key or self.access_key
+        key = api_key.strip() or self.purge_api_key
+        if not key:
+            raise ValueError(
+                "Bunny CDN purge requires an account-level purge API key "
+                "(pass api_key or configure purge_api_key)."
+            )
         response = self._client.post(
             "https://api.bunny.net/purge",
             params={"url": url},

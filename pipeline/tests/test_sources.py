@@ -7,7 +7,7 @@ from commons_pipeline.sources.artic import fetch_artic
 from commons_pipeline.sources.cleveland import fetch_cleveland
 from commons_pipeline.sources.loc_nps import fetch_loc, fetch_nps
 from commons_pipeline.sources.met import fetch_met
-from commons_pipeline.sources.nga import fetch_nga
+from commons_pipeline.sources.nga import _is_open_access, fetch_nga, normalize_nga_record
 from commons_pipeline.sources.rijksmuseum import fetch_rijksmuseum, normalize_rijksmuseum_item
 
 
@@ -404,3 +404,26 @@ def test_rijksmuseum_api_key_wiring(monkeypatch, tmp_path):
     seen_keys.clear()
     assert cli_main(["fetch", "--source", "rijksmuseum", "--rijksmuseum-api-key", "cli-key", "--out", str(out_path)]) == 0
     assert seen_keys == ["cli-key"]
+
+
+def test_nga_string_openaccess_false_overrides_license():
+    for denied in ("0", "false", "no", " False ", "NO"):
+        assert (
+            _is_open_access({"openaccess": denied, "license": "CC0 1.0"}) is False
+        )
+        assert (
+            normalize_nga_record(
+                {
+                    "objectid": 999001,
+                    "uuid": "11111111-1111-1111-1111-111111111111",
+                    "title": "Restricted Even With CC0 Tag",
+                    "openaccess": denied,
+                    "license": "CC0 1.0",
+                }
+            )
+            is None
+        )
+    assert _is_open_access({"openaccess": "1", "license": ""}) is True
+    assert _is_open_access({"openaccess": "true", "license": ""}) is True
+    assert _is_open_access({"openaccess": "yes", "license": ""}) is True
+    assert _is_open_access({"license": "CC0 1.0"}) is True

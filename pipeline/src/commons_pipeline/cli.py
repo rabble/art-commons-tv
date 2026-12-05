@@ -4,17 +4,22 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
+import tempfile
 from pathlib import Path
 from typing import Sequence
 
-from PIL import Image
+import httpx
+from PIL import Image, UnidentifiedImageError
 
 from commons_pipeline.bunny import BunnyStorageClient
 from commons_pipeline.curate import DEFAULT_USER_AGENT, classify_aspect, curate_work, is_wall_worthy
 from commons_pipeline.models import CatalogFile, RawWork, utc_now_iso
 from commons_pipeline.sources import build_http_client, fetch_all_sources
 from commons_pipeline.transcode import generate_contact_sheet, transcode_artwork
+
+logger = logging.getLogger(__name__)
 
 
 def _load_raw_works(path: Path) -> list[RawWork]:
@@ -95,31 +100,54 @@ def _cmd_build(args: argparse.Namespace) -> int:
                 continue
 
             cached_src = cache_dir / f"{work.id}.img"
-            if not cached_src.exists():
-                resp = http.get(work.image_url, headers={"User-Agent": DEFAULT_USER_AGENT})
-                resp.raise_for_status()
-                cached_src.write_bytes(resp.content)
+            tmp_src: Path | None = None
+            try:
+                src_path = cached_src
+                if not cached_src.exists():
+                    fd, tmp_name = tempfile.mkstemp(
+                        dir=cache_dir,
+                        prefix=f".{work.id}.",
+                        suffix=".tmp",
+                    )
+                    os.close(fd)
+                    tmp_src = Path(tmp_name)
+                    resp = http.get(
+                        work.image_url,
+                        headers={"User-Agent": DEFAULT_USER_AGENT},
+                    )
+                    resp.raise_for_status()
+                    tmp_src.write_bytes(resp.content)
+                    src_path = tmp_src
 
-            item = curate_work(
-                work,
-                image_path=cached_src,
-                cdn_base_url=args.cdn_base_url,
-                wikidata_lookup=args.wikidata,
-                client=http if args.wikidata else None,
-            )
-            if item is None:
-                continue
-
-            display_path, _ = transcode_artwork(cached_src, build_dir, item.id)
-            with Image.open(display_path) as d_img:
-                item = item.model_copy(
-                    update={
-                        "width": d_img.width,
-                        "height": d_img.height,
-                        "aspect_class": classify_aspect(d_img.width, d_img.height),
-                    }
+                item = curate_work(
+                    work,
+                    image_path=src_path,
+                    cdn_base_url=args.cdn_base_url,
+                    wikidata_lookup=args.wikidata,
+                    client=http if args.wikidata else None,
                 )
-            curated.append(item)
+                if item is None:
+                    if tmp_src is not None:
+                        tmp_src.unlink(missing_ok=True)
+                    continue
+
+                display_path, _ = transcode_artwork(src_path, build_dir, item.id)
+                with Image.open(display_path) as d_img:
+                    item = item.model_copy(
+                        update={
+                            "width": d_img.width,
+                            "height": d_img.height,
+                            "aspect_class": classify_aspect(d_img.width, d_img.height),
+                        }
+                    )
+                if tmp_src is not None:
+                    tmp_src.replace(cached_src)
+                curated.append(item)
+            except (httpx.HTTPError, OSError, UnidentifiedImageError, ValueError) as exc:
+                if tmp_src is not None:
+                    tmp_src.unlink(missing_ok=True)
+                logger.warning("Skipping artwork %s: %s", work.id, exc)
+                continue
 
     if not curated:
         raise SystemExit("No wall-worthy works built.")

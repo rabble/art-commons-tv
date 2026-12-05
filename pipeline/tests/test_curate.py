@@ -176,6 +176,30 @@ def test_validate_depicted_location_rejects_museum_noise():
         "ko": "이탈리아 로마",
     }
 
+    # Ambiguous city names must NOT false-positive on US/other places
+    assert validate_depicted_location("Paris, Texas") == {"en": "Paris, Texas"}
+    assert validate_depicted_location("New London, Connecticut") == {"en": "New London, Connecticut"}
+    assert validate_depicted_location("London, Ontario") == {"en": "London, Ontario"}
+    assert validate_depicted_location("East London, South Africa") == {
+        "en": "East London, South Africa"
+    }
+
+    # Actual Paris & London still localize cleanly
+    assert validate_depicted_location("Paris") == {"en": "Paris, France", "ko": "프랑스 파리"}
+    assert validate_depicted_location("Paris, France") == {
+        "en": "Paris, France",
+        "ko": "프랑스 파리",
+    }
+    assert validate_depicted_location("Montmartre, Paris") == {
+        "en": "Paris, France",
+        "ko": "프랑스 파리",
+    }
+    assert validate_depicted_location("London") == {"en": "London, England", "ko": "영국 런던"}
+    assert validate_depicted_location("London, England") == {
+        "en": "London, England",
+        "ko": "영국 런던",
+    }
+
     # Unmapped clean geographic place falls back cleanly to {en} without a null ko key
     fallback = validate_depicted_location("Lake Como, Italy")
     assert fallback == {"en": "Lake Como, Italy"}
@@ -276,6 +300,51 @@ def test_classify_categories_and_aspect():
     nps_cats = classify_categories(nps_park)
     assert "national_parks" in nps_cats
     assert "skies_sunsets" in nps_cats
+
+    # Rijksmuseum works are categorized by metadata, not unconditionally tagged dutch_masters
+    rijks_dutch = _make_work(
+        id="rijks-sk-a-2344",
+        title="The Milkmaid",
+        artist="Johannes Vermeer",
+        institution_slug="rijksmuseum",
+        source_institution="Rijksmuseum",
+        raw_location="Delft",
+        subjects=["interior"],
+    )
+    assert "dutch_masters" in classify_categories(rijks_dutch)
+
+    rijks_japanese = _make_work(
+        id="rijks-rp-p-1952-205",
+        title="Autumn Moon at Ishiyama",
+        artist="Utagawa Hiroshige",
+        medium="Color woodblock print",
+        object_type="Print",
+        department="Asian Art",
+        culture="Japanese",
+        institution_slug="rijksmuseum",
+        source_institution="Rijksmuseum",
+        raw_location="Tokyo, Japan",
+        subjects=["ukiyo-e", "moonlight"],
+    )
+    rijks_japanese_cats = classify_categories(rijks_japanese)
+    assert "ukiyo_e" in rijks_japanese_cats
+    assert "dutch_masters" not in rijks_japanese_cats
+
+    rijks_french = _make_work(
+        id="rijks-sk-a-5000",
+        title="Boulevard des Capucines",
+        artist="Claude Monet",
+        medium="Oil on canvas",
+        department="19th Century Painting",
+        culture="French",
+        institution_slug="rijksmuseum",
+        source_institution="Rijksmuseum",
+        raw_location="Paris, France",
+        subjects=["impressionism", "street", "cityscape"],
+    )
+    rijks_french_cats = classify_categories(rijks_french)
+    assert "impressionism" in rijks_french_cats
+    assert "dutch_masters" not in rijks_french_cats
 
 
 def test_extract_palette_and_mood(tmp_path: Path):

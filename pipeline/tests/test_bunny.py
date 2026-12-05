@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import httpx
+import pytest
 
 from commons_pipeline.bunny import BunnyStorageClient
 from commons_pipeline.models import CatalogFile, CatalogManifest, CuratedArtwork, DepictedLocation
@@ -124,3 +125,7 @@ def test_bunny_uploader_sends_access_key_and_writes_manifest(tmp_path: Path):
     assert url.startswith("https://api.bunny.net/purge")
     assert "commons.b-cdn.net" in url
     assert headers.get("accesskey") == "purge-account-key"
+
+    # purge_url must raise ValueError instead of falling back to storage access_key
+    with pytest.raises(ValueError, match="purge"):
+        uploader.purge_url("https://commons.b-cdn.net/catalog/manifest.json")

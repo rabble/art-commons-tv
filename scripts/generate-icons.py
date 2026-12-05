@@ -136,7 +136,7 @@ def render_square_icon(size: int) -> Image.Image:
     """Render an anti-aliased square app/store icon of exact (size, size) pixels."""
     hi = size * SUPERSAMPLE
     img = Image.new("RGBA", (hi, hi), BG_CHARCOAL)
-    draw = ImageDraw.Draw(img)
+    draw = ImageDraw.Draw(img, "RGBA")
 
     # Subtle museum vignette frame border for large store tiles (>= 130px)
     if size >= 130:
@@ -158,7 +158,7 @@ def render_splash(width: int = 1920, height: int = 1080) -> Image.Image:
     scale = 2
     hi_w, hi_h = width * scale, height * scale
     img = Image.new("RGBA", (hi_w, hi_h), BG_CHARCOAL)
-    draw = ImageDraw.Draw(img)
+    draw = ImageDraw.Draw(img, "RGBA")
 
     # Subtle outer architectural hairline framing on the TV screen
     margin = 72 * scale

@@ -18,6 +18,13 @@ DOCKERFILE_PATH="${DEVCONTAINER_DIR}/Dockerfile"
 WEBOS_DIR="${APP_DIR}/webos"
 DIST_DIR="${REPO_ROOT}/dist"
 IMAGE_NAME="${LG_FLUTTER_WEBOS_IMAGE:-lg-flutter-webos:latest}"
+TMP_BACKUP_DIR=""
+
+cleanup_backup() {
+  if [[ -n "${TMP_BACKUP_DIR:-}" && -d "${TMP_BACKUP_DIR}" ]]; then
+    rm -rf "${TMP_BACKUP_DIR}"
+  fi
+}
 
 build_devcontainer_image() {
   if [[ ! -f "${DOCKERFILE_PATH}" ]]; then
@@ -72,13 +79,12 @@ EOF
 
   # Preserve our curated webos/appinfo.json and icon/splash PNGs in case
   # flutter-webos create is needed to scaffold webos/ runner build files.
-  local tmp_backup
-  tmp_backup="$(mktemp -d)"
-  trap 'rm -rf "${tmp_backup}"' RETURN
-  cp "${WEBOS_DIR}/appinfo.json" "${tmp_backup}/appinfo.json"
-  cp "${WEBOS_DIR}/icon.png" "${tmp_backup}/icon.png"
-  cp "${WEBOS_DIR}/largeIcon.png" "${tmp_backup}/largeIcon.png"
-  cp "${WEBOS_DIR}/splash.png" "${tmp_backup}/splash.png"
+  TMP_BACKUP_DIR="$(mktemp -d)"
+  trap cleanup_backup EXIT
+  cp "${WEBOS_DIR}/appinfo.json" "${TMP_BACKUP_DIR}/appinfo.json"
+  cp "${WEBOS_DIR}/icon.png" "${TMP_BACKUP_DIR}/icon.png"
+  cp "${WEBOS_DIR}/largeIcon.png" "${TMP_BACKUP_DIR}/largeIcon.png"
+  cp "${WEBOS_DIR}/splash.png" "${TMP_BACKUP_DIR}/splash.png"
 
   cd "${APP_DIR}"
 
@@ -88,19 +94,24 @@ EOF
   fi
 
   # Ensure curated appinfo.json + icons are active in webos/
-  cp "${tmp_backup}/appinfo.json" "${WEBOS_DIR}/appinfo.json"
-  cp "${tmp_backup}/icon.png" "${WEBOS_DIR}/icon.png"
-  cp "${tmp_backup}/largeIcon.png" "${WEBOS_DIR}/largeIcon.png"
-  cp "${tmp_backup}/splash.png" "${WEBOS_DIR}/splash.png"
+  cp "${TMP_BACKUP_DIR}/appinfo.json" "${WEBOS_DIR}/appinfo.json"
+  cp "${TMP_BACKUP_DIR}/icon.png" "${WEBOS_DIR}/icon.png"
+  cp "${TMP_BACKUP_DIR}/largeIcon.png" "${WEBOS_DIR}/largeIcon.png"
+  cp "${TMP_BACKUP_DIR}/splash.png" "${WEBOS_DIR}/splash.png"
 
   echo "==> Fetching Flutter dependencies..."
   flutter-webos pub get
 
+  local -a build_cmd=(flutter-webos build webos --release)
+  if [[ -n "${COMMONS_CDN_BASE_URL:-}" ]]; then
+    build_cmd+=("--dart-define=COMMONS_CDN_BASE_URL=${COMMONS_CDN_BASE_URL}")
+  fi
+
   echo "==> Building release webOS native .ipk..."
-  flutter-webos build webos --release
+  "${build_cmd[@]}"
 
   local ipk_path
-  ipk_path="$(find "${APP_DIR}/build/webos" -type f -name '*.ipk' | head -n 1 || true)"
+  ipk_path="$(find "${APP_DIR}/build/webos" -type f -name '*.ipk' -exec ls -t -- {} + 2>/dev/null | head -n 1 || true)"
   if [[ -z "${ipk_path}" ]]; then
     echo "ERROR: flutter-webos build completed, but no .ipk file was found under ${APP_DIR}/build/webos." >&2
     exit 1
@@ -135,10 +146,20 @@ main() {
   fi
 
   echo "==> Launching LG flutter-webos container (${IMAGE_NAME})..."
-  docker run --rm \
-    --platform=linux/amd64 \
-    -v "${REPO_ROOT}:/workspace" \
-    -w /workspace \
+  local -a docker_args=(
+    run --rm
+    --platform=linux/amd64
+    -v "${REPO_ROOT}:/workspace"
+    -w /workspace
+  )
+  if [[ "$(uname -s)" == "Linux" ]]; then
+    docker_args+=(-u "$(id -u):$(id -g)")
+  fi
+  if [[ -n "${COMMONS_CDN_BASE_URL:-}" ]]; then
+    docker_args+=(-e "COMMONS_CDN_BASE_URL=${COMMONS_CDN_BASE_URL}")
+  fi
+
+  docker "${docker_args[@]}" \
     "${IMAGE_NAME}" \
     bash /workspace/scripts/build-flutter-webos-ipk.sh --inside-container
 }

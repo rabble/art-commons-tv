@@ -352,6 +352,37 @@ def _lookup_wikidata_place(place_name: str, client: httpx.Client | None = None) 
             http.close()
 
 
+def _matches_place_alias(alias_norm: str, normalized_space: str) -> bool:
+    """Match a gazetteer alias while preventing ambiguous city false positives."""
+    if alias_norm == "paris":
+        return (
+            normalized_space == "paris"
+            or normalized_space.endswith(" paris")
+            or bool(
+                re.search(
+                    r"\bparis\b.*\b(?:france|ile de france|seine)\b",
+                    normalized_space,
+                )
+            )
+        )
+    if alias_norm == "london":
+        if re.search(r"\b(?:new|east|little)\s+london\b", normalized_space):
+            return False
+        return (
+            normalized_space == "london"
+            or normalized_space.endswith(" london")
+            or bool(
+                re.search(
+                    r"\blondon\b.*\b(?:england|uk|united kingdom|great britain|britain)\b",
+                    normalized_space,
+                )
+            )
+        )
+    return bool(
+        re.search(rf"(?:^|\b){re.escape(alias_norm)}(?:\b|$)", normalized_space)
+    )
+
+
 def validate_depicted_location(
     raw: str | None,
     *,
@@ -378,7 +409,7 @@ def validate_depicted_location(
     for aliases, canonical in PLACE_GAZETTEER:
         for alias in aliases:
             alias_norm = alias.replace("-", " ")
-            if re.search(rf"(?:^|\b){re.escape(alias_norm)}(?:\b|$)", normalized_space):
+            if _matches_place_alias(alias_norm, normalized_space):
                 return dict(canonical)
 
     if wikidata_lookup:
@@ -497,7 +528,10 @@ _CATEGORY_RULES: tuple[tuple[CategorySlug, re.Pattern[str]], ...] = (
         "dutch_masters",
         re.compile(
             r"\b(dutch|flemish|netherlandish|vermeer|rembrandt|hals|avercamp|"
-            r"ruisdael|steen|bruegel|rubens|van\s+eyck|golden\s+age|delft)\b",
+            r"ruisdael|ruysdael|hobbema|cuyp|de\s+hooch|fabritius|steen|bruegel|"
+            r"rubens|van\s+eyck|van\s+dyck|van\s+goyen|saenredam|jordaens|bosch|"
+            r"golden\s+age|delft|haarlem|amsterdam|antwerp|leiden|utrecht|"
+            r"netherlands|holland)\b",
             re.IGNORECASE,
         ),
     ),
@@ -592,8 +626,6 @@ def classify_categories(work: RawWork) -> list[CategorySlug]:
     matched: list[CategorySlug] = []
     if work.institution_slug == "nps":
         matched.append("national_parks")
-    if work.institution_slug == "rijksmuseum":
-        matched.append("dutch_masters")
 
     for slug, pattern in _CATEGORY_RULES:
         if slug not in matched and pattern.search(text):
