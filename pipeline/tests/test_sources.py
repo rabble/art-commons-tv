@@ -1,14 +1,14 @@
-import json
-
 import httpx
 
-from commons_pipeline.sources import DEFAULT_USER_AGENT
+from commons_pipeline.cli import main as cli_main
+from commons_pipeline.curate import is_wall_worthy
+from commons_pipeline.sources import DEFAULT_USER_AGENT, fetch_all_sources
 from commons_pipeline.sources.artic import fetch_artic
 from commons_pipeline.sources.cleveland import fetch_cleveland
 from commons_pipeline.sources.loc_nps import fetch_loc, fetch_nps
 from commons_pipeline.sources.met import fetch_met
 from commons_pipeline.sources.nga import fetch_nga
-from commons_pipeline.sources.rijksmuseum import fetch_rijksmuseum
+from commons_pipeline.sources.rijksmuseum import fetch_rijksmuseum, normalize_rijksmuseum_item
 
 
 def test_sources_normalize_api_payloads():
@@ -235,6 +235,22 @@ def test_sources_normalize_api_payloads():
                         "permitDownload": False,
                         "webImage": {"url": "https://example.com/nope.jpg", "width": 2000, "height": 2000},
                     },
+                    {
+                        "objectNumber": "SK-X-8888",
+                        "title": "Non-CC0 Licensed Work",
+                        "rights": "CC BY-NC",
+                        "hasImage": True,
+                        "permitDownload": True,
+                        "webImage": {"url": "https://iiif.micr.io/Nope/full/1920,/0/default.jpg", "width": 2000, "height": 2000},
+                    },
+                    {
+                        "objectNumber": "SK-X-7777",
+                        "title": "All Rights Reserved Work",
+                        "rights": "All rights reserved",
+                        "hasImage": True,
+                        "permitDownload": True,
+                        "webImage": {"url": "https://iiif.micr.io/Nope2/full/1920,/0/default.jpg", "width": 2000, "height": 2000},
+                    },
                 ]
             },
         )
@@ -245,6 +261,25 @@ def test_sources_normalize_api_payloads():
     assert rijks_works[0].institution_slug == "rijksmuseum"
     assert rijks_works[0].license == "CC0 1.0"
     assert rijks_works[0].image_url == "https://iiif.micr.io/QkOGy/full/1920,/0/default.jpg"
+
+    # Missing objectTypes must NOT fabricate "Painting" / allow 3D artifacts past is_wall_worthy
+    untyped_vase = normalize_rijksmuseum_item(
+        {
+            "objectNumber": "BK-1955-100",
+            "title": "Delftware Porcelain Vase",
+            "hasImage": True,
+            "permitDownload": True,
+            "webImage": {
+                "url": "https://iiif.micr.io/Vase1/full/1920,/0/default.jpg",
+                "width": 2400,
+                "height": 2400,
+            },
+        }
+    )
+    assert untyped_vase is not None
+    assert untyped_vase.object_type == ""
+    assert untyped_vase.medium == ""
+    assert is_wall_worthy(untyped_vase) is False
 
     # 6. Library of Congress & National Park Service (strictly skipping non-PD contributor items)
     def loc_handler(request: httpx.Request) -> httpx.Response:
@@ -272,6 +307,18 @@ def test_sources_normalize_api_payloads():
                         "title": "Restricted Contributor Print",
                         "rights": ["Publication may be restricted. Copyright claimant asserts rights."],
                         "image_url": ["https://tile.loc.gov/storage-services/service/pnp/restricted/00001v.jpg"],
+                    },
+                    {
+                        "id": "https://www.loc.gov/pictures/item/2020000002/",
+                        "title": "Donor Restricted PD Print",
+                        "rights": ["Public domain; donor restrictions apply."],
+                        "image_url": ["https://tile.loc.gov/storage-services/service/pnp/restricted/00002v.jpg"],
+                    },
+                    {
+                        "id": "https://www.loc.gov/pictures/item/2020000003/",
+                        "title": "Mixed Restriction Statement Print",
+                        "rights": ["No known restrictions; donor restrictions apply."],
+                        "image_url": ["https://tile.loc.gov/storage-services/service/pnp/restricted/00003v.jpg"],
                     },
                 ]
             },
@@ -333,3 +380,27 @@ def test_sources_normalize_api_payloads():
 
     assert captured_headers
     assert all(ua == DEFAULT_USER_AGENT for ua in captured_headers)
+
+
+def test_rijksmuseum_api_key_wiring(monkeypatch, tmp_path):
+    seen_keys: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_keys.append(request.url.params.get("key"))
+        return httpx.Response(200, json={"artObjects": []})
+
+    mock_client = httpx.Client(transport=httpx.MockTransport(handler))
+    monkeypatch.setenv("RIJKSMUSEUM_API_KEY", "env-rijks-secret")
+
+    fetch_all_sources(sources=["rijksmuseum"], client=mock_client)
+    assert seen_keys == ["env-rijks-secret"]
+
+    seen_keys.clear()
+    monkeypatch.setattr("commons_pipeline.cli.fetch_all_sources", lambda **kwargs: seen_keys.append(kwargs.get("rijksmuseum_api_key")) or [])
+    out_path = tmp_path / "raw.json"
+    assert cli_main(["fetch", "--source", "rijksmuseum", "--out", str(out_path)]) == 0
+    assert seen_keys == ["env-rijks-secret"]
+
+    seen_keys.clear()
+    assert cli_main(["fetch", "--source", "rijksmuseum", "--rijksmuseum-api-key", "cli-key", "--out", str(out_path)]) == 0
+    assert seen_keys == ["cli-key"]

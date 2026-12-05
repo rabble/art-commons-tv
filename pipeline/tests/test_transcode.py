@@ -1,11 +1,80 @@
 import json
+import re
 from pathlib import Path
+from typing import Any
 
 from PIL import Image
 
 from commons_pipeline.cli import main as cli_main
-from commons_pipeline.models import CatalogFile, CuratedArtwork, DepictedLocation, RawWork
+from commons_pipeline.models import CatalogManifest, CuratedArtwork, DepictedLocation, RawWork
 from commons_pipeline.transcode import generate_contact_sheet, transcode_artwork
+
+SCHEMA_PATH = Path(__file__).resolve().parents[2] / "shared" / "catalog" / "schema.json"
+
+
+def _assert_matches_schema_def(payload: Any, def_name: str) -> None:
+    """Validate raw JSON payload directly against shared/catalog/schema.json $defs."""
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    defs = schema["$defs"]
+
+    def validate(val: Any, node: dict[str, Any], path: str = "$") -> None:
+        if "$ref" in node:
+            ref_name = node["$ref"].split("/")[-1]
+            validate(val, defs[ref_name], path)
+            return
+        if "oneOf" in node:
+            errors = []
+            matches = 0
+            for branch in node["oneOf"]:
+                try:
+                    validate(val, branch, path)
+                    matches += 1
+                except AssertionError as exc:
+                    errors.append(str(exc))
+            assert matches == 1, f"{path}: expected 1 oneOf match, got {matches}: {errors}"
+            return
+
+        expected_type = node.get("type")
+        if expected_type == "null":
+            assert val is None, f"{path}: expected null, got {val!r}"
+            return
+        if expected_type == "object":
+            assert isinstance(val, dict), f"{path}: expected object, got {type(val).__name__}"
+            for req in node.get("required", []):
+                assert req in val, f"{path}: missing required key {req!r}"
+            props = node.get("properties", {})
+            if node.get("additionalProperties") is False:
+                extra = set(val.keys()) - set(props.keys())
+                assert not extra, f"{path}: unexpected extra keys {extra}"
+            for key, sub_val in val.items():
+                if key in props:
+                    validate(sub_val, props[key], f"{path}.{key}")
+            return
+        if expected_type == "array":
+            assert isinstance(val, list), f"{path}: expected array, got {type(val).__name__}"
+            if "minItems" in node:
+                assert len(val) >= node["minItems"], f"{path}: too few items ({len(val)})"
+            if node.get("uniqueItems"):
+                assert len(val) == len(set(val)), f"{path}: duplicate items in {val!r}"
+            if "items" in node:
+                for idx, item in enumerate(val):
+                    validate(item, node["items"], f"{path}[{idx}]")
+            return
+        if expected_type == "string":
+            assert isinstance(val, str), f"{path}: expected string, got {val!r}"
+            if "minLength" in node:
+                assert len(val) >= node["minLength"], f"{path}: string shorter than {node['minLength']}"
+            if "pattern" in node:
+                assert re.search(node["pattern"], val), f"{path}: {val!r} failed pattern {node['pattern']}"
+            if "enum" in node:
+                assert val in node["enum"], f"{path}: {val!r} not in {node['enum']}"
+            return
+        if expected_type == "integer":
+            assert isinstance(val, int) and not isinstance(val, bool), f"{path}: expected integer, got {val!r}"
+            if "minimum" in node:
+                assert val >= node["minimum"], f"{path}: {val} < {node['minimum']}"
+
+    validate(payload, defs[def_name])
 
 
 def test_transcode_creates_1920_and_480_webp_and_contact_sheet(tmp_path: Path):
@@ -123,6 +192,22 @@ def test_cli_curate_build_and_contact_sheet_offline(tmp_path: Path):
             subjects=["impressionism", "park", "seine"],
         ).model_dump(mode="json"),
         RawWork(
+            id="met-50000",
+            title="Lake Como at Twilight",
+            artist="Jean-Baptiste-Camille Corot",
+            year="1834",
+            medium="Oil on canvas",
+            object_type="Painting",
+            institution_slug="met",
+            license="CC0 1.0",
+            source_url="https://www.metmuseum.org/art/collection/search/50000",
+            image_url="https://images.metmuseum.org/CRDImages/ep/original/como.jpg",
+            width=2400,
+            height=1800,
+            raw_location="Lake Como, Italy",
+            subjects=["landscape", "lake"],
+        ).model_dump(mode="json"),
+        RawWork(
             id="cma-999",
             title="Ancient Gold Coin",
             artist="Unknown",
@@ -144,13 +229,18 @@ def test_cli_curate_build_and_contact_sheet_offline(tmp_path: Path):
     cache_dir = tmp_path / "cache"
     cache_dir.mkdir()
     Image.new("RGB", (2400, 1600), (110, 145, 180)).save(cache_dir / "aic-27992.img", format="PNG")
+    Image.new("RGB", (2400, 1800), (90, 120, 150)).save(cache_dir / "met-50000.img", format="PNG")
 
     curated_path = tmp_path / "curated.json"
     assert cli_main(["curate", "--in", str(raw_path), "--out", str(curated_path)]) == 0
-    curated_cat = CatalogFile.model_validate_json(curated_path.read_text(encoding="utf-8"))
-    assert len(curated_cat.artworks) == 1
-    assert curated_cat.artworks[0].id == "aic-27992"
-    assert curated_cat.artworks[0].depicted_location is None
+    curated_raw = json.loads(curated_path.read_text(encoding="utf-8"))
+    _assert_matches_schema_def(curated_raw, "catalog")
+    assert len(curated_raw["artworks"]) == 2
+    assert curated_raw["artworks"][0]["id"] == "aic-27992"
+    assert "depicted_location" in curated_raw["artworks"][0]
+    assert curated_raw["artworks"][0]["depicted_location"] is None
+    assert curated_raw["artworks"][1]["depicted_location"] == {"en": "Lake Como, Italy"}
+    assert "ko" not in curated_raw["artworks"][1]["depicted_location"]
 
     build_dir = tmp_path / "build"
     assert (
@@ -170,17 +260,38 @@ def test_cli_curate_build_and_contact_sheet_offline(tmp_path: Path):
         == 0
     )
     built_catalog_path = build_dir / "catalog" / "artworks-v1.json"
-    built_cat = CatalogFile.model_validate_json(built_catalog_path.read_text(encoding="utf-8"))
-    assert len(built_cat.artworks) == 1
-    art = built_cat.artworks[0]
-    assert art.width == 1920
-    assert art.height == 1280
-    assert art.aspect_class == "widescreen"
-    assert art.image_url == "https://commons.b-cdn.net/art/aic-27992/display.webp"
-    assert art.thumb_url == "https://commons.b-cdn.net/art/aic-27992/thumb.webp"
+    built_raw = json.loads(built_catalog_path.read_text(encoding="utf-8"))
+    _assert_matches_schema_def(built_raw, "catalog")
+    assert len(built_raw["artworks"]) == 2
+    art = built_raw["artworks"][0]
+    assert art["width"] == 1920
+    assert art["height"] == 1280
+    assert art["aspect_class"] == "widescreen"
+    assert art["image_url"] == "https://commons.b-cdn.net/art/aic-27992/display.webp"
+    assert art["thumb_url"] == "https://commons.b-cdn.net/art/aic-27992/thumb.webp"
+    assert "depicted_location" in art and art["depicted_location"] is None
+    assert built_raw["artworks"][1]["depicted_location"] == {"en": "Lake Como, Italy"}
     assert (build_dir / "art" / "aic-27992" / "display.webp").exists()
     assert (build_dir / "art" / "aic-27992" / "thumb.webp").exists()
 
     sheet_path = tmp_path / "sheet.html"
     assert cli_main(["contact-sheet", "--catalog", str(built_catalog_path), "--out", str(sheet_path)]) == 0
     assert "A Sunday on La Grande Jatte" in sheet_path.read_text(encoding="utf-8")
+
+    manifest_with_sha = CatalogManifest(
+        version=1,
+        catalog_url="https://commons.b-cdn.net/catalog/artworks-v1.json",
+        generated_at="2026-12-05T00:00:00Z",
+        artwork_count=2,
+        sha256="a" * 64,
+    ).model_dump(mode="json")
+    _assert_matches_schema_def(manifest_with_sha, "manifest")
+
+    manifest_without_sha = CatalogManifest(
+        version=1,
+        catalog_url="https://commons.b-cdn.net/catalog/artworks-v1.json",
+        generated_at="2026-12-05T00:00:00Z",
+        artwork_count=2,
+    ).model_dump(mode="json")
+    assert "sha256" not in manifest_without_sha
+    _assert_matches_schema_def(manifest_without_sha, "manifest")

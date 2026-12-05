@@ -62,6 +62,7 @@ def fetch_all_sources(
     limit_per_source: int = 25,
     client: httpx.Client | None = None,
     rate_limit_delay: float = 0.05,
+    rijksmuseum_api_key: str | None = None,
 ) -> list[RawWork]:
     """Fetch normalized RawWork items from the selected museum and archive connectors."""
     from commons_pipeline.sources.artic import fetch_artic
@@ -81,7 +82,12 @@ def fetch_all_sources(
             client=c,
         ),
         "nga": lambda c: fetch_nga(query=query, limit=limit_per_source, client=c),
-        "rijksmuseum": lambda c: fetch_rijksmuseum(query=query, limit=limit_per_source, client=c),
+        "rijksmuseum": lambda c: fetch_rijksmuseum(
+            query=query,
+            limit=limit_per_source,
+            api_key=rijksmuseum_api_key,
+            client=c,
+        ),
         "loc": lambda c: fetch_loc(query=query, limit=limit_per_source, client=c),
         "nps": lambda c: fetch_nps(query=query, limit=limit_per_source, client=c),
     }

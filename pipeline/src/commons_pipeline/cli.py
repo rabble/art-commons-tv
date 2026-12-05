@@ -33,10 +33,12 @@ def _write_json(path: Path, payload: object) -> None:
 
 def _cmd_fetch(args: argparse.Namespace) -> int:
     sources = ["all"] if args.source == "all" else [s.strip() for s in args.source.split(",") if s.strip()]
+    api_key = args.rijksmuseum_api_key or os.environ.get("RIJKSMUSEUM_API_KEY", "")
     works = fetch_all_sources(
         sources=sources,
         query=args.query,
         limit_per_source=args.limit,
+        rijksmuseum_api_key=api_key or None,
     )
     _write_json(Path(args.out), [w.model_dump(mode="json") for w in works])
     print(f"Fetched {len(works)} candidate works -> {args.out}")
@@ -69,7 +71,7 @@ def _cmd_curate(args: argparse.Namespace) -> int:
         generated_at=utc_now_iso(),
         artworks=curated,
     )
-    _write_json(Path(args.out), catalog.model_dump(mode="json", exclude_none=True))
+    _write_json(Path(args.out), catalog.model_dump(mode="json"))
     print(f"Curated {len(curated)}/{len(raw_works)} works -> {args.out}")
     return 0
 
@@ -128,7 +130,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         artworks=curated,
     )
     catalog_out = build_dir / "catalog" / f"artworks-v{args.version}.json"
-    _write_json(catalog_out, catalog.model_dump(mode="json", exclude_none=True))
+    _write_json(catalog_out, catalog.model_dump(mode="json"))
     print(f"Built {len(curated)} artworks and catalog -> {catalog_out}")
     return 0
 
@@ -175,6 +177,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_fetch.add_argument("--source", default="all", help="Comma-separated source slugs or 'all'")
     p_fetch.add_argument("--query", default="landscape", help="Search query string")
     p_fetch.add_argument("--limit", type=int, default=25, help="Max results per source")
+    p_fetch.add_argument(
+        "--rijksmuseum-api-key",
+        default="",
+        help="Optional Rijksmuseum API key (or RIJKSMUSEUM_API_KEY env var)",
+    )
     p_fetch.add_argument("--out", required=True, help="Output JSON path for raw works")
     p_fetch.set_defaults(func=_cmd_fetch)
 

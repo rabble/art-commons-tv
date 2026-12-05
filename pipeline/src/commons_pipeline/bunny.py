@@ -177,7 +177,7 @@ class BunnyStorageClient:
         manifest_path = catalog_dir / "manifest.json"
         manifest_bytes = (
             json.dumps(
-                manifest.model_dump(mode="json", exclude_none=True),
+                manifest.model_dump(mode="json"),
                 ensure_ascii=False,
                 indent=2,
             )

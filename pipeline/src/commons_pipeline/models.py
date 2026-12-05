@@ -6,7 +6,15 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 CATEGORY_SLUGS: tuple[str, ...] = (
     "landscapes",
@@ -141,6 +149,11 @@ class DepictedLocation(BaseModel):
             out["ko"] = self.ko
         return out
 
+    @model_serializer(mode="plain")
+    def _serialize(self) -> dict[str, str]:
+        """Omit ko when None to satisfy shared/catalog/schema.json."""
+        return self.to_dict()
+
 
 class RawWork(BaseModel):
     """Normalized source record prior to wall-worthiness curation and transcoding."""
@@ -254,3 +267,11 @@ class CatalogManifest(BaseModel):
     generated_at: str = Field(min_length=1)
     artwork_count: int = Field(ge=0)
     sha256: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{64}$")
+
+    @model_serializer(mode="wrap")
+    def _serialize(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Omit sha256 when None to satisfy shared/catalog/schema.json."""
+        data = handler(self)
+        if data.get("sha256") is None:
+            data.pop("sha256", None)
+        return data

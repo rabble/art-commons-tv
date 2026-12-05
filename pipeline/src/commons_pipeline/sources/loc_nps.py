@@ -20,7 +20,7 @@ _POSITIVE_PD_RE = re.compile(
 _NEGATIVE_RIGHTS_RE = re.compile(
     r"(©|\b("
     r"may\s+be\s+restricted|copyright|claimant|asserts\s+rights|permission\s+required|"
-    r"all\s+rights\s+reserved|restricted|non-commercial|proprietary|"
+    r"all\s+rights\s+reserved|restrict(?:ed|ions?|ive)?|non-commercial|proprietary|"
     r"cc\s+by|cc-by|license\s+required"
     r")\b)",
     re.IGNORECASE,
@@ -30,8 +30,13 @@ _NEGATIVE_RIGHTS_RE = re.compile(
 def _is_verified_public_domain(rights_text: str) -> bool:
     if not rights_text.strip():
         return False
-    # Check explicit "no known restrictions" separately so "restrictions" doesn't trip the negative check.
-    sanitized = re.sub(r"no\s+known\s+restrictions(?:\s+on\s+publication)?", "", rights_text, flags=re.I)
+    # Strip only the explicit "no known restrictions" clause so any other restrictions still fail.
+    sanitized = re.sub(
+        r"\bno\s+known\s+restrictions(?:\s+on\s+publication)?\b",
+        "",
+        rights_text,
+        flags=re.I,
+    )
     if _NEGATIVE_RIGHTS_RE.search(sanitized):
         return False
     return bool(_POSITIVE_PD_RE.search(rights_text))

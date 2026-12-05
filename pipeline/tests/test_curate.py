@@ -79,6 +79,37 @@ def test_is_wall_worthy_rejects_artifacts_and_low_res():
         )
     ) is False
 
+    # Paintings housed in mixed departments ("Painting and Sculpture") must NOT be vetoed
+    assert is_wall_worthy(
+        _make_work(
+            title="The Burning of the Houses of Lords and Commons",
+            object_type="Painting",
+            medium="Oil on canvas",
+            department="European Painting and Sculpture",
+            institution_slug="cma",
+            source_institution="Cleveland Museum of Art",
+        )
+    ) is True
+    assert is_wall_worthy(
+        _make_work(
+            title="A Sunday on La Grande Jatte — 1884",
+            object_type="Painting",
+            medium="Oil on canvas",
+            department="Painting and Sculpture of Europe",
+            institution_slug="aic",
+            source_institution="Art Institute of Chicago",
+        )
+    ) is True
+    # Actual sculptures in the same department ARE still rejected
+    assert is_wall_worthy(
+        _make_work(
+            title="Marble Bust",
+            object_type="Sculpture",
+            medium="Marble",
+            department="European Painting and Sculpture",
+        )
+    ) is False
+
     # Low resolution and bad licenses / non-https image URLs
     assert is_wall_worthy(_make_work(width=1599, height=1200)) is False
     assert is_wall_worthy(_make_work(width=1200, height=800)) is False

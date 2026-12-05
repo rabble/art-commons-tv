@@ -405,10 +405,8 @@ def is_wall_worthy(work: RawWork) -> bool:
     if max(work.width, work.height) < 1600 or min(work.width, work.height) < 500:
         return False
 
-    structural_text = " ".join(
-        part for part in (work.object_type, work.department, work.medium) if part
-    )
-    if structural_text and _EXCLUDED_OBJECT_RE.search(structural_text):
+    object_medium_text = " ".join(part for part in (work.object_type, work.medium) if part)
+    if object_medium_text and _EXCLUDED_OBJECT_RE.search(object_medium_text):
         return False
     if work.object_type and _EXCLUDED_STRUCTURAL_OBJECT_RE.search(work.object_type):
         return False
@@ -416,9 +414,9 @@ def is_wall_worthy(work: RawWork) -> bool:
     if _EXCLUDED_ARCHIVAL_TITLE_RE.search(work.title):
         return False
 
-    is_known_picture = bool(_PICTURE_MEDIUM_OR_TYPE_RE.search(structural_text))
+    is_known_picture = bool(_PICTURE_MEDIUM_OR_TYPE_RE.search(object_medium_text))
     if not is_known_picture:
-        combined = " ".join([work.title, *work.subjects])
+        combined = " ".join(part for part in [work.department, work.title, *work.subjects] if part)
         if _EXCLUDED_OBJECT_RE.search(combined):
             return False
 

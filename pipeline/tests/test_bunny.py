@@ -53,7 +53,7 @@ def test_bunny_uploader_sends_access_key_and_writes_manifest(tmp_path: Path):
     )
     catalog_path = catalog_dir / "artworks-v1.json"
     catalog_bytes = json.dumps(
-        catalog.model_dump(mode="json", exclude_none=True),
+        catalog.model_dump(mode="json"),
         ensure_ascii=False,
         indent=2,
     ).encode("utf-8")
@@ -94,6 +94,14 @@ def test_bunny_uploader_sends_access_key_and_writes_manifest(tmp_path: Path):
     assert manifest.catalog_url == "https://commons.b-cdn.net/catalog/artworks-v1.json"
     assert manifest.artwork_count == 1
     assert manifest.sha256 == expected_catalog_sha
+
+    no_sha_manifest = CatalogManifest(
+        version=1,
+        catalog_url="https://commons.b-cdn.net/catalog/artworks-v1.json",
+        generated_at="2026-12-05T00:00:00Z",
+        artwork_count=1,
+    ).model_dump(mode="json")
+    assert "sha256" not in no_sha_manifest
 
     # Second publish with identical build outputs must skip all uploads via SHA-256 manifest
     requests_seen.clear()
