@@ -1,0 +1,1909 @@
+/* Commons Frame Classic TV Controller (ES2019 for webOS 6-25 / Chromium 79-87) */
+(function () {
+  'use strict';
+
+  var SETTINGS_KEY = 'commons_frame.frame_settings.v1';
+  var VALID_ROTATION_CHOICES = [60, 90, 120, 300, 900, 0];
+  var VALID_MAT_STYLES = ['darkGallery', 'warmLinen', 'fullBleed'];
+  var VALID_PILL_MODES = ['always', 'fade15s', 'off'];
+  var CATEGORY_SLUGS = [
+    'landscapes',
+    'national_parks',
+    'seascapes',
+    'skies_sunsets',
+    'night_nocturnes',
+    'impressionism',
+    'ukiyo_e',
+    'east_asian_ink',
+    'dutch_masters',
+    'renaissance',
+    'architecture',
+    'botanical',
+    'wildlife',
+    'still_life',
+    'abstract_modern',
+    'portraits',
+  ];
+  var INSTITUTION_SLUGS = [
+    'met',
+    'aic',
+    'cma',
+    'nga',
+    'rijksmuseum',
+    'nps',
+    'loc',
+  ];
+
+  var MAX_HISTORY_LENGTH = 50;
+  var FAST_SKIP_MS = 12000;
+  var HOVER_HIDE_MS = 4000;
+  var CROSSFADE_MS = 1250;
+
+  var L10N = window.COMMONS_L10N;
+  var STARTER_CATALOG = window.COMMONS_STARTER_CATALOG;
+  var TasteEngineModule = window.CommonsTasteEngine;
+  var CatalogModule = window.CommonsCatalog;
+  var QrModule = window.CommonsQR;
+
+  var KEY_LEFT = 37;
+  var KEY_UP = 38;
+  var KEY_RIGHT = 39;
+  var KEY_DOWN = 40;
+  var KEY_ENTER = 13;
+  var KEY_ESC = 27;
+  var KEY_WEBOS_BACK = 461;
+  var KEY_WEBOS_INFO = 457;
+
+  var rootEl = document.getElementById('gallery-root');
+  var layerA = document.getElementById('frame-layer-a');
+  var layerB = document.getElementById('frame-layer-b');
+  var imgA = document.getElementById('frame-img-a');
+  var imgB = document.getElementById('frame-img-b');
+  var emptyStateEl = document.getElementById('empty-state');
+  var locationPillEl = document.getElementById('location-pill');
+  var hoverControlsEl = document.getElementById('hover-controls');
+  var toastPillEl = document.getElementById('toast-pill');
+  var placardOverlayEl = document.getElementById('placard-overlay');
+  var shelfOverlayEl = document.getElementById('shelf-overlay');
+  var exitOverlayEl = document.getElementById('exit-overlay');
+  var keepaliveVideoEl = document.getElementById('keepalive-video');
+
+  var storageRef = null;
+  try {
+    storageRef = window.localStorage;
+  } catch (err) {
+    storageRef = null;
+  }
+
+  var state = {
+    catalog: null,
+    currentArtwork: null,
+    activeSlot: -1,
+    transitionIndex: -1,
+    loadToken: 0,
+    history: [],
+    failedArtworkIdsInStreak: new Set(),
+    consecutiveImageErrors: 0,
+    allImagesFailed: false,
+    showPlacard: false,
+    showShelf: false,
+    showExitDialog: false,
+    showHoverControls: false,
+    withinFastSkipWindow: false,
+    dwellRecordedForCurrent: false,
+    detectedLang: CatalogModule.resolveLocale(
+      (typeof navigator !== 'undefined' && (navigator.language || navigator.userLanguage)) || 'en'
+    ),
+    settings: loadSettings(),
+    timers: {
+      rotation: null,
+      dwell: null,
+      skipWindow: null,
+      pillFade: null,
+      hoverHide: null,
+      toast: null,
+      cleanupSlot: null,
+    },
+    keepalive: {
+      canvas: null,
+      ctx: null,
+      stream: null,
+      pulseTimer: null,
+      pulseFlip: false,
+    },
+    preloadedImages: [],
+  };
+
+  var tasteEngine = TasteEngineModule.createTasteEngine(storageRef);
+
+  function hasOwn(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
+  }
+
+  function defaultSettings() {
+    return {
+      rotationSeconds: 90,
+      matStyle: 'darkGallery',
+      locationPillMode: 'always',
+      localeOverride: null,
+      activeFeedId: 'for_you',
+      keepAwake: true,
+    };
+  }
+
+  function loadSettings() {
+    var defaults = defaultSettings();
+    try {
+      if (!storageRef) return defaults;
+      var raw = storageRef.getItem(SETTINGS_KEY);
+      if (typeof raw !== 'string' || raw.trim().length === 0) return defaults;
+      var json = JSON.parse(raw);
+      if (!json || typeof json !== 'object' || Array.isArray(json)) return defaults;
+
+      var rot = typeof json.rotation_seconds === 'number' &&
+        VALID_ROTATION_CHOICES.indexOf(json.rotation_seconds) !== -1
+        ? json.rotation_seconds
+        : defaults.rotationSeconds;
+      var mat = typeof json.mat_style === 'string' &&
+        VALID_MAT_STYLES.indexOf(json.mat_style) !== -1
+        ? json.mat_style
+        : defaults.matStyle;
+      var pill = typeof json.location_pill_mode === 'string' &&
+        VALID_PILL_MODES.indexOf(json.location_pill_mode) !== -1
+        ? json.location_pill_mode
+        : defaults.locationPillMode;
+      var locOv = typeof json.locale_override === 'string' &&
+        (json.locale_override === 'en' || json.locale_override === 'ko')
+        ? json.locale_override
+        : null;
+      var feed = typeof json.active_feed_id === 'string' &&
+        json.active_feed_id.trim().length > 0
+        ? json.active_feed_id.trim()
+        : defaults.activeFeedId;
+      var keep = typeof json.keep_awake === 'boolean' ? json.keep_awake : defaults.keepAwake;
+
+      return {
+        rotationSeconds: rot,
+        matStyle: mat,
+        locationPillMode: pill,
+        localeOverride: locOv,
+        activeFeedId: feed,
+        keepAwake: keep,
+      };
+    } catch (err) {
+      return defaults;
+    }
+  }
+
+  function saveSettings(settings) {
+    try {
+      if (!storageRef) return;
+      storageRef.setItem(
+        SETTINGS_KEY,
+        JSON.stringify({
+          rotation_seconds: settings.rotationSeconds,
+          mat_style: settings.matStyle,
+          location_pill_mode: settings.locationPillMode,
+          locale_override: settings.localeOverride,
+          active_feed_id: settings.activeFeedId,
+          keep_awake: settings.keepAwake,
+        })
+      );
+    } catch (err) {
+      // Ignore quota / privacy mode errors
+    }
+  }
+
+  function getActiveLang() {
+    if (state.settings.localeOverride === 'en' || state.settings.localeOverride === 'ko') {
+      return state.settings.localeOverride;
+    }
+    return state.detectedLang;
+  }
+
+  function t(key) {
+    var lang = getActiveLang();
+    if (L10N && L10N.ui && L10N.ui[lang] && hasOwn(L10N.ui[lang], key)) {
+      return L10N.ui[lang][key];
+    }
+    if (L10N && L10N.ui && L10N.ui.en && hasOwn(L10N.ui.en, key)) {
+      return L10N.ui.en[key];
+    }
+    return key;
+  }
+
+  function tCategory(slug) {
+    var lang = getActiveLang();
+    if (L10N && L10N.categories && L10N.categories[lang] && hasOwn(L10N.categories[lang], slug)) {
+      return L10N.categories[lang][slug];
+    }
+    if (L10N && L10N.categories && L10N.categories.en && hasOwn(L10N.categories.en, slug)) {
+      return L10N.categories.en[slug];
+    }
+    return slug;
+  }
+
+  function tInstitution(slug, fallbackName) {
+    var lang = getActiveLang();
+    if (lang !== 'en' && L10N && L10N.institutions && L10N.institutions[lang] && hasOwn(L10N.institutions[lang], slug)) {
+      return L10N.institutions[lang][slug];
+    }
+    if (lang === 'en' && fallbackName) {
+      return fallbackName;
+    }
+    if (L10N && L10N.institutions && L10N.institutions[lang] && hasOwn(L10N.institutions[lang], slug)) {
+      return L10N.institutions[lang][slug];
+    }
+    if (L10N && L10N.institutions && L10N.institutions.en && hasOwn(L10N.institutions.en, slug)) {
+      return L10N.institutions.en[slug];
+    }
+    return fallbackName || slug;
+  }
+
+  function intervalLabel(seconds) {
+    return t('interval_' + seconds);
+  }
+
+  function matStyleLabel(style) {
+    if (style === 'darkGallery') return t('mat_dark_gallery');
+    if (style === 'warmLinen') return t('mat_warm_linen');
+    return t('mat_full_bleed');
+  }
+
+  function pillModeLabel(mode) {
+    if (mode === 'always') return t('location_always');
+    if (mode === 'fade15s') return t('location_fade15s');
+    return t('location_off');
+  }
+
+  /* OLED-safe low-luminance mat tint matching Flutter computeDarkGalleryMatColor */
+  function computeDarkGalleryMatColor(dominantHex) {
+    var fallback = '#121318';
+    if (typeof dominantHex !== 'string') return fallback;
+    var trimmed = dominantHex.trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(trimmed)) return fallback;
+
+    var r = parseInt(trimmed.substring(1, 3), 16) / 255;
+    var g = parseInt(trimmed.substring(3, 5), 16) / 255;
+    var b = parseInt(trimmed.substring(5, 7), 16) / 255;
+
+    var max = Math.max(r, g, b);
+    var min = Math.min(r, g, b);
+    var h = 0;
+    var s = 0;
+    var l = (max + min) / 2;
+
+    if (max !== min) {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) {
+        h = (g - b) / d + (g < b ? 6 : 0);
+      } else if (max === g) {
+        h = (b - r) / d + 2;
+      } else {
+        h = (r - g) / d + 4;
+      }
+      h /= 6;
+    }
+
+    var clampedL = Math.max(0.03, Math.min(0.095, l));
+    var clampedS = Math.min(s, 0.35);
+
+    function hueToRgb(p, q, tVal) {
+      var tt = tVal;
+      if (tt < 0) tt += 1;
+      if (tt > 1) tt -= 1;
+      if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+      if (tt < 1 / 2) return q;
+      if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+      return p;
+    }
+
+    var outR;
+    var outG;
+    var outB;
+    if (clampedS === 0) {
+      outR = clampedL;
+      outG = clampedL;
+      outB = clampedL;
+    } else {
+      var q = clampedL < 0.5
+        ? clampedL * (1 + clampedS)
+        : clampedL + clampedS - clampedL * clampedS;
+      var p = 2 * clampedL - q;
+      outR = hueToRgb(p, q, h + 1 / 3);
+      outG = hueToRgb(p, q, h);
+      outB = hueToRgb(p, q, h - 1 / 3);
+    }
+
+    return (
+      'rgb(' +
+      Math.round(outR * 255) +
+      ', ' +
+      Math.round(outG * 255) +
+      ', ' +
+      Math.round(outB * 255) +
+      ')'
+    );
+  }
+
+  function svgIcon(name, className) {
+    var cls = className ? ' class="' + className + '"' : '';
+    var open = '<svg' + cls + ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    var paths = {
+      pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle>',
+      heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>',
+      heartFilled: '<path fill="currentColor" d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>',
+      info: '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line>',
+      tune: '<line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line>',
+      left: '<polyline points="15 18 9 12 15 6"></polyline>',
+      right: '<polyline points="9 18 15 12 9 6"></polyline>',
+      close: '<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>',
+      globe: '<circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>',
+      eyeOff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>',
+      refresh: '<polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>',
+      museum: '<path d="M3 22h18"></path><path d="M6 18v-7"></path><path d="M10 18v-7"></path><path d="M14 18v-7"></path><path d="M18 18v-7"></path><polygon points="12 2 20 7 4 7 12 2"></polygon>',
+      sparkle: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>',
+      compass: '<circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>',
+      moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>',
+      gallery: '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline>',
+    };
+    return open + (paths[name] || '') + '</svg>';
+  }
+
+  function clearEl(el) {
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+  }
+
+  function appendSvgIcon(parent, name, className) {
+    var span = document.createElement('span');
+    span.innerHTML = svgIcon(name, className);
+    if (span.firstChild) {
+      parent.appendChild(span.firstChild);
+    }
+  }
+
+  function makeChip(options) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip';
+    if (options.selected) btn.className += ' is-selected';
+    if (options.destructive) btn.className += ' is-destructive';
+    btn.setAttribute('data-focusable', 'true');
+    if (options.focusId) btn.setAttribute('data-focus-id', options.focusId);
+
+    if (options.icon) {
+      appendSvgIcon(btn, options.icon, 'chip-icon');
+    }
+    var labelSpan = document.createElement('span');
+    labelSpan.textContent = options.label;
+    btn.appendChild(labelSpan);
+
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      options.onClick();
+    });
+    return btn;
+  }
+
+  function hasOpenOverlay() {
+    return state.showPlacard || state.showShelf || state.showExitDialog;
+  }
+
+  function cancelGalleryTimers() {
+    if (state.timers.rotation !== null) {
+      clearTimeout(state.timers.rotation);
+      state.timers.rotation = null;
+    }
+    if (state.timers.dwell !== null) {
+      clearTimeout(state.timers.dwell);
+      state.timers.dwell = null;
+    }
+    if (state.timers.skipWindow !== null) {
+      clearTimeout(state.timers.skipWindow);
+      state.timers.skipWindow = null;
+    }
+  }
+
+  function armTimersForCurrent() {
+    cancelGalleryTimers();
+    if (!state.currentArtwork) return;
+
+    if (state.withinFastSkipWindow) {
+      state.timers.skipWindow = setTimeout(function () {
+        state.withinFastSkipWindow = false;
+      }, FAST_SKIP_MS);
+    }
+
+    var intervalSec = state.settings.rotationSeconds;
+    if (!state.dwellRecordedForCurrent) {
+      var dwellSec = intervalSec > 0 ? Math.round(intervalSec * 0.75) : 60;
+      var targetArt = state.currentArtwork;
+      state.timers.dwell = setTimeout(function () {
+        if (
+          state.currentArtwork &&
+          state.currentArtwork.id === targetArt.id &&
+          !state.dwellRecordedForCurrent
+        ) {
+          state.dwellRecordedForCurrent = true;
+          tasteEngine.recordDwell(targetArt);
+        }
+      }, dwellSec * 1000);
+    }
+
+    if (intervalSec > 0 && !hasOpenOverlay()) {
+      state.timers.rotation = setTimeout(function () {
+        if (!hasOpenOverlay()) {
+          goNext(false);
+        }
+      }, intervalSec * 1000);
+    }
+  }
+
+  function applyLayerFraming(layerEl, artwork) {
+    layerEl.classList.remove('is-full-bleed');
+    layerEl.classList.remove('is-warm-linen');
+
+    var useFullBleed =
+      state.settings.matStyle === 'fullBleed' || artwork.aspect_class === 'widescreen';
+
+    if (useFullBleed) {
+      layerEl.classList.add('is-full-bleed');
+      layerEl.style.backgroundColor = '#08080a';
+      return;
+    }
+
+    if (state.settings.matStyle === 'warmLinen') {
+      layerEl.classList.add('is-warm-linen');
+      layerEl.style.backgroundColor = '#DDD5C7';
+      return;
+    }
+
+    layerEl.style.backgroundColor = computeDarkGalleryMatColor(artwork.dominant_hex);
+  }
+
+  function refreshActiveLayerFraming() {
+    if (!state.currentArtwork || state.activeSlot < 0) return;
+    var activeLayer = state.activeSlot === 0 ? layerA : layerB;
+    applyLayerFraming(activeLayer, state.currentArtwork);
+  }
+
+  function releaseInactiveSlot(inactiveImg) {
+    inactiveImg.onload = null;
+    inactiveImg.onerror = null;
+    inactiveImg.removeAttribute('src');
+  }
+
+  function schedulePreloadNextTwo(current) {
+    if (!state.catalog || !Array.isArray(state.catalog.artworks)) return;
+    var candidates = state.catalog.artworks.filter(function (art) {
+      return (
+        art.id !== current.id &&
+        !tasteEngine.isHidden(art.id) &&
+        !state.failedArtworkIdsInStreak.has(art.id) &&
+        matchesFeed(art, state.settings.activeFeedId)
+      );
+    });
+    candidates.sort(function (a, b) {
+      return (
+        tasteEngine.scoreArtwork(b, current) -
+        tasteEngine.scoreArtwork(a, current)
+      );
+    });
+    state.preloadedImages = [];
+    for (var i = 0; i < Math.min(2, candidates.length); i += 1) {
+      var img = new Image();
+      img.decoding = 'async';
+      img.src = candidates[i].image_url;
+      state.preloadedImages.push(img);
+    }
+  }
+
+  function renderLocationPill() {
+    if (state.timers.pillFade !== null) {
+      clearTimeout(state.timers.pillFade);
+      state.timers.pillFade = null;
+    }
+
+    var art = state.currentArtwork;
+    var mode = state.settings.locationPillMode;
+    var location = art ? CatalogModule.resolveLocation(art, getActiveLang()) : null;
+
+    if (!art || mode === 'off' || location === null) {
+      locationPillEl.className = 'location-pill is-hidden';
+      clearEl(locationPillEl);
+      return;
+    }
+
+    var idx = Math.max(0, state.transitionIndex);
+    var isBottomLeft = idx % 2 === 0;
+    var dx = (idx % 3) * 4;
+    var dy = (Math.floor(idx / 2) % 3) * 3;
+
+    locationPillEl.style.bottom = 32 + dy + 'px';
+    if (isBottomLeft) {
+      locationPillEl.style.left = 38 + dx + 'px';
+      locationPillEl.style.right = 'auto';
+    } else {
+      locationPillEl.style.right = 38 + dx + 'px';
+      locationPillEl.style.left = 'auto';
+    }
+
+    clearEl(locationPillEl);
+    appendSvgIcon(locationPillEl, 'pin', 'location-pill-icon');
+    var textSpan = document.createElement('span');
+    textSpan.className = 'location-pill-text';
+    textSpan.textContent = location;
+    locationPillEl.appendChild(textSpan);
+    locationPillEl.className = 'location-pill is-visible';
+
+    if (mode === 'fade15s') {
+      state.timers.pillFade = setTimeout(function () {
+        locationPillEl.className = 'location-pill';
+      }, 15000);
+    }
+  }
+
+  function renderHoverControls() {
+    if (!state.showHoverControls || hasOpenOverlay() || !state.currentArtwork) {
+      hoverControlsEl.className = 'hover-controls';
+      return;
+    }
+    var isFav = tasteEngine.isFavorite(state.currentArtwork.id);
+    clearEl(hoverControlsEl);
+
+    var buttons = [
+      { icon: 'left', title: t('hint_prev'), action: goPrevious },
+      {
+        icon: isFav ? 'heartFilled' : 'heart',
+        title: isFav ? t('placard_liked') : t('placard_like'),
+        cls: isFav ? 'is-liked' : '',
+        action: toggleFavorite,
+      },
+      { icon: 'info', title: t('hint_ok_info'), action: openPlacard },
+      { icon: 'tune', title: t('hint_down_menu'), action: openShelf },
+      { icon: 'right', title: t('hint_next'), action: function () { goNext(true); } },
+    ];
+
+    buttons.forEach(function (spec) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hover-btn' + (spec.cls ? ' ' + spec.cls : '');
+      btn.title = spec.title;
+      btn.setAttribute('aria-label', spec.title);
+      btn.innerHTML = svgIcon(spec.icon);
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        spec.action();
+      });
+      hoverControlsEl.appendChild(btn);
+    });
+
+    hoverControlsEl.className = 'hover-controls is-visible';
+  }
+
+  function renderEmptyState() {
+    if (state.currentArtwork || !state.catalog) {
+      emptyStateEl.className = 'empty-state is-hidden';
+      clearEl(emptyStateEl);
+      return;
+    }
+
+    var feedId = state.settings.activeFeedId;
+    var isFav = feedId === 'favorites';
+    var isNew = feedId === 'new_to_you';
+
+    var title = state.allImagesFailed
+      ? t('toast_offline_fallback')
+      : (isFav
+        ? t('empty_favorites_title')
+        : (isNew ? t('empty_new_to_you_title') : t('empty_all_hidden_title')));
+    var body = state.allImagesFailed
+      ? t('about_body')
+      : (isFav
+        ? t('empty_favorites_body')
+        : (isNew ? t('empty_new_to_you_body') : t('empty_all_hidden_body')));
+
+    clearEl(emptyStateEl);
+    var card = document.createElement('div');
+    card.className = 'empty-card';
+
+    var iconWrap = document.createElement('div');
+    iconWrap.innerHTML = svgIcon(isFav ? 'heart' : 'gallery', 'empty-icon');
+    card.appendChild(iconWrap.firstChild);
+
+    var h2 = document.createElement('h2');
+    h2.className = 'empty-title';
+    h2.textContent = title;
+    card.appendChild(h2);
+
+    var p = document.createElement('p');
+    p.className = 'empty-body';
+    p.textContent = body;
+    card.appendChild(p);
+
+    var actions = document.createElement('div');
+    actions.className = 'chip-wrap';
+
+    if (feedId !== 'for_you') {
+      actions.appendChild(
+        makeChip({
+          label: t('empty_action_for_you'),
+          selected: true,
+          focusId: 'empty-for-you',
+          onClick: function () {
+            selectFeed('for_you');
+          },
+        })
+      );
+    }
+
+    if (!isFav && !isNew && !state.allImagesFailed) {
+      actions.appendChild(
+        makeChip({
+          label: t('empty_action_reset_taste'),
+          destructive: true,
+          focusId: 'empty-reset',
+          onClick: handleResetTasteProfile,
+        })
+      );
+    } else if (state.allImagesFailed) {
+      actions.appendChild(
+        makeChip({
+          label: t('settings_reset_confirm'),
+          icon: 'refresh',
+          selected: true,
+          focusId: 'empty-retry',
+          onClick: function () {
+            state.failedArtworkIdsInStreak.clear();
+            state.consecutiveImageErrors = 0;
+            state.allImagesFailed = false;
+            selectInitialForActiveFeed();
+          },
+        })
+      );
+    }
+
+    card.appendChild(actions);
+    emptyStateEl.appendChild(card);
+    emptyStateEl.className = 'empty-state';
+
+    var firstBtn = emptyStateEl.querySelector('[data-focusable="true"]');
+    if (firstBtn && !hasOpenOverlay()) {
+      firstBtn.focus();
+    }
+  }
+
+  function showToast(message, iconName) {
+    if (state.timers.toast !== null) {
+      clearTimeout(state.timers.toast);
+    }
+    clearEl(toastPillEl);
+    if (iconName) {
+      appendSvgIcon(toastPillEl, iconName, 'toast-icon');
+    }
+    var toastSpan = document.createElement('span');
+    toastSpan.className = 'toast-text';
+    toastSpan.textContent = message;
+    toastPillEl.appendChild(toastSpan);
+    toastPillEl.className = 'toast-pill is-visible';
+
+    state.timers.toast = setTimeout(function () {
+      toastPillEl.className = 'toast-pill';
+      state.timers.toast = null;
+    }, 2000);
+  }
+
+  function displayArtwork(next, options) {
+    var pushHistory = !options || options.pushCurrentToHistory !== false;
+    var previous = state.currentArtwork;
+    if (
+      pushHistory &&
+      previous &&
+      previous.id !== next.id &&
+      !tasteEngine.isHidden(previous.id)
+    ) {
+      state.history.push(previous);
+      if (state.history.length > MAX_HISTORY_LENGTH) {
+        state.history.shift();
+      }
+    }
+
+    cancelGalleryTimers();
+    state.withinFastSkipWindow = true;
+    state.dwellRecordedForCurrent = false;
+    state.allImagesFailed = false;
+    state.currentArtwork = next;
+    state.transitionIndex += 1;
+
+    tasteEngine.recordShown(next);
+
+    emptyStateEl.className = 'empty-state is-hidden';
+    renderLocationPill();
+    renderHoverControls();
+    armTimersForCurrent();
+    schedulePreloadNextTwo(next);
+
+    var targetSlot = state.activeSlot === 0 ? 1 : 0;
+    var nextLayer = targetSlot === 0 ? layerA : layerB;
+    var nextImg = targetSlot === 0 ? imgA : imgB;
+    var prevLayer = targetSlot === 0 ? layerB : layerA;
+    var prevImg = targetSlot === 0 ? imgB : imgA;
+
+    state.loadToken += 1;
+    var myToken = state.loadToken;
+
+    if (state.timers.cleanupSlot !== null) {
+      clearTimeout(state.timers.cleanupSlot);
+      state.timers.cleanupSlot = null;
+    }
+
+    releaseInactiveSlot(nextImg);
+    applyLayerFraming(nextLayer, next);
+
+    nextImg.onload = function () {
+      if (state.loadToken !== myToken) return;
+      nextImg.onload = null;
+      nextImg.onerror = null;
+      state.failedArtworkIdsInStreak.clear();
+      state.consecutiveImageErrors = 0;
+
+      nextLayer.classList.add('is-active');
+      prevLayer.classList.remove('is-active');
+      state.activeSlot = targetSlot;
+
+      if (state.timers.cleanupSlot !== null) {
+        clearTimeout(state.timers.cleanupSlot);
+      }
+      state.timers.cleanupSlot = setTimeout(function () {
+        if (state.activeSlot === targetSlot) {
+          releaseInactiveSlot(prevImg);
+        }
+        state.timers.cleanupSlot = null;
+      }, CROSSFADE_MS);
+    };
+
+    nextImg.onerror = function () {
+      if (state.loadToken !== myToken) return;
+      releaseInactiveSlot(nextImg);
+      handleImageError(next);
+    };
+
+    nextImg.src = next.image_url;
+  }
+
+  function applySelectedArtwork(next, options) {
+    if (!next) {
+      cancelGalleryTimers();
+      state.currentArtwork = null;
+      layerA.classList.remove('is-active');
+      layerB.classList.remove('is-active');
+      releaseInactiveSlot(imgA);
+      releaseInactiveSlot(imgB);
+      renderLocationPill();
+      renderHoverControls();
+      renderEmptyState();
+      return;
+    }
+    displayArtwork(next, options);
+  }
+
+  function handleImageError(failed) {
+    if (!state.catalog || !state.currentArtwork || state.currentArtwork.id !== failed.id) {
+      return;
+    }
+
+    state.failedArtworkIdsInStreak.add(failed.id);
+    state.consecutiveImageErrors += 1;
+
+    // Cap error skips at catalog size and never record a skip taste penalty.
+    if (state.consecutiveImageErrors >= state.catalog.artworks.length) {
+      state.allImagesFailed = true;
+      applySelectedArtwork(null, { pushCurrentToHistory: false });
+      return;
+    }
+
+    var remainingPool = state.catalog.artworks.filter(function (art) {
+      return !state.failedArtworkIdsInStreak.has(art.id);
+    });
+    if (remainingPool.length === 0) {
+      state.allImagesFailed = true;
+      applySelectedArtwork(null, { pushCurrentToHistory: false });
+      return;
+    }
+
+    var next = tasteEngine.nextArtwork(remainingPool, {
+      feedId: state.settings.activeFeedId,
+      current: failed,
+    });
+    if (!next || next.id === failed.id) {
+      state.allImagesFailed = true;
+      applySelectedArtwork(null, { pushCurrentToHistory: false });
+      return;
+    }
+
+    displayArtwork(next, { pushCurrentToHistory: false });
+  }
+
+  function matchesFeed(art, feedId) {
+    if (feedId === 'for_you') return true;
+    if (feedId === 'favorites') return tasteEngine.isFavorite(art.id);
+    if (feedId === 'new_to_you') return !tasteEngine.hasSeen(art.id);
+    if (feedId.indexOf('cat:') === 0) {
+      return Array.isArray(art.categories) && art.categories.indexOf(feedId.substring(4)) !== -1;
+    }
+    if (feedId.indexOf('inst:') === 0) {
+      return art.institution_slug === feedId.substring(5);
+    }
+    return false;
+  }
+
+  function selectInitialForActiveFeed() {
+    if (!state.catalog) return;
+    state.allImagesFailed = false;
+    var next = tasteEngine.nextArtwork(state.catalog.artworks, {
+      feedId: state.settings.activeFeedId,
+    });
+    applySelectedArtwork(next, { pushCurrentToHistory: false });
+  }
+
+  function goNext(manual) {
+    if (!state.catalog) return;
+    var current = state.currentArtwork;
+
+    if (manual) {
+      state.failedArtworkIdsInStreak.clear();
+      state.consecutiveImageErrors = 0;
+      if (current && state.withinFastSkipWindow && !state.dwellRecordedForCurrent) {
+        tasteEngine.recordSkip(current);
+      }
+    }
+
+    var next = tasteEngine.nextArtwork(state.catalog.artworks, {
+      feedId: state.settings.activeFeedId,
+      current: current,
+    });
+    if (current && next && next.id === current.id) {
+      armTimersForCurrent();
+      return;
+    }
+    applySelectedArtwork(next, { pushCurrentToHistory: true });
+  }
+
+  function goPrevious() {
+    state.failedArtworkIdsInStreak.clear();
+    state.consecutiveImageErrors = 0;
+    while (state.history.length > 0) {
+      var candidate = state.history.pop();
+      if (
+        !tasteEngine.isHidden(candidate.id) &&
+        matchesFeed(candidate, state.settings.activeFeedId)
+      ) {
+        displayArtwork(candidate, { pushCurrentToHistory: false });
+        return;
+      }
+    }
+  }
+
+  function toggleFavorite() {
+    var current = state.currentArtwork;
+    if (!current) return;
+    var isNowFav = tasteEngine.toggleFavorite(current);
+    showToast(
+      isNowFav ? t('toast_favorited') : t('toast_unfavorited'),
+      isNowFav ? 'heartFilled' : 'heart'
+    );
+    if (state.showPlacard) {
+      renderPlacard('placard-like');
+    }
+    renderHoverControls();
+    if (!isNowFav && state.settings.activeFeedId === 'favorites') {
+      goNext(false);
+    }
+  }
+
+  function hideCurrentArtwork() {
+    var current = state.currentArtwork;
+    if (!current) return;
+    tasteEngine.recordHide(current);
+    state.history = state.history.filter(function (item) {
+      return item.id !== current.id;
+    });
+    state.failedArtworkIdsInStreak.clear();
+    state.consecutiveImageErrors = 0;
+    closePlacard();
+    showToast(t('toast_hidden'), 'eyeOff');
+
+    if (!state.catalog) return;
+    var next = tasteEngine.nextArtwork(state.catalog.artworks, {
+      feedId: state.settings.activeFeedId,
+      current: current,
+    });
+    applySelectedArtwork(next, { pushCurrentToHistory: false });
+  }
+
+  function selectFeed(feedId) {
+    state.failedArtworkIdsInStreak.clear();
+    state.consecutiveImageErrors = 0;
+    state.allImagesFailed = false;
+    state.history = [];
+    if (state.settings.activeFeedId !== feedId) {
+      updateSettings({ activeFeedId: feedId });
+    }
+    selectInitialForActiveFeed();
+    if (state.showShelf) {
+      renderShelf('feed-' + feedId);
+    }
+  }
+
+  function handleResetTasteProfile() {
+    tasteEngine.resetTasteProfile();
+    state.history = [];
+    state.failedArtworkIdsInStreak.clear();
+    state.consecutiveImageErrors = 0;
+    state.allImagesFailed = false;
+    showToast(t('toast_taste_reset'), 'refresh');
+    selectInitialForActiveFeed();
+    if (state.showShelf) {
+      renderShelf('settings-reset');
+    }
+  }
+
+  function updateSettings(patch) {
+    var prev = state.settings;
+    var next = {
+      rotationSeconds: hasOwn(patch, 'rotationSeconds') ? patch.rotationSeconds : prev.rotationSeconds,
+      matStyle: hasOwn(patch, 'matStyle') ? patch.matStyle : prev.matStyle,
+      locationPillMode: hasOwn(patch, 'locationPillMode') ? patch.locationPillMode : prev.locationPillMode,
+      localeOverride: hasOwn(patch, 'localeOverride') ? patch.localeOverride : prev.localeOverride,
+      activeFeedId: hasOwn(patch, 'activeFeedId') ? patch.activeFeedId : prev.activeFeedId,
+      keepAwake: hasOwn(patch, 'keepAwake') ? patch.keepAwake : prev.keepAwake,
+    };
+    state.settings = next;
+    saveSettings(next);
+
+    if (prev.rotationSeconds !== next.rotationSeconds) {
+      armTimersForCurrent();
+    }
+    if (prev.matStyle !== next.matStyle) {
+      refreshActiveLayerFraming();
+    }
+    if (prev.locationPillMode !== next.locationPillMode || prev.localeOverride !== next.localeOverride) {
+      renderLocationPill();
+    }
+    if (prev.keepAwake !== next.keepAwake) {
+      syncKeepAwake();
+    }
+    if (prev.localeOverride !== next.localeOverride) {
+      document.title = t('app_title');
+      if (!state.currentArtwork) {
+        renderEmptyState();
+      }
+      if (state.showPlacard) {
+        renderPlacard();
+      }
+    }
+  }
+
+  /* Museum Placard */
+  function renderPlacard(preserveFocusId) {
+    var art = state.currentArtwork;
+    if (!state.showPlacard || !art) {
+      placardOverlayEl.className = 'overlay-backdrop is-hidden';
+      clearEl(placardOverlayEl);
+      return;
+    }
+
+    var lang = getActiveLang();
+    var loc = CatalogModule.resolveLocation(art, lang);
+    var instDisplay = tInstitution(art.institution_slug, art.source_institution);
+    var licenseLabel = art.license === 'CC0 1.0' ? t('placard_cc0_badge') : t('placard_pd_badge');
+    var isFav = tasteEngine.isFavorite(art.id);
+
+    clearEl(placardOverlayEl);
+    var card = document.createElement('div');
+    card.className = 'placard-card';
+    card.addEventListener('click', function (e) {
+      e.stopPropagation();
+    });
+
+    var layout = document.createElement('div');
+    layout.className = 'placard-layout';
+
+    var metaCol = document.createElement('div');
+    metaCol.className = 'placard-meta-col';
+
+    var headerRow = document.createElement('div');
+    headerRow.className = 'placard-header-row';
+    var kicker = document.createElement('span');
+    kicker.className = 'placard-kicker';
+    kicker.textContent = t('placard_title');
+    headerRow.appendChild(kicker);
+
+    var badge = document.createElement('span');
+    badge.className = 'license-badge';
+    appendSvgIcon(badge, 'globe');
+    var badgeText = document.createElement('span');
+    badgeText.textContent = licenseLabel;
+    badge.appendChild(badgeText);
+    headerRow.appendChild(badge);
+    metaCol.appendChild(headerRow);
+
+    var h2 = document.createElement('h2');
+    h2.className = 'placard-title';
+    h2.textContent = art.title;
+    metaCol.appendChild(h2);
+
+    var rows = [
+      [t('placard_artist'), art.artist],
+      [t('placard_year'), art.year],
+      [t('placard_medium'), art.medium],
+    ];
+    if (loc !== null) {
+      rows.push([t('placard_location'), loc]);
+    }
+    rows.push([t('placard_institution'), instDisplay]);
+
+    rows.forEach(function (pair) {
+      var rowEl = document.createElement('div');
+      rowEl.className = 'meta-row';
+      var lbl = document.createElement('div');
+      lbl.className = 'meta-label';
+      lbl.textContent = pair[0];
+      var val = document.createElement('div');
+      val.className = 'meta-value';
+      val.textContent = pair[1];
+      rowEl.appendChild(lbl);
+      rowEl.appendChild(val);
+      metaCol.appendChild(rowEl);
+    });
+
+    var attrP = document.createElement('p');
+    attrP.className = 'placard-attribution';
+    attrP.textContent = art.attribution_text;
+    metaCol.appendChild(attrP);
+
+    var actions = document.createElement('div');
+    actions.className = 'chip-wrap';
+    actions.appendChild(
+      makeChip({
+        label: isFav ? t('placard_liked') : t('placard_like'),
+        icon: isFav ? 'heartFilled' : 'heart',
+        selected: isFav,
+        focusId: 'placard-like',
+        onClick: toggleFavorite,
+      })
+    );
+    actions.appendChild(
+      makeChip({
+        label: t('placard_less_like_this'),
+        icon: 'eyeOff',
+        destructive: true,
+        focusId: 'placard-hide',
+        onClick: hideCurrentArtwork,
+      })
+    );
+    actions.appendChild(
+      makeChip({
+        label: t('placard_close'),
+        icon: 'close',
+        focusId: 'placard-close',
+        onClick: closePlacard,
+      })
+    );
+    metaCol.appendChild(actions);
+
+    var qrCol = document.createElement('div');
+    qrCol.className = 'placard-qr-col';
+    var qrBox = document.createElement('div');
+    qrBox.className = 'qr-card';
+    try {
+      qrBox.innerHTML = QrModule.renderQrSvg(art.source_url, { size: 136 });
+    } catch (err) {
+      qrBox.textContent = art.source_url;
+    }
+    qrCol.appendChild(qrBox);
+
+    var qrHint = document.createElement('p');
+    qrHint.className = 'qr-hint';
+    qrHint.textContent = t('placard_qr_hint');
+    qrCol.appendChild(qrHint);
+
+    layout.appendChild(metaCol);
+    layout.appendChild(qrCol);
+    card.appendChild(layout);
+    placardOverlayEl.appendChild(card);
+    placardOverlayEl.className = 'overlay-backdrop';
+
+    focusById(placardOverlayEl, preserveFocusId || 'placard-close');
+  }
+
+  function openPlacard() {
+    if (!state.currentArtwork || hasOpenOverlay()) return;
+    state.showPlacard = true;
+    state.showHoverControls = false;
+    cancelGalleryTimers();
+    renderHoverControls();
+    renderPlacard('placard-close');
+  }
+
+  function closePlacard() {
+    if (!state.showPlacard) return;
+    state.showPlacard = false;
+    renderPlacard();
+    armTimersForCurrent();
+    restoreCanvasFocus();
+  }
+
+  /* Bottom Shelf */
+  function renderShelf(preserveFocusId) {
+    if (!state.showShelf) {
+      shelfOverlayEl.className = 'overlay-backdrop shelf-backdrop is-hidden';
+      clearEl(shelfOverlayEl);
+      return;
+    }
+
+    var activeScrollTop = 0;
+    var prevScroll = shelfOverlayEl.querySelector('.shelf-scroll');
+    if (prevScroll) {
+      activeScrollTop = prevScroll.scrollTop;
+    }
+
+    clearEl(shelfOverlayEl);
+    var panel = document.createElement('div');
+    panel.className = 'shelf-panel';
+    panel.addEventListener('click', function (e) {
+      e.stopPropagation();
+    });
+
+    // Header
+    var header = document.createElement('div');
+    header.className = 'shelf-header';
+    var titleWrap = document.createElement('div');
+    var titleEl = document.createElement('h2');
+    titleEl.className = 'shelf-app-title';
+    titleEl.textContent = t('app_title');
+    var taglineEl = document.createElement('p');
+    taglineEl.className = 'shelf-app-tagline';
+    taglineEl.textContent = t('app_tagline');
+    titleWrap.appendChild(titleEl);
+    titleWrap.appendChild(taglineEl);
+    header.appendChild(titleWrap);
+    header.appendChild(
+      makeChip({
+        label: t('placard_close'),
+        icon: 'close',
+        focusId: 'shelf-close',
+        onClick: closeShelf,
+      })
+    );
+    panel.appendChild(header);
+
+    var scroll = document.createElement('div');
+    scroll.className = 'shelf-scroll';
+
+    function makeSection(titleKey) {
+      var sec = document.createElement('section');
+      sec.className = 'shelf-section';
+      var h = document.createElement('h3');
+      h.className = 'shelf-section-title';
+      h.textContent = t(titleKey);
+      sec.appendChild(h);
+      return sec;
+    }
+
+    // 1. Smart Feeds
+    var feedsSec = makeSection('shelf_feeds');
+    var feedsWrap = document.createElement('div');
+    feedsWrap.className = 'chip-wrap';
+    [
+      { id: 'for_you', label: t('feed_for_you'), icon: 'sparkle' },
+      { id: 'favorites', label: t('feed_favorites'), icon: 'heart' },
+      { id: 'new_to_you', label: t('feed_new_to_you'), icon: 'compass' },
+    ].forEach(function (f) {
+      feedsWrap.appendChild(
+        makeChip({
+          label: f.label,
+          icon: f.icon,
+          selected: state.settings.activeFeedId === f.id,
+          focusId: 'feed-' + f.id,
+          onClick: function () {
+            selectFeed(f.id);
+          },
+        })
+      );
+    });
+    feedsSec.appendChild(feedsWrap);
+    scroll.appendChild(feedsSec);
+
+    // 2. 16 Categories
+    var catSec = makeSection('shelf_categories');
+    var catWrap = document.createElement('div');
+    catWrap.className = 'chip-wrap';
+    CATEGORY_SLUGS.forEach(function (slug) {
+      var feedId = 'cat:' + slug;
+      catWrap.appendChild(
+        makeChip({
+          label: tCategory(slug),
+          selected: state.settings.activeFeedId === feedId,
+          focusId: 'feed-' + feedId,
+          onClick: function () {
+            selectFeed(feedId);
+          },
+        })
+      );
+    });
+    catSec.appendChild(catWrap);
+    scroll.appendChild(catSec);
+
+    // 3. 7 Institutions
+    var instSec = makeSection('shelf_institutions');
+    var instWrap = document.createElement('div');
+    instWrap.className = 'chip-wrap';
+    INSTITUTION_SLUGS.forEach(function (slug) {
+      var feedId = 'inst:' + slug;
+      instWrap.appendChild(
+        makeChip({
+          label: tInstitution(slug),
+          icon: 'museum',
+          selected: state.settings.activeFeedId === feedId,
+          focusId: 'feed-' + feedId,
+          onClick: function () {
+            selectFeed(feedId);
+          },
+        })
+      );
+    });
+    instSec.appendChild(instWrap);
+    scroll.appendChild(instSec);
+
+    // 4. Frame Settings
+    var settingsSec = makeSection('shelf_settings');
+
+    function addSettingGroup(labelKey, buildWrap) {
+      var grp = document.createElement('div');
+      grp.className = 'setting-group';
+      var lbl = document.createElement('div');
+      lbl.className = 'setting-group-label';
+      lbl.textContent = t(labelKey);
+      grp.appendChild(lbl);
+      var wrap = document.createElement('div');
+      wrap.className = 'chip-wrap';
+      buildWrap(wrap);
+      grp.appendChild(wrap);
+      settingsSec.appendChild(grp);
+    }
+
+    addSettingGroup('settings_rotation', function (wrap) {
+      VALID_ROTATION_CHOICES.forEach(function (sec) {
+        var fid = 'rot-' + sec;
+        wrap.appendChild(
+          makeChip({
+            label: intervalLabel(sec),
+            selected: state.settings.rotationSeconds === sec,
+            focusId: fid,
+            onClick: function () {
+              updateSettings({ rotationSeconds: sec });
+              renderShelf(fid);
+            },
+          })
+        );
+      });
+    });
+
+    addSettingGroup('settings_mat_style', function (wrap) {
+      VALID_MAT_STYLES.forEach(function (style) {
+        var fid = 'mat-' + style;
+        wrap.appendChild(
+          makeChip({
+            label: matStyleLabel(style),
+            selected: state.settings.matStyle === style,
+            focusId: fid,
+            onClick: function () {
+              updateSettings({ matStyle: style });
+              renderShelf(fid);
+            },
+          })
+        );
+      });
+    });
+
+    addSettingGroup('settings_location_pill', function (wrap) {
+      VALID_PILL_MODES.forEach(function (mode) {
+        var fid = 'pill-' + mode;
+        wrap.appendChild(
+          makeChip({
+            label: pillModeLabel(mode),
+            selected: state.settings.locationPillMode === mode,
+            focusId: fid,
+            onClick: function () {
+              updateSettings({ locationPillMode: mode });
+              renderShelf(fid);
+            },
+          })
+        );
+      });
+    });
+
+    addSettingGroup('settings_language', function (wrap) {
+      [
+        { val: null, label: t('language_auto'), fid: 'lang-auto' },
+        { val: 'en', label: t('language_en'), fid: 'lang-en' },
+        { val: 'ko', label: t('language_ko'), fid: 'lang-ko' },
+      ].forEach(function (opt) {
+        wrap.appendChild(
+          makeChip({
+            label: opt.label,
+            selected: state.settings.localeOverride === opt.val,
+            focusId: opt.fid,
+            onClick: function () {
+              updateSettings({ localeOverride: opt.val });
+              renderShelf(opt.fid);
+            },
+          })
+        );
+      });
+    });
+
+    // Keep-awake row
+    var keepRow = document.createElement('div');
+    keepRow.className = 'setting-action-row';
+    var keepInfo = document.createElement('div');
+    keepInfo.className = 'setting-action-info';
+    var keepTitle = document.createElement('div');
+    keepTitle.className = 'setting-action-title';
+    keepTitle.textContent = t('settings_keepawake');
+    var keepDesc = document.createElement('div');
+    keepDesc.className = 'setting-action-desc';
+    keepDesc.textContent = t('settings_keepawake_desc');
+    keepInfo.appendChild(keepTitle);
+    keepInfo.appendChild(keepDesc);
+    keepRow.appendChild(keepInfo);
+    keepRow.appendChild(
+      makeChip({
+        label: t('settings_keepawake'),
+        icon: 'moon',
+        selected: state.settings.keepAwake,
+        focusId: 'settings-keepawake',
+        onClick: function () {
+          updateSettings({ keepAwake: !state.settings.keepAwake });
+          renderShelf('settings-keepawake');
+        },
+      })
+    );
+    settingsSec.appendChild(keepRow);
+
+    // Reset taste row
+    var resetRow = document.createElement('div');
+    resetRow.className = 'setting-action-row';
+    var resetInfo = document.createElement('div');
+    resetInfo.className = 'setting-action-info';
+    var resetTitle = document.createElement('div');
+    resetTitle.className = 'setting-action-title';
+    resetTitle.textContent = t('settings_reset_taste');
+    var resetDesc = document.createElement('div');
+    resetDesc.className = 'setting-action-desc';
+    resetDesc.textContent = t('settings_reset_taste_desc');
+    resetInfo.appendChild(resetTitle);
+    resetInfo.appendChild(resetDesc);
+    resetRow.appendChild(resetInfo);
+    resetRow.appendChild(
+      makeChip({
+        label: t('settings_reset_confirm'),
+        icon: 'refresh',
+        destructive: true,
+        focusId: 'settings-reset',
+        onClick: handleResetTasteProfile,
+      })
+    );
+    settingsSec.appendChild(resetRow);
+
+    scroll.appendChild(settingsSec);
+
+    // 5. About the Commons
+    var aboutSec = makeSection('shelf_about');
+    var aboutBox = document.createElement('div');
+    aboutBox.className = 'about-box';
+    var aboutTitleEl = document.createElement('h4');
+    aboutTitleEl.className = 'about-title';
+    aboutTitleEl.textContent = t('about_title');
+    var aboutBodyEl = document.createElement('p');
+    aboutBodyEl.className = 'about-body';
+    aboutBodyEl.textContent = t('about_body');
+    var aboutLicEl = document.createElement('p');
+    aboutLicEl.className = 'about-license';
+    aboutLicEl.textContent = t('about_license_note');
+    var aboutPrivEl = document.createElement('p');
+    aboutPrivEl.className = 'about-privacy';
+    aboutPrivEl.textContent = t('about_privacy_note');
+    aboutBox.appendChild(aboutTitleEl);
+    aboutBox.appendChild(aboutBodyEl);
+    aboutBox.appendChild(aboutLicEl);
+    aboutBox.appendChild(aboutPrivEl);
+    aboutSec.appendChild(aboutBox);
+    scroll.appendChild(aboutSec);
+
+    panel.appendChild(scroll);
+    shelfOverlayEl.appendChild(panel);
+    shelfOverlayEl.className = 'overlay-backdrop shelf-backdrop';
+
+    scroll.scrollTop = activeScrollTop;
+    focusById(shelfOverlayEl, preserveFocusId || 'feed-for_you');
+  }
+
+  function openShelf() {
+    if (state.showShelf || state.showExitDialog) return;
+    state.showPlacard = false;
+    renderPlacard();
+    state.showShelf = true;
+    state.showHoverControls = false;
+    cancelGalleryTimers();
+    renderHoverControls();
+    renderShelf('feed-for_you');
+  }
+
+  function closeShelf() {
+    if (!state.showShelf) return;
+    state.showShelf = false;
+    renderShelf();
+    armTimersForCurrent();
+    restoreCanvasFocus();
+  }
+
+  /* Exit Dialog */
+  function renderExitDialog() {
+    if (!state.showExitDialog) {
+      exitOverlayEl.className = 'overlay-backdrop is-hidden';
+      clearEl(exitOverlayEl);
+      return;
+    }
+    clearEl(exitOverlayEl);
+    var card = document.createElement('div');
+    card.className = 'exit-card';
+    card.addEventListener('click', function (e) {
+      e.stopPropagation();
+    });
+
+    var h2 = document.createElement('h2');
+    h2.className = 'exit-title';
+    h2.textContent = t('exit_dialog_title');
+    card.appendChild(h2);
+
+    var p = document.createElement('p');
+    p.className = 'exit-message';
+    p.textContent = t('exit_dialog_message');
+    card.appendChild(p);
+
+    var actions = document.createElement('div');
+    actions.className = 'chip-wrap';
+    actions.appendChild(
+      makeChip({
+        label: t('exit_dialog_cancel'),
+        selected: true,
+        focusId: 'exit-cancel',
+        onClick: closeExitDialog,
+      })
+    );
+    actions.appendChild(
+      makeChip({
+        label: t('exit_dialog_confirm'),
+        destructive: true,
+        focusId: 'exit-confirm',
+        onClick: exitApp,
+      })
+    );
+    card.appendChild(actions);
+
+    exitOverlayEl.appendChild(card);
+    exitOverlayEl.className = 'overlay-backdrop';
+    focusById(exitOverlayEl, 'exit-cancel');
+  }
+
+  function openExitDialog() {
+    if (state.showExitDialog) return;
+    state.showExitDialog = true;
+    state.showHoverControls = false;
+    cancelGalleryTimers();
+    renderHoverControls();
+    renderExitDialog();
+  }
+
+  function closeExitDialog() {
+    if (!state.showExitDialog) return;
+    state.showExitDialog = false;
+    renderExitDialog();
+    armTimersForCurrent();
+    restoreCanvasFocus();
+  }
+
+  function exitApp() {
+    try {
+      if (window.webOS && typeof window.webOS.platformBack === 'function') {
+        window.webOS.platformBack();
+        return;
+      }
+      if (window.PalmSystem && typeof window.PalmSystem.platformBack === 'function') {
+        window.PalmSystem.platformBack();
+        return;
+      }
+      window.close();
+    } catch (err) {
+      // Ignore desktop browser close restrictions
+    }
+  }
+
+  function restoreCanvasFocus() {
+    if (!hasOpenOverlay()) {
+      if (!state.currentArtwork) {
+        var firstEmpty = emptyStateEl.querySelector('[data-focusable="true"]');
+        if (firstEmpty) {
+          firstEmpty.focus();
+          return;
+        }
+      }
+      rootEl.focus();
+    }
+  }
+
+  function focusById(container, focusId) {
+    var target = null;
+    if (focusId) {
+      target = container.querySelector('[data-focus-id="' + focusId + '"]');
+    }
+    if (!target) {
+      target = container.querySelector('[data-focusable="true"]');
+    }
+    if (target) {
+      target.focus();
+    }
+  }
+
+  function getActiveFocusContainer() {
+    if (state.showExitDialog) return exitOverlayEl;
+    if (state.showShelf) return shelfOverlayEl;
+    if (state.showPlacard) return placardOverlayEl;
+    if (!state.currentArtwork) return emptyStateEl;
+    return null;
+  }
+
+  /* Spatial D-pad navigation inside open overlays & empty state */
+  function moveFocus(direction) {
+    var container = getActiveFocusContainer();
+    if (!container) return;
+
+    var nodes = Array.prototype.slice.call(
+      container.querySelectorAll('[data-focusable="true"]')
+    );
+    if (nodes.length === 0) return;
+
+    var current = document.activeElement;
+    if (!current || nodes.indexOf(current) === -1) {
+      nodes[0].focus();
+      return;
+    }
+
+    var curRect = current.getBoundingClientRect();
+    var curCx = curRect.left + curRect.width / 2;
+    var curCy = curRect.top + curRect.height / 2;
+
+    var bestNode = null;
+    var bestScore = Infinity;
+
+    for (var i = 0; i < nodes.length; i += 1) {
+      var cand = nodes[i];
+      if (cand === current) continue;
+      var r = cand.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+
+      var cx = r.left + r.width / 2;
+      var cy = r.top + r.height / 2;
+      var dx = cx - curCx;
+      var dy = cy - curCy;
+
+      var isCandidate = false;
+      var primary = 0;
+      var secondary = 0;
+
+      if (direction === 'left' && dx < -4) {
+        isCandidate = true;
+        primary = -dx;
+        secondary = Math.abs(dy);
+      } else if (direction === 'right' && dx > 4) {
+        isCandidate = true;
+        primary = dx;
+        secondary = Math.abs(dy);
+      } else if (direction === 'up' && dy < -4) {
+        isCandidate = true;
+        primary = -dy;
+        secondary = Math.abs(dx);
+      } else if (direction === 'down' && dy > 4) {
+        isCandidate = true;
+        primary = dy;
+        secondary = Math.abs(dx);
+      }
+
+      if (!isCandidate) continue;
+      var score = primary + secondary * 2.5;
+      if (score < bestScore) {
+        bestScore = score;
+        bestNode = cand;
+      }
+    }
+
+    if (bestNode) {
+      bestNode.focus();
+      if (typeof bestNode.scrollIntoView === 'function') {
+        bestNode.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    }
+  }
+
+  /* Configurable OLED Keep-Awake (Canvas captureStream -> silent muted video loop) */
+  function stopKeepAwake() {
+    if (state.keepalive.pulseTimer !== null) {
+      clearInterval(state.keepalive.pulseTimer);
+      state.keepalive.pulseTimer = null;
+    }
+    try {
+      keepaliveVideoEl.pause();
+    } catch (err) {
+      // Ignore
+    }
+    if (state.keepalive.stream && typeof state.keepalive.stream.getTracks === 'function') {
+      state.keepalive.stream.getTracks().forEach(function (track) {
+        track.stop();
+      });
+    }
+    state.keepalive.stream = null;
+    try {
+      keepaliveVideoEl.srcObject = null;
+    } catch (err) {
+      // Ignore
+    }
+  }
+
+  function startKeepAwake() {
+    stopKeepAwake();
+    try {
+      if (!state.keepalive.canvas) {
+        var c = document.createElement('canvas');
+        c.width = 2;
+        c.height = 2;
+        state.keepalive.canvas = c;
+        state.keepalive.ctx = c.getContext('2d');
+      }
+      var ctx = state.keepalive.ctx;
+      var drawFrame = function () {
+        if (!ctx) return;
+        state.keepalive.pulseFlip = !state.keepalive.pulseFlip;
+        ctx.fillStyle = state.keepalive.pulseFlip ? '#08080a' : '#09090b';
+        ctx.fillRect(0, 0, 2, 2);
+      };
+      drawFrame();
+
+      state.keepalive.pulseTimer = setInterval(drawFrame, 15000);
+
+      if (typeof state.keepalive.canvas.captureStream === 'function') {
+        var stream = state.keepalive.canvas.captureStream(1);
+        state.keepalive.stream = stream;
+        keepaliveVideoEl.muted = true;
+        keepaliveVideoEl.loop = true;
+        keepaliveVideoEl.srcObject = stream;
+        var playPromise = keepaliveVideoEl.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(function () {});
+        }
+      }
+    } catch (err) {
+      // Non-fatal on browsers/environments without captureStream
+    }
+  }
+
+  function syncKeepAwake() {
+    if (state.settings.keepAwake) {
+      startKeepAwake();
+    } else {
+      stopKeepAwake();
+    }
+  }
+
+  function detectWebOSLocaleAsync() {
+    try {
+      if (window.webOS && window.webOS.service && typeof window.webOS.service.request === 'function') {
+        window.webOS.service.request('luna://com.webos.settingsservice', {
+          method: 'getSystemSettings',
+          parameters: { keys: ['localeInfo'] },
+          onSuccess: function (res) {
+            if (res && res.settings && res.settings.localeInfo && res.settings.localeInfo.locales) {
+              var uiLocale = res.settings.localeInfo.locales.UI;
+              if (uiLocale) {
+                var resolved = CatalogModule.resolveLocale(uiLocale);
+                if (resolved !== state.detectedLang) {
+                  state.detectedLang = resolved;
+                  if (state.settings.localeOverride === null) {
+                    document.title = t('app_title');
+                    renderLocationPill();
+                    if (state.showPlacard) renderPlacard();
+                    if (state.showShelf) renderShelf();
+                    if (state.showExitDialog) renderExitDialog();
+                    if (!state.currentArtwork) renderEmptyState();
+                  }
+                }
+              }
+            }
+          },
+          onFailure: function () {},
+        });
+      }
+    } catch (err) {
+      // Ignore outside webOS runtime
+    }
+  }
+
+  function handleBackPressed() {
+    if (state.showExitDialog) {
+      closeExitDialog();
+      return;
+    }
+    if (state.showShelf) {
+      closeShelf();
+      return;
+    }
+    if (state.showPlacard) {
+      closePlacard();
+      return;
+    }
+    openExitDialog();
+  }
+
+  function onPointerActivity() {
+    if (hasOpenOverlay() || !state.currentArtwork) return;
+    if (!state.showHoverControls) {
+      state.showHoverControls = true;
+      renderHoverControls();
+    }
+    if (state.timers.hoverHide !== null) {
+      clearTimeout(state.timers.hoverHide);
+    }
+    state.timers.hoverHide = setTimeout(function () {
+      state.showHoverControls = false;
+      state.timers.hoverHide = null;
+      renderHoverControls();
+    }, HOVER_HIDE_MS);
+  }
+
+  function handleKeyDown(e) {
+    var code = e.keyCode || e.which;
+    var keyName = e.key || '';
+
+    if (
+      code === KEY_WEBOS_BACK ||
+      code === KEY_ESC ||
+      keyName === 'Escape' ||
+      keyName === 'GoBack' ||
+      keyName === 'BrowserBack'
+    ) {
+      e.preventDefault();
+      handleBackPressed();
+      return;
+    }
+
+    if (hasOpenOverlay()) {
+      if (code === KEY_LEFT || keyName === 'ArrowLeft') {
+        e.preventDefault();
+        moveFocus('left');
+      } else if (code === KEY_RIGHT || keyName === 'ArrowRight') {
+        e.preventDefault();
+        moveFocus('right');
+      } else if (code === KEY_UP || keyName === 'ArrowUp') {
+        e.preventDefault();
+        moveFocus('up');
+      } else if (code === KEY_DOWN || keyName === 'ArrowDown') {
+        e.preventDefault();
+        moveFocus('down');
+      } else if (code === KEY_ENTER || keyName === 'Enter') {
+        if (document.activeElement && typeof document.activeElement.click === 'function') {
+          e.preventDefault();
+          document.activeElement.click();
+        }
+      }
+      return;
+    }
+
+    if (!state.currentArtwork) {
+      if (code === KEY_DOWN || keyName === 'ArrowDown') {
+        e.preventDefault();
+        openShelf();
+      } else if (code === KEY_LEFT || keyName === 'ArrowLeft') {
+        e.preventDefault();
+        moveFocus('left');
+      } else if (code === KEY_RIGHT || keyName === 'ArrowRight') {
+        e.preventDefault();
+        moveFocus('right');
+      } else if (code === KEY_ENTER || keyName === 'Enter') {
+        if (document.activeElement && typeof document.activeElement.click === 'function') {
+          e.preventDefault();
+          document.activeElement.click();
+        }
+      }
+      return;
+    }
+
+    if (code === KEY_RIGHT || keyName === 'ArrowRight') {
+      e.preventDefault();
+      goNext(true);
+    } else if (code === KEY_LEFT || keyName === 'ArrowLeft') {
+      e.preventDefault();
+      goPrevious();
+    } else if (code === KEY_UP || keyName === 'ArrowUp') {
+      e.preventDefault();
+      toggleFavorite();
+    } else if (code === KEY_DOWN || keyName === 'ArrowDown') {
+      e.preventDefault();
+      openShelf();
+    } else if (
+      code === KEY_ENTER ||
+      code === KEY_WEBOS_INFO ||
+      keyName === 'Enter'
+    ) {
+      e.preventDefault();
+      openPlacard();
+    }
+  }
+
+  function wireEvents() {
+    document.addEventListener('keydown', handleKeyDown);
+    rootEl.addEventListener('mousemove', onPointerActivity);
+    rootEl.addEventListener('pointermove', onPointerActivity);
+
+    placardOverlayEl.addEventListener('click', function () {
+      closePlacard();
+    });
+    shelfOverlayEl.addEventListener('click', function () {
+      closeShelf();
+    });
+    exitOverlayEl.addEventListener('click', function () {
+      closeExitDialog();
+    });
+  }
+
+  function boot() {
+    document.title = t('app_title');
+    wireEvents();
+    syncKeepAwake();
+    detectWebOSLocaleAsync();
+    rootEl.focus();
+
+    var cdnBaseUrl = typeof window.COMMONS_CDN_BASE_URL === 'string'
+      ? window.COMMONS_CDN_BASE_URL
+      : '';
+
+    // Immediate zero-network boot from cache or bundled starter catalog
+    state.catalog = CatalogModule.loadInitialCatalog({
+      cdnBaseUrl: cdnBaseUrl,
+      storage: storageRef,
+      starterCatalog: STARTER_CATALOG,
+    });
+    selectInitialForActiveFeed();
+
+    // Background Bunny CDN refresh (3s timeout, never throws)
+    if (cdnBaseUrl.trim().length > 0) {
+      CatalogModule.loadCatalog({
+        cdnBaseUrl: cdnBaseUrl,
+        storage: storageRef,
+        starterCatalog: STARTER_CATALOG,
+      }).then(function (refreshed) {
+        if (refreshed && refreshed.source === 'cdn') {
+          state.catalog = refreshed;
+          if (!state.currentArtwork) {
+            selectInitialForActiveFeed();
+          }
+        }
+      });
+    }
+  }
+
+  boot();
+})();
