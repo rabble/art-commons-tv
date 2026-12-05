@@ -1,6 +1,12 @@
 {
   "name": "Commons Frame — LG flutter-webos (Ubuntu 24.04)",
-  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".",
+    "args": {
+      "WEBOS_NDK_ACCEPT_EULA": "1"
+    }
+  },
   "runArgs": [
     "--platform=linux/amd64"
   ],
@@ -14,7 +20,7 @@
     8080,
     9999
   ],
-  "postCreateCommand": "if command -v flutter-webos >/dev/null 2>&1; then flutter-webos doctor -v; else echo 'NOTE: Base Ubuntu 24.04 container started. To build webOS .ipk packages, use LG official devcontainer (https://github.com/lg-flutter-webos/devcontainer) with WEBOS_NDK_ACCEPT_EULA=1.'; fi",
+  "postCreateCommand": "flutter-webos doctor -v || true",
   "customizations": {
     "vscode": {
       "extensions": [

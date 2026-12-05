@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Build an unsigned release .ipk for Commons Frame using LG's official
-# lg-flutter-webos Ubuntu 24.04 toolchain / DevContainer.
+# Build an unsigned release .ipk for Commons Frame using the shared
+# app-flutter/.devcontainer/Dockerfile (Ubuntu 24.04 + lg-flutter-webos).
 #
 # Usage:
 #   ./scripts/build-flutter-webos-ipk.sh
+#   ./scripts/build-flutter-webos-ipk.sh --build-image
 #   LG_FLUTTER_WEBOS_IMAGE=my-lg-image ./scripts/build-flutter-webos-ipk.sh
 #   ./scripts/build-flutter-webos-ipk.sh --inside-container
 
@@ -12,40 +13,40 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 APP_DIR="${REPO_ROOT}/app-flutter"
+DEVCONTAINER_DIR="${APP_DIR}/.devcontainer"
+DOCKERFILE_PATH="${DEVCONTAINER_DIR}/Dockerfile"
 WEBOS_DIR="${APP_DIR}/webos"
 DIST_DIR="${REPO_ROOT}/dist"
 IMAGE_NAME="${LG_FLUTTER_WEBOS_IMAGE:-lg-flutter-webos:latest}"
 
-print_image_help() {
-  cat >&2 <<EOF
-ERROR: Docker image '${IMAGE_NAME}' was not found locally.
+build_devcontainer_image() {
+  if [[ ! -f "${DOCKERFILE_PATH}" ]]; then
+    echo "ERROR: Missing DevContainer Dockerfile at ${DOCKERFILE_PATH}." >&2
+    exit 1
+  fi
 
-LG's webOS Native Development Kit (NDK) requires an Ubuntu Linux container
-built from LG's official DevContainer repository:
-  https://github.com/lg-flutter-webos/devcontainer
-
-First-time setup:
-  1. Clone LG's official devcontainer repo:
-       git clone https://github.com/lg-flutter-webos/devcontainer.git /tmp/lg-flutter-webos-devcontainer
-  2. Accept the LG webOS NDK EULA and build the image:
-       cd /tmp/lg-flutter-webos-devcontainer
-       echo "WEBOS_NDK_ACCEPT_EULA=1" > .devcontainer/.env
-       docker build --platform=linux/amd64 -t ${IMAGE_NAME} -f .devcontainer/Dockerfile .
-  3. Re-run this build script from the repository root:
-       ./scripts/build-flutter-webos-ipk.sh
-
-Alternatively, open 'app-flutter/' in VS Code with the LG DevContainer
-or pass an existing image name via LG_FLUTTER_WEBOS_IMAGE=<image>.
+  echo "==> Building ${IMAGE_NAME} from ${DOCKERFILE_PATH} (first run downloads flutter-webos & NDK)..."
+  if ! docker build \
+    --platform=linux/amd64 \
+    --build-arg "WEBOS_NDK_ACCEPT_EULA=${WEBOS_NDK_ACCEPT_EULA:-1}" \
+    -t "${IMAGE_NAME}" \
+    -f "${DOCKERFILE_PATH}" \
+    "${DEVCONTAINER_DIR}"; then
+    cat >&2 <<EOF
+ERROR: Failed to build Docker image '${IMAGE_NAME}' from ${DOCKERFILE_PATH}.
+Verify Docker Desktop is running with internet access (to clone lg-flutter-webos/flutter-webos
+and download webOS engine/NDK artifacts), or pass a pre-built image via LG_FLUTTER_WEBOS_IMAGE=<image>.
 EOF
+    exit 1
+  fi
 }
 
 build_inside_container() {
   if ! command -v flutter-webos >/dev/null 2>&1; then
     cat >&2 <<EOF
 ERROR: 'flutter-webos' CLI was not found on PATH inside this environment.
-Make sure you are running inside the LG flutter-webos DevContainer
-(https://github.com/lg-flutter-webos/devcontainer) or have added
-flutter-webos/bin to PATH.
+Make sure you are running inside the app-flutter/.devcontainer environment
+or have added /opt/flutter-webos/bin to PATH.
 EOF
     exit 1
   fi
@@ -108,7 +109,7 @@ main() {
 
   if ! command -v docker >/dev/null 2>&1; then
     echo "ERROR: Docker is required to build the native flutter-webos .ipk on macOS/non-SDK hosts." >&2
-    echo "Install Docker Desktop (or run directly inside LG's Ubuntu DevContainer) and try again." >&2
+    echo "Install Docker Desktop (or open app-flutter/ in VS Code DevContainers) and try again." >&2
     exit 1
   fi
 
@@ -117,9 +118,8 @@ main() {
     exit 1
   fi
 
-  if ! docker image inspect "${IMAGE_NAME}" >/dev/null 2>&1; then
-    print_image_help
-    exit 1
+  if [[ "${1:-}" == "--build-image" ]] || ! docker image inspect "${IMAGE_NAME}" >/dev/null 2>&1; then
+    build_devcontainer_image
   fi
 
   echo "==> Launching LG flutter-webos container (${IMAGE_NAME})..."
