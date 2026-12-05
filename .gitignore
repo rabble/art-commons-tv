@@ -1,0 +1,39 @@
+# Agent / planning scratch
+.superpowers/
+
+# Environment & secrets
+.env
+.env.*
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+pipeline/.cache/
+pipeline/build/
+pipeline/dist/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+app-flutter/build/
+app-flutter/.dart_tool/
+**/build/
+
+# Node / Classic webOS
+node_modules/
+
+# Build & packaging outputs
+dist/
+*.ipk
+
+# OS & editor junk
+.DS_Store
+*.swp
+.idea/
+.vscode/
