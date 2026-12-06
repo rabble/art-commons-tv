@@ -126,6 +126,52 @@ BUNNY_CDN_BASE_URL=https://your-pull-zone.b-cdn.net \
   uv run commons-pipeline publish --build-dir ./build --version 1
 ```
 
+### 4b. Scale to 100k: Bulk Pipeline → R2 → Cloudflare D1 Feed API
+
+TV clients boot from the bundled starter catalog. They then stream 60-work pages from `GET /api/feed` (D1, indexed `rand_key` sampling) into a rolling pool of at most 300 works. Images are served from R2. Design: [`docs/superpowers/specs/2026-12-06-cloudflare-100k-scale-design.md`](docs/superpowers/specs/2026-12-06-cloudflare-100k-scale-design.md) (§7 amendments).
+
+Every step is resumable. Progress is checkpointed in `pipeline/.cache/pipeline.sqlite`, so re-running a command after Ctrl-C picks up where it stopped.
+
+```bash
+cd pipeline
+# 1. Discover candidates (CSV dumps cached under pipeline/.cache/bulk-sources)
+uv run commons-pipeline harvest --sources all --max-per-source 20000
+# 2. Download → curate → transcode display/thumb WebP (originals pruned as you go)
+uv run commons-pipeline bulk-build --workers 8 --per-host 3
+# 3. Bring the already-published 205-work catalog into the state DB
+uv run commons-pipeline import-catalog --catalog https://media.artcommonstv.rabblelabs.com/catalog/artworks-v1.json
+# 4. Upload WebPs to R2 (S3 API if R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY are set,
+#    otherwise concurrent `wrangler r2 object put`); --prune-uploaded keeps local disk small
+uv run --group r2 commons-pipeline publish-r2 --uploader auto --workers 16 --prune-uploaded
+# 5. Seed D1 in resumable 500-work SQL chunks, then recompute catalog_meta counts
+uv run commons-pipeline sync-d1 --mode remote --wrangler "npx --yes wrangler@latest"
+# 6. Refresh the backward-compatible v1 catalog (~500 works) for un-updated clients
+uv run commons-pipeline export-v1 --size 500 --cdn-base-url https://media.artcommonstv.rabblelabs.com
+```
+
+**One-time Cloudflare setup (before the first remote sync):**
+
+```bash
+cd cloudflare
+npx --yes wrangler@latest d1 create art-commons-tv-catalog   # paste database_id into wrangler.jsonc
+npx --yes wrangler@latest d1 migrations apply art-commons-tv-catalog --remote
+cd .. && ./scripts/deploy-cloudflare.sh                       # Worker with /api/* + /app/ gallery
+```
+
+**Local end-to-end (no remote writes):**
+
+```bash
+(cd cloudflare && npx --yes wrangler@latest d1 migrations apply art-commons-tv-catalog --local)
+(cd pipeline && uv run commons-pipeline sync-d1 --mode local --include-unuploaded --wrangler "npx --yes wrangler@latest")
+(cd cloudflare && npx --yes wrangler@latest dev)   # curl localhost:8787/api/manifest
+```
+
+Notes:
+- Use `wrangler@latest`. The globally installed wrangler 4.50 on Node 26 applies `d1 execute --file` and then exits 1 anyway, and `sync-d1` treats that as a failed chunk.
+- **Known source gaps (Dec 2026).**
+  - The Art Institute of Chicago's IIIF image server (`www.artic.edu/iiif`) and the Library of Congress (`loc.gov`) both answer automated clients with a Cloudflare bot challenge (HTTP 403). Their works are harvested, but bulk-build records them as `failed`.
+  - Rijksmuseum harvesting runs at about 1 work/s, because each work needs 3–4 Linked Art lookups.
+
 ### 5. Build Installable LG `.ipk` Packages
 
 **Classic webOS (`webOS 6–25`, works natively on macOS/Linux):**
@@ -162,6 +208,8 @@ uv run --with pytest pytest shared/tests/ -v
 (cd pipeline && uv run pytest -v -W error)
 (cd app-flutter && flutter analyze && flutter test)
 node --test app-webos-classic/tests/*.test.js
+./scripts/check-es2019.sh
+(cd cloudflare && node --test tests/)
 bash -n scripts/build-flutter-webos-ipk.sh && bash scripts/build-classic-ipk.sh
 ```
 
