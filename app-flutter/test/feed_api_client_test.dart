@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:commons_frame/services/feed_api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,6 +110,28 @@ void main() {
   });
 
   group('FeedApiClient.fetchFeedPage', () {
+    test('a real /api/feed page from the pipeline + wrangler dev parses intact',
+        () async {
+      // Captured from `wrangler dev` + local D1 seeded by the bulk pipeline.
+      final body = File('../shared/catalog/fixtures/api-feed-page.json')
+          .readAsStringSync();
+      final fixture = jsonDecode(body) as Map<String, dynamic>;
+      final client = FeedApiClient(
+        baseUrl: _base,
+        httpClient: MockClient((req) async => http.Response.bytes(
+              utf8.encode(body),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            )),
+      );
+
+      final page = await client.fetchFeedPage('for_you', limit: 120);
+      expect(page, isNotNull);
+      expect(page!.artworks.length,
+          equals((fixture['artworks'] as List<dynamic>).length));
+      expect(page.nextCursor, equals(fixture['next_cursor']));
+    });
+
     test('drops one malformed artwork and keeps the other 59', () async {
       final items = <Object?>[
         for (var i = 0; i < 60; i++) _artworkJson('nga-$i'),

@@ -593,3 +593,19 @@ test('consecutive failures grow the backoff and success resets it', async functi
   await ctx.controller.maybeTopUp();
   assert.equal(calls, 5, 'backoff reset to 60 s after a success');
 });
+
+test('a real /api/feed page from the pipeline + wrangler dev passes per-item validation intact', async function () {
+  // Captured from `wrangler dev` + local D1 seeded by the bulk pipeline (shared/catalog/fixtures).
+  const fixture = require('../../shared/catalog/fixtures/api-feed-page.json');
+  const page = await Feed.fetchFeedPage(
+    function () {
+      return Promise.resolve(jsonResponse(fixture));
+    },
+    BASE,
+    'for_you',
+    { limit: 120, timeoutMs: 5000 }
+  );
+  assert.ok(page);
+  assert.equal(page.artworks.length, fixture.artworks.length);
+  assert.equal(page.nextCursor, fixture.next_cursor);
+});
