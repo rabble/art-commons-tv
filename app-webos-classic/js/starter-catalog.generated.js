@@ -39,8 +39,8 @@
         "en": "Sagami Bay and Mount Fuji, Japan",
         "ko": "일본 사가미만과 후지산"
       },
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/1952.343_-_Under_the_Wave_off_Kanagawa_%28Kanagawa_oki_nami.jpg/1920px-1952.343_-_Under_the_Wave_off_Kanagawa_%28Kanagawa_oki_nami.jpg",
-      "thumb_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/1952.343_-_Under_the_Wave_off_Kanagawa_%28Kanagawa_oki_nami.jpg/500px-1952.343_-_Under_the_Wave_off_Kanagawa_%28Kanagawa_oki_nami.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/aic-77333/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/aic-77333/thumb.webp"
     },
     {
       "id": "aic-27992",
@@ -74,8 +74,8 @@
         "en": "Île de la Jatte, Paris, France",
         "ko": "프랑스 파리 그랑드 자트 섬"
       },
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg/1920px-A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg",
-      "thumb_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg/500px-A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/aic-27992/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/aic-27992/thumb.webp"
     },
     {
       "id": "aic-20684",
@@ -109,8 +109,8 @@
         "en": "Place de Dublin, Paris, France",
         "ko": "프랑스 파리 더블린 광장"
       },
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Gustave_Caillebotte_-_Paris_Street%3B_Rainy_Day_-_Google_Art_Project.jpg/1920px-Gustave_Caillebotte_-_Paris_Street%3B_Rainy_Day_-_Google_Art_Project.jpg",
-      "thumb_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Gustave_Caillebotte_-_Paris_Street%3B_Rainy_Day_-_Google_Art_Project.jpg/500px-Gustave_Caillebotte_-_Paris_Street%3B_Rainy_Day_-_Google_Art_Project.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/aic-20684/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/aic-20684/thumb.webp"
     },
     {
       "id": "met-436535",
@@ -137,16 +137,16 @@
         "post-impressionism"
       ],
       "aspect_class": "standard",
-      "width": 4000,
-      "height": 3184,
+      "width": 1920,
+      "height": 1528,
       "dominant_hex": "#6c6e47",
       "mood": "cool",
       "depicted_location": {
         "en": "Saint-Rémy-de-Provence, France",
         "ko": "프랑스 생레미드프로방스"
       },
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP-42549-001.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-42549-001.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-436535/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-436535/thumb.webp"
     },
     {
       "id": "met-436528",
@@ -173,13 +173,13 @@
         "post-impressionism"
       ],
       "aspect_class": "standard",
-      "width": 4000,
-      "height": 3172,
+      "width": 1920,
+      "height": 1523,
       "dominant_hex": "#88a194",
       "mood": "bright",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP346474.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP346474.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-436528/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-436528/thumb.webp"
     },
     {
       "id": "met-435882",
@@ -204,13 +204,13 @@
         "post-impressionism"
       ],
       "aspect_class": "standard",
-      "width": 3807,
-      "height": 3021,
+      "width": 1920,
+      "height": 1524,
       "dominant_hex": "#60918d",
       "mood": "cool",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DT47.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DT47.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-435882/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-435882/thumb.webp"
     },
     {
       "id": "cma-148810",
@@ -236,13 +236,13 @@
         "mountain"
       ],
       "aspect_class": "portrait",
-      "width": 1820,
-      "height": 3400,
+      "width": 1028,
+      "height": 1920,
       "dominant_hex": "#ab9f8a",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1976.59/1976.59_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1976.59/1976.59_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-148810/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-148810/thumb.webp"
     },
     {
       "id": "cma-143278",
@@ -267,13 +267,13 @@
         "primary-colors"
       ],
       "aspect_class": "portrait",
-      "width": 3352,
-      "height": 3400,
+      "width": 1893,
+      "height": 1920,
       "dominant_hex": "#d8dad5",
       "mood": "bright",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1967.215/1967.215_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1967.215/1967.215_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-143278/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-143278/thumb.webp"
     },
     {
       "id": "cma-122351",
@@ -300,16 +300,16 @@
         "romanticism"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2525,
+      "width": 1920,
+      "height": 1426,
       "dominant_hex": "#76664a",
       "mood": "warm",
       "depicted_location": {
         "en": "Palace of Westminster, London, England",
         "ko": "영국 런던 웨스트민스터 궁전"
       },
-      "image_url": "https://openaccess-cdn.clevelandart.org/1942.647/1942.647_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1942.647/1942.647_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-122351/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-122351/thumb.webp"
     },
     {
       "id": "nga-50724",
@@ -339,8 +339,8 @@
       "dominant_hex": "#301f0f",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/8f29e3c9-a289-4d53-abf0-31a66e9e98fa/full/!1600,1600/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/8f29e3c9-a289-4d53-abf0-31a66e9e98fa/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-50724/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-50724/thumb.webp"
     },
     {
       "id": "nga-166428",
@@ -374,8 +374,8 @@
         "en": "Sierra Nevada, California",
         "ko": "캘리포니아 시에라네바다"
       },
-      "image_url": "https://api.nga.gov/iiif/b5657933-52bc-4bfa-9bb9-12ea235e7198/full/!1600,1600/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/b5657933-52bc-4bfa-9bb9-12ea235e7198/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-166428/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-166428/thumb.webp"
     },
     {
       "id": "nga-1225",
@@ -409,8 +409,8 @@
         "en": "River Tyne, Northumbria, England",
         "ko": "영국 노섬브리아 타인강"
       },
-      "image_url": "https://api.nga.gov/iiif/c1e33e8d-ffe4-4d20-a267-87ffcf94f7ce/full/!1600,1600/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/c1e33e8d-ffe4-4d20-a267-87ffcf94f7ce/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-1225/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-1225/thumb.webp"
     },
     {
       "id": "nga-132261",
@@ -441,8 +441,8 @@
       "dominant_hex": "#4e3516",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/04570b01-f9de-42cb-97ff-d33abe5a9051/full/!1600,1600/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/04570b01-f9de-42cb-97ff-d33abe5a9051/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-132261/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-132261/thumb.webp"
     },
     {
       "id": "rijks-sk-a-2344",
@@ -472,8 +472,8 @@
       "dominant_hex": "#c6c3ac",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/QkOGy/full/1600,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/QkOGy/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2344/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2344/thumb.webp"
     },
     {
       "id": "rijks-sk-c-5",
@@ -504,8 +504,8 @@
       "dominant_hex": "#583f23",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/PJEZO/full/1600,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/PJEZO/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-c-5/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-c-5/thumb.webp"
     },
     {
       "id": "rijks-sk-a-1718",
@@ -538,8 +538,8 @@
         "en": "Kampen, Overijssel, Netherlands",
         "ko": "네덜란드 오버레이설 캄펀"
       },
-      "image_url": "https://iiif.micr.io/aXnzA/full/1600,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/aXnzA/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-1718/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-1718/thumb.webp"
     },
     {
       "id": "nps-crater-lake-milky-way",
@@ -567,16 +567,16 @@
         "national-park"
       ],
       "aspect_class": "widescreen",
-      "width": 5965,
-      "height": 2540,
+      "width": 1920,
+      "height": 818,
       "dominant_hex": "#5c5e64",
       "mood": "cool",
       "depicted_location": {
         "en": "Crater Lake National Park, Oregon",
         "ko": "오리건 크레이터 레이크 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/0d079688-1dd8-b71b-0bc1-d83277ca6793",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/0d079688-1dd8-b71b-0bc1-d83277ca6793"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-crater-lake-milky-way/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-crater-lake-milky-way/thumb.webp"
     },
     {
       "id": "nps-delicate-arch-sunset",
@@ -603,16 +603,16 @@
         "national-park"
       ],
       "aspect_class": "widescreen",
-      "width": 3562,
-      "height": 2439,
+      "width": 1920,
+      "height": 1315,
       "dominant_hex": "#935e3a",
       "mood": "warm",
       "depicted_location": {
         "en": "Arches National Park, Utah",
         "ko": "유타 아치스 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/5383b763-d2a7-49a9-8288-e7e106b326be",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/5383b763-d2a7-49a9-8288-e7e106b326be"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-delicate-arch-sunset/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-delicate-arch-sunset/thumb.webp"
     },
     {
       "id": "loc-glacier-national-park",
@@ -645,8 +645,8 @@
         "en": "Glacier National Park, Montana",
         "ko": "몬태나 글레이셔 국립공원"
       },
-      "image_url": "https://tile.loc.gov/storage-services/service/pnp/highsm/04900/04929v.jpg",
-      "thumb_url": "https://tile.loc.gov/storage-services/service/pnp/highsm/04900/04929r.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/loc-glacier-national-park/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/loc-glacier-national-park/thumb.webp"
     },
     {
       "id": "loc-grand-canyon-panorama",
@@ -679,8 +679,8 @@
         "en": "Grand Canyon National Park, Arizona",
         "ko": "애리조나 그랜드 캐니언 국립공원"
       },
-      "image_url": "https://tile.loc.gov/storage-services/service/pnp/highsm/11900/11935v.jpg",
-      "thumb_url": "https://tile.loc.gov/storage-services/service/pnp/highsm/11900/11935r.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/loc-grand-canyon-panorama/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/loc-grand-canyon-panorama/thumb.webp"
     },
     {
       "id": "met-48893",
@@ -708,13 +708,13 @@
         "met"
       ],
       "aspect_class": "portrait",
-      "width": 2997,
-      "height": 4000,
+      "width": 1439,
+      "height": 1920,
       "dominant_hex": "#ae9160",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/as/original/DP-14527-002.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/as/web-large/DP-14527-002.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-48893/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-48893/thumb.webp"
     },
     {
       "id": "met-435728",
@@ -738,13 +738,13 @@
         "met"
       ],
       "aspect_class": "portrait",
-      "width": 3019,
-      "height": 4000,
+      "width": 1449,
+      "height": 1920,
       "dominant_hex": "#302a1e",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP-24049-001.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-24049-001.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-435728/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-435728/thumb.webp"
     },
     {
       "id": "met-40011",
@@ -770,13 +770,13 @@
         "met"
       ],
       "aspect_class": "portrait",
-      "width": 2752,
-      "height": 4000,
+      "width": 1321,
+      "height": 1920,
       "dominant_hex": "#cebfad",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/as/original/DP206812.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/as/web-large/DP206812.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-40011/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-40011/thumb.webp"
     },
     {
       "id": "cma-146023",
@@ -805,13 +805,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2764,
+      "width": 1920,
+      "height": 1561,
       "dominant_hex": "#60594a",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1971.220/1971.220_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1971.220/1971.220_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-146023/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-146023/thumb.webp"
     },
     {
       "id": "nps-aad96d12-d546-4535-b6ac-86e90341ab39",
@@ -837,16 +837,16 @@
         "nps"
       ],
       "aspect_class": "portrait",
-      "width": 1395,
-      "height": 2000,
+      "width": 1339,
+      "height": 1920,
       "dominant_hex": "#948f76",
       "mood": "cool",
       "depicted_location": {
         "en": "Yosemite Valley, California",
         "ko": "요세미티 밸리, 캘리포니아"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/aad96d12-d546-4535-b6ac-86e90341ab39/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/aad96d12-d546-4535-b6ac-86e90341ab39/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-aad96d12-d546-4535-b6ac-86e90341ab39/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-aad96d12-d546-4535-b6ac-86e90341ab39/thumb.webp"
     },
     {
       "id": "cma-109507",
@@ -873,13 +873,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 3331,
+      "width": 1920,
+      "height": 1881,
       "dominant_hex": "#251614",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1928.16/1928.16_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1928.16/1928.16_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-109507/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-109507/thumb.webp"
     },
     {
       "id": "rijks-sk-a-1935",
@@ -910,8 +910,8 @@
       "dominant_hex": "#3c2a15",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/hodeb/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/hodeb/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-1935/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-1935/thumb.webp"
     },
     {
       "id": "cma-136510",
@@ -938,13 +938,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 1581,
+      "width": 1920,
+      "height": 893,
       "dominant_hex": "#6b676e",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1960.81/1960.81_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1960.81/1960.81_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-136510/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-136510/thumb.webp"
     },
     {
       "id": "met-435729",
@@ -970,13 +970,13 @@
         "met"
       ],
       "aspect_class": "widescreen",
-      "width": 4000,
-      "height": 1855,
+      "width": 1920,
+      "height": 890,
       "dominant_hex": "#86775f",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP-18875-001.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-18875-001.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-435729/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-435729/thumb.webp"
     },
     {
       "id": "rijks-sk-a-3981",
@@ -1000,13 +1000,13 @@
         "rijksmuseum"
       ],
       "aspect_class": "portrait",
-      "width": 1920,
-      "height": 2042,
+      "width": 1805,
+      "height": 1920,
       "dominant_hex": "#644424",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/vBXKy/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/vBXKy/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-3981/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-3981/thumb.webp"
     },
     {
       "id": "cma-135371",
@@ -1033,13 +1033,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 3170,
-      "height": 3400,
+      "width": 1790,
+      "height": 1920,
       "dominant_hex": "#b4925e",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1958.38/1958.38_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1958.38/1958.38_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-135371/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-135371/thumb.webp"
     },
     {
       "id": "met-11127",
@@ -1062,13 +1062,13 @@
         "met"
       ],
       "aspect_class": "standard",
-      "width": 3909,
-      "height": 2970,
+      "width": 1920,
+      "height": 1459,
       "dominant_hex": "#403d38",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ad/original/DP232469.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP232469.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-11127/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-11127/thumb.webp"
     },
     {
       "id": "nga-169448",
@@ -1097,8 +1097,8 @@
       "dominant_hex": "#9a8d7b",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/5f562868-330e-440c-9e26-18001ea0f2fc/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/5f562868-330e-440c-9e26-18001ea0f2fc/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-169448/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-169448/thumb.webp"
     },
     {
       "id": "cma-141639",
@@ -1127,13 +1127,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 2123,
+      "width": 1920,
+      "height": 1199,
       "dominant_hex": "#3b2f29",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1965.233/1965.233_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1965.233/1965.233_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-141639/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-141639/thumb.webp"
     },
     {
       "id": "cma-130391",
@@ -1160,13 +1160,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2589,
-      "height": 3400,
+      "width": 1462,
+      "height": 1920,
       "dominant_hex": "#261e14",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1953.155/1953.155_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1953.155/1953.155_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-130391/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-130391/thumb.webp"
     },
     {
       "id": "cma-126769",
@@ -1191,13 +1191,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 3046,
+      "width": 1920,
+      "height": 1720,
       "dominant_hex": "#44472b",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1949.186/1949.186_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1949.186/1949.186_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-126769/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-126769/thumb.webp"
     },
     {
       "id": "met-441104",
@@ -1225,13 +1225,13 @@
         "met"
       ],
       "aspect_class": "portrait",
-      "width": 3146,
-      "height": 3867,
+      "width": 1562,
+      "height": 1920,
       "dominant_hex": "#73543c",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP257756.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP257756.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-441104/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-441104/thumb.webp"
     },
     {
       "id": "nga-130844",
@@ -1260,8 +1260,8 @@
       "dominant_hex": "#8d653b",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/e28edc45-db45-4ebe-981c-73fa755dd503/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/e28edc45-db45-4ebe-981c-73fa755dd503/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-130844/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-130844/thumb.webp"
     },
     {
       "id": "nga-52163",
@@ -1290,8 +1290,8 @@
       "dominant_hex": "#837e6d",
       "mood": "cool",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/20818b10-1f66-4186-ac55-af70e3586084/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/20818b10-1f66-4186-ac55-af70e3586084/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52163/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52163/thumb.webp"
     },
     {
       "id": "cma-106962",
@@ -1318,13 +1318,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 1681,
+      "width": 1920,
+      "height": 949,
       "dominant_hex": "#bfb39a",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1924.967/1924.967_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1924.967/1924.967_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-106962/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-106962/thumb.webp"
     },
     {
       "id": "nga-194567",
@@ -1351,8 +1351,8 @@
       "dominant_hex": "#a7b2a1",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/b2e806c0-9a44-4786-9176-6c40dc63de0a/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/b2e806c0-9a44-4786-9176-6c40dc63de0a/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-194567/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-194567/thumb.webp"
     },
     {
       "id": "cma-140408",
@@ -1377,13 +1377,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2400,
+      "width": 1920,
+      "height": 1355,
       "dominant_hex": "#dbdcda",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1964.351/1964.351_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1964.351/1964.351_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-140408/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-140408/thumb.webp"
     },
     {
       "id": "cma-147607",
@@ -1408,13 +1408,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2754,
-      "height": 3400,
+      "width": 1555,
+      "height": 1920,
       "dominant_hex": "#55493a",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1974.1/1974.1_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1974.1/1974.1_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-147607/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-147607/thumb.webp"
     },
     {
       "id": "nga-11547",
@@ -1441,8 +1441,8 @@
       "dominant_hex": "#bfa193",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/c33297dc-45d8-441c-b09e-36944e33f61c/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/c33297dc-45d8-441c-b09e-36944e33f61c/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-11547/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-11547/thumb.webp"
     },
     {
       "id": "nga-52187",
@@ -1471,8 +1471,8 @@
       "dominant_hex": "#89aebe",
       "mood": "cool",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/73069488-cbc0-412b-a9fd-8094e24e2915/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/73069488-cbc0-412b-a9fd-8094e24e2915/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52187/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52187/thumb.webp"
     },
     {
       "id": "cma-156858",
@@ -1499,13 +1499,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2313,
-      "height": 3400,
+      "width": 1306,
+      "height": 1920,
       "dominant_hex": "#625749",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1992.73/1992.73_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1992.73/1992.73_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-156858/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-156858/thumb.webp"
     },
     {
       "id": "cma-79932",
@@ -1532,13 +1532,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2292,
-      "height": 3400,
+      "width": 1294,
+      "height": 1920,
       "dominant_hex": "#776143",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/2015.516/2015.516_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/2015.516/2015.516_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-79932/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-79932/thumb.webp"
     },
     {
       "id": "cma-144966",
@@ -1563,13 +1563,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 3396,
+      "width": 1920,
+      "height": 1918,
       "dominant_hex": "#dbd6d2",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1970.160/1970.160_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1970.160/1970.160_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-144966/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-144966/thumb.webp"
     },
     {
       "id": "nga-45867",
@@ -1598,8 +1598,8 @@
       "dominant_hex": "#3e493b",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/f60130f2-2549-4593-ac6e-fb8809b47c28/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/f60130f2-2549-4593-ac6e-fb8809b47c28/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-45867/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-45867/thumb.webp"
     },
     {
       "id": "nga-91222",
@@ -1630,8 +1630,8 @@
       "dominant_hex": "#7f7a55",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/4cecf562-4ced-4cfa-92bf-b6a32ce4cff3/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/4cecf562-4ced-4cfa-92bf-b6a32ce4cff3/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-91222/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-91222/thumb.webp"
     },
     {
       "id": "cma-150079",
@@ -1656,13 +1656,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 1865,
+      "width": 1920,
+      "height": 1053,
       "dominant_hex": "#211b09",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1980.284/1980.284_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1980.284/1980.284_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-150079/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-150079/thumb.webp"
     },
     {
       "id": "cma-156571",
@@ -1687,13 +1687,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2938,
-      "height": 3400,
+      "width": 1659,
+      "height": 1920,
       "dominant_hex": "#d1a061",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1992.278/1992.278_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1992.278/1992.278_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-156571/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-156571/thumb.webp"
     },
     {
       "id": "nga-52192",
@@ -1722,8 +1722,8 @@
       "dominant_hex": "#a2a496",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/bf6c7c73-82e8-4ef7-8ac8-71920c8eb2b9/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/bf6c7c73-82e8-4ef7-8ac8-71920c8eb2b9/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52192/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52192/thumb.webp"
     },
     {
       "id": "cma-150968",
@@ -1748,13 +1748,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2490,
+      "width": 1920,
+      "height": 1406,
       "dominant_hex": "#4e545b",
       "mood": "cool",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1982.37/1982.37_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1982.37/1982.37_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-150968/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-150968/thumb.webp"
     },
     {
       "id": "met-54303",
@@ -1778,13 +1778,13 @@
         "met"
       ],
       "aspect_class": "widescreen",
-      "width": 3903,
-      "height": 2161,
+      "width": 1920,
+      "height": 1063,
       "dominant_hex": "#f5e9cd",
       "mood": "bright",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/as/original/DP-33490-001.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/as/web-large/DP-33490-001.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-54303/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-54303/thumb.webp"
     },
     {
       "id": "cma-142642",
@@ -1811,13 +1811,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 1605,
+      "width": 1920,
+      "height": 906,
       "dominant_hex": "#d7c8b6",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1966.367/1966.367_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1966.367/1966.367_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-142642/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-142642/thumb.webp"
     },
     {
       "id": "met-435731",
@@ -1844,13 +1844,13 @@
         "met"
       ],
       "aspect_class": "widescreen",
-      "width": 3811,
-      "height": 2542,
+      "width": 1920,
+      "height": 1281,
       "dominant_hex": "#4a3623",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DT350031.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DT350031.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-435731/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-435731/thumb.webp"
     },
     {
       "id": "cma-115405",
@@ -1877,13 +1877,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2733,
+      "width": 1920,
+      "height": 1543,
       "dominant_hex": "#c59a65",
       "mood": "cool",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1936.19/1936.19_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1936.19/1936.19_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-115405/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-115405/thumb.webp"
     },
     {
       "id": "nga-164965",
@@ -1912,8 +1912,8 @@
       "dominant_hex": "#b5baa8",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/b9301087-6e10-447e-9454-daa81d189bd5/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/b9301087-6e10-447e-9454-daa81d189bd5/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-164965/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-164965/thumb.webp"
     },
     {
       "id": "nga-45986",
@@ -1942,8 +1942,8 @@
       "dominant_hex": "#6c5740",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/5c394976-ec50-4c25-9c36-a39365a5fffe/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/5c394976-ec50-4c25-9c36-a39365a5fffe/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-45986/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-45986/thumb.webp"
     },
     {
       "id": "cma-144705",
@@ -1973,8 +1973,8 @@
       "dominant_hex": "#7d6e6d",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1969.46/1969.46_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1969.46/1969.46_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-144705/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-144705/thumb.webp"
     },
     {
       "id": "met-437430",
@@ -1998,13 +1998,13 @@
         "met"
       ],
       "aspect_class": "portrait",
-      "width": 3162,
-      "height": 4000,
+      "width": 1518,
+      "height": 1920,
       "dominant_hex": "#233c40",
       "mood": "cool",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP-14936-039.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-14936-039.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-437430/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-437430/thumb.webp"
     },
     {
       "id": "cma-172815",
@@ -2029,13 +2029,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 2303,
+      "width": 1920,
+      "height": 1301,
       "dominant_hex": "#7b7b7c",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1922.684/1922.684_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1922.684/1922.684_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-172815/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-172815/thumb.webp"
     },
     {
       "id": "nga-53139",
@@ -2064,8 +2064,8 @@
       "dominant_hex": "#6c7752",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/f395c5e5-6711-487e-8c1b-747c698d1ef9/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/f395c5e5-6711-487e-8c1b-747c698d1ef9/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-53139/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-53139/thumb.webp"
     },
     {
       "id": "cma-92480",
@@ -2092,13 +2092,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2565,
+      "width": 1920,
+      "height": 1448,
       "dominant_hex": "#acaaa8",
       "mood": "bright",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/2020.116/2020.116_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/2020.116/2020.116_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-92480/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-92480/thumb.webp"
     },
     {
       "id": "cma-148774",
@@ -2125,13 +2125,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 2216,
+      "width": 1920,
+      "height": 1251,
       "dominant_hex": "#978d79",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1976.30/1976.30_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1976.30/1976.30_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-148774/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-148774/thumb.webp"
     },
     {
       "id": "cma-95410",
@@ -2156,13 +2156,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2364,
-      "height": 3400,
+      "width": 1335,
+      "height": 1920,
       "dominant_hex": "#687269",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1916.1160.b/1916.1160.b_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1916.1160.b/1916.1160.b_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-95410/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-95410/thumb.webp"
     },
     {
       "id": "cma-160128",
@@ -2189,13 +2189,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2926,
+      "width": 1920,
+      "height": 1652,
       "dominant_hex": "#876f50",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1997.89/1997.89_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1997.89/1997.89_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-160128/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-160128/thumb.webp"
     },
     {
       "id": "cma-143234",
@@ -2222,13 +2222,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2451,
+      "width": 1920,
+      "height": 1384,
       "dominant_hex": "#2b271d",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1967.19/1967.19_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1967.19/1967.19_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-143234/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-143234/thumb.webp"
     },
     {
       "id": "nga-21",
@@ -2257,8 +2257,8 @@
       "dominant_hex": "#10110e",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/fb441731-b7ea-4972-a1f4-51184adaddc9/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/fb441731-b7ea-4972-a1f4-51184adaddc9/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-21/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-21/thumb.webp"
     },
     {
       "id": "nga-46573",
@@ -2289,8 +2289,8 @@
       "dominant_hex": "#d2b984",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/6ee124da-972a-4f02-83b8-7dc09c33f17c/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/6ee124da-972a-4f02-83b8-7dc09c33f17c/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-46573/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-46573/thumb.webp"
     },
     {
       "id": "nga-1146",
@@ -2317,8 +2317,8 @@
       "dominant_hex": "#ab9c8a",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/f43020bc-c6cb-4225-9808-f95d854f5025/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/f43020bc-c6cb-4225-9808-f95d854f5025/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-1146/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-1146/thumb.webp"
     },
     {
       "id": "nga-164923",
@@ -2347,8 +2347,8 @@
       "dominant_hex": "#a7812c",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/b74be188-7a6a-4fc8-866e-55c4e11937c9/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/b74be188-7a6a-4fc8-866e-55c4e11937c9/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-164923/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-164923/thumb.webp"
     },
     {
       "id": "nga-164935",
@@ -2377,8 +2377,8 @@
       "dominant_hex": "#f1e2b9",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/619ff653-f2be-4aa6-9859-f43714f04aad/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/619ff653-f2be-4aa6-9859-f43714f04aad/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-164935/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-164935/thumb.webp"
     },
     {
       "id": "nps-3f023fa8-8fd5-4ccc-ad29-8bef9870cd15",
@@ -2402,16 +2402,16 @@
         "nps"
       ],
       "aspect_class": "standard",
-      "width": 2000,
-      "height": 1644,
+      "width": 1920,
+      "height": 1578,
       "dominant_hex": "#1f1e1b",
       "mood": "warm",
       "depicted_location": {
         "en": "Yosemite Valley, California",
         "ko": "요세미티 밸리, 캘리포니아"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/3f023fa8-8fd5-4ccc-ad29-8bef9870cd15/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/3f023fa8-8fd5-4ccc-ad29-8bef9870cd15/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-3f023fa8-8fd5-4ccc-ad29-8bef9870cd15/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-3f023fa8-8fd5-4ccc-ad29-8bef9870cd15/thumb.webp"
     },
     {
       "id": "nga-47184",
@@ -2438,8 +2438,8 @@
       "dominant_hex": "#c2a66c",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/b0aa3afc-ad2c-46e3-8cc4-fe4b2d6e644e/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/b0aa3afc-ad2c-46e3-8cc4-fe4b2d6e644e/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-47184/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-47184/thumb.webp"
     },
     {
       "id": "cma-152515",
@@ -2464,13 +2464,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2409,
+      "width": 1920,
+      "height": 1360,
       "dominant_hex": "#6a574e",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1985.335/1985.335_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1985.335/1985.335_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-152515/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-152515/thumb.webp"
     },
     {
       "id": "cma-149393",
@@ -2499,13 +2499,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 3210,
+      "width": 1920,
+      "height": 1813,
       "dominant_hex": "#9a7e55",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1978.49/1978.49_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1978.49/1978.49_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-149393/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-149393/thumb.webp"
     },
     {
       "id": "cma-143602",
@@ -2532,13 +2532,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2565,
+      "width": 1920,
+      "height": 1448,
       "dominant_hex": "#818587",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1967.63/1967.63_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1967.63/1967.63_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-143602/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-143602/thumb.webp"
     },
     {
       "id": "nga-23",
@@ -2567,8 +2567,8 @@
       "dominant_hex": "#23241a",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/b648ebba-7bc6-45ab-a41d-7fd20b0918ea/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/b648ebba-7bc6-45ab-a41d-7fd20b0918ea/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-23/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-23/thumb.webp"
     },
     {
       "id": "cma-144732",
@@ -2595,13 +2595,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2824,
-      "height": 3400,
+      "width": 1595,
+      "height": 1920,
       "dominant_hex": "#716256",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1969.52/1969.52_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1969.52/1969.52_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-144732/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-144732/thumb.webp"
     },
     {
       "id": "nga-39764",
@@ -2628,8 +2628,8 @@
       "dominant_hex": "#d3bfa0",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/738e63ea-d7b2-4286-8a21-7ce46bc36dc0/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/738e63ea-d7b2-4286-8a21-7ce46bc36dc0/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-39764/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-39764/thumb.webp"
     },
     {
       "id": "nga-41648",
@@ -2656,8 +2656,8 @@
       "dominant_hex": "#5a4a31",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/e85f4ab8-8849-4033-85e8-0ef62cd1f533/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/e85f4ab8-8849-4033-85e8-0ef62cd1f533/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-41648/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-41648/thumb.webp"
     },
     {
       "id": "nga-71551",
@@ -2684,8 +2684,8 @@
       "dominant_hex": "#d2d0c4",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/e3c67705-58e9-494e-a57e-d1ad8640abb1/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/e3c67705-58e9-494e-a57e-d1ad8640abb1/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-71551/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-71551/thumb.webp"
     },
     {
       "id": "nps-bc3302b1-cf0a-45a7-ac5d-b796d767d518",
@@ -2709,16 +2709,16 @@
         "nps"
       ],
       "aspect_class": "standard",
-      "width": 2000,
-      "height": 1444,
+      "width": 1920,
+      "height": 1386,
       "dominant_hex": "#a4a679",
       "mood": "warm",
       "depicted_location": {
         "en": "Yosemite Valley, California",
         "ko": "요세미티 밸리, 캘리포니아"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/bc3302b1-cf0a-45a7-ac5d-b796d767d518/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/bc3302b1-cf0a-45a7-ac5d-b796d767d518/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-bc3302b1-cf0a-45a7-ac5d-b796d767d518/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-bc3302b1-cf0a-45a7-ac5d-b796d767d518/thumb.webp"
     },
     {
       "id": "nga-66428",
@@ -2747,8 +2747,8 @@
       "dominant_hex": "#8a7a5d",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/fdfa01c4-7334-4a34-a1fa-64429773e96e/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/fdfa01c4-7334-4a34-a1fa-64429773e96e/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-66428/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-66428/thumb.webp"
     },
     {
       "id": "nga-71025",
@@ -2775,8 +2775,8 @@
       "dominant_hex": "#a7b3ab",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/7ce06963-2e5f-4d9e-9a38-3c1b59e80a81/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/7ce06963-2e5f-4d9e-9a38-3c1b59e80a81/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-71025/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-71025/thumb.webp"
     },
     {
       "id": "cma-147411",
@@ -2803,13 +2803,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 1552,
+      "width": 1920,
+      "height": 876,
       "dominant_hex": "#817059",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1973.156.1/1973.156.1_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1973.156.1/1973.156.1_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-147411/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-147411/thumb.webp"
     },
     {
       "id": "cma-152444",
@@ -2836,13 +2836,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2664,
-      "height": 3400,
+      "width": 1504,
+      "height": 1920,
       "dominant_hex": "#d7c2a4",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1985.271/1985.271_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1985.271/1985.271_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-152444/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-152444/thumb.webp"
     },
     {
       "id": "cma-122345",
@@ -2869,13 +2869,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2576,
+      "width": 1920,
+      "height": 1455,
       "dominant_hex": "#453b2c",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1942.641/1942.641_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1942.641/1942.641_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-122345/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-122345/thumb.webp"
     },
     {
       "id": "nga-26",
@@ -2904,8 +2904,8 @@
       "dominant_hex": "#fdfdfd",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/f033a552-2901-4c21-95ed-93d13e598632/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/f033a552-2901-4c21-95ed-93d13e598632/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-26/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-26/thumb.webp"
     },
     {
       "id": "met-435877",
@@ -2932,13 +2932,13 @@
         "met"
       ],
       "aspect_class": "standard",
-      "width": 4000,
-      "height": 3225,
+      "width": 1920,
+      "height": 1548,
       "dominant_hex": "#62704d",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP-20099-001.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-20099-001.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-435877/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-435877/thumb.webp"
     },
     {
       "id": "nga-52198",
@@ -2967,8 +2967,8 @@
       "dominant_hex": "#b8cbce",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/e291058c-0769-493c-a5f3-8e0e64e9ea46/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/e291058c-0769-493c-a5f3-8e0e64e9ea46/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52198/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52198/thumb.webp"
     },
     {
       "id": "nga-39766",
@@ -2995,8 +2995,8 @@
       "dominant_hex": "#251815",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/d5fcf3d0-a2c0-44e4-9bde-e4133559cde1/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/d5fcf3d0-a2c0-44e4-9bde-e4133559cde1/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-39766/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-39766/thumb.webp"
     },
     {
       "id": "nga-46004",
@@ -3023,8 +3023,8 @@
       "dominant_hex": "#cdd0ba",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/e0a3e22c-e07f-4bcd-bf5e-281ae150093c/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/e0a3e22c-e07f-4bcd-bf5e-281ae150093c/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-46004/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-46004/thumb.webp"
     },
     {
       "id": "nga-93945",
@@ -3053,8 +3053,8 @@
       "dominant_hex": "#d7c3a8",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/bb5f84a1-ca03-43b3-9b2f-d8902c39dd4a/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/bb5f84a1-ca03-43b3-9b2f-d8902c39dd4a/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-93945/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-93945/thumb.webp"
     },
     {
       "id": "nps-c81b2bfd-2cbf-4160-9cc0-150132298095",
@@ -3078,16 +3078,16 @@
         "nps"
       ],
       "aspect_class": "widescreen",
-      "width": 2000,
-      "height": 1367,
+      "width": 1920,
+      "height": 1312,
       "dominant_hex": "#a0bba3",
       "mood": "warm",
       "depicted_location": {
         "en": "Yosemite Valley, California",
         "ko": "요세미티 밸리, 캘리포니아"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/c81b2bfd-2cbf-4160-9cc0-150132298095/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/c81b2bfd-2cbf-4160-9cc0-150132298095/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-c81b2bfd-2cbf-4160-9cc0-150132298095/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-c81b2bfd-2cbf-4160-9cc0-150132298095/thumb.webp"
     },
     {
       "id": "nga-210038",
@@ -3116,8 +3116,8 @@
       "dominant_hex": "#babeb9",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/325a5f6f-0f8d-42af-9710-297ef32df080/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/325a5f6f-0f8d-42af-9710-297ef32df080/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-210038/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-210038/thumb.webp"
     },
     {
       "id": "nga-104243",
@@ -3144,8 +3144,8 @@
       "dominant_hex": "#a09889",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/83544e9a-2499-4d42-aeb1-62dbc2c2392b/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/83544e9a-2499-4d42-aeb1-62dbc2c2392b/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-104243/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-104243/thumb.webp"
     },
     {
       "id": "cma-153664",
@@ -3172,13 +3172,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2707,
+      "width": 1920,
+      "height": 1529,
       "dominant_hex": "#69553e",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1987.187/1987.187_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1987.187/1987.187_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-153664/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-153664/thumb.webp"
     },
     {
       "id": "nga-27",
@@ -3207,8 +3207,8 @@
       "dominant_hex": "#296b73",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/2ac0a514-b560-4a49-b533-9b4951d5bf2c/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/2ac0a514-b560-4a49-b533-9b4951d5bf2c/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-27/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-27/thumb.webp"
     },
     {
       "id": "nga-52166",
@@ -3237,8 +3237,8 @@
       "dominant_hex": "#b7b294",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/173199d6-cab0-4c52-9d36-25da0c54f10e/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/173199d6-cab0-4c52-9d36-25da0c54f10e/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52166/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52166/thumb.webp"
     },
     {
       "id": "nga-52205",
@@ -3267,8 +3267,8 @@
       "dominant_hex": "#879d77",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/0191f5a7-69f5-4e95-a9cf-11fa232f6db2/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/0191f5a7-69f5-4e95-a9cf-11fa232f6db2/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52205/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52205/thumb.webp"
     },
     {
       "id": "nga-39772",
@@ -3295,8 +3295,8 @@
       "dominant_hex": "#403131",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/13371c7c-eec7-4f29-be22-c0e0f63b5ffa/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/13371c7c-eec7-4f29-be22-c0e0f63b5ffa/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-39772/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-39772/thumb.webp"
     },
     {
       "id": "nga-46621",
@@ -3323,8 +3323,8 @@
       "dominant_hex": "#a3a693",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/d038e9a3-c6f1-459c-9662-522288a2f720/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/d038e9a3-c6f1-459c-9662-522288a2f720/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-46621/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-46621/thumb.webp"
     },
     {
       "id": "nga-195301",
@@ -3351,8 +3351,8 @@
       "dominant_hex": "#e2d1a6",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/1483fbc3-8b1f-4b86-8d18-8411dfee9e90/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/1483fbc3-8b1f-4b86-8d18-8411dfee9e90/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-195301/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-195301/thumb.webp"
     },
     {
       "id": "nps-15fd41ba-af3c-4dcd-96ef-aafd0c0e0906",
@@ -3378,16 +3378,16 @@
         "nps"
       ],
       "aspect_class": "widescreen",
-      "width": 2000,
-      "height": 1311,
+      "width": 1920,
+      "height": 1259,
       "dominant_hex": "#483f26",
       "mood": "warm",
       "depicted_location": {
         "en": "Yosemite Valley, California",
         "ko": "요세미티 밸리, 캘리포니아"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/15fd41ba-af3c-4dcd-96ef-aafd0c0e0906/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/15fd41ba-af3c-4dcd-96ef-aafd0c0e0906/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-15fd41ba-af3c-4dcd-96ef-aafd0c0e0906/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-15fd41ba-af3c-4dcd-96ef-aafd0c0e0906/thumb.webp"
     },
     {
       "id": "nga-46624",
@@ -3414,8 +3414,8 @@
       "dominant_hex": "#383f43",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/4f9268d4-c250-4dd8-9bee-d08d8942b8d1/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/4f9268d4-c250-4dd8-9bee-d08d8942b8d1/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-46624/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-46624/thumb.webp"
     },
     {
       "id": "nga-127430",
@@ -3444,8 +3444,8 @@
       "dominant_hex": "#412a16",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/0fdee3ba-2166-45ba-972a-ccbd936c4acd/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/0fdee3ba-2166-45ba-972a-ccbd936c4acd/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-127430/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-127430/thumb.webp"
     },
     {
       "id": "met-441769",
@@ -3469,13 +3469,13 @@
         "met"
       ],
       "aspect_class": "standard",
-      "width": 3915,
-      "height": 3156,
+      "width": 1920,
+      "height": 1548,
       "dominant_hex": "#836e5a",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP322015.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP322015.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-441769/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-441769/thumb.webp"
     },
     {
       "id": "cma-129875",
@@ -3504,13 +3504,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 1934,
+      "width": 1920,
+      "height": 1092,
       "dominant_hex": "#baa898",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1952.296/1952.296_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1952.296/1952.296_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-129875/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-129875/thumb.webp"
     },
     {
       "id": "cma-136950",
@@ -3537,13 +3537,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2821,
+      "width": 1920,
+      "height": 1593,
       "dominant_hex": "#977e5d",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1961.421.1/1961.421.1_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1961.421.1/1961.421.1_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-136950/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-136950/thumb.webp"
     },
     {
       "id": "cma-122340",
@@ -3570,13 +3570,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 2196,
+      "width": 1920,
+      "height": 1240,
       "dominant_hex": "#7d7a72",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1942.637/1942.637_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1942.637/1942.637_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-122340/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-122340/thumb.webp"
     },
     {
       "id": "nga-164946",
@@ -3605,8 +3605,8 @@
       "dominant_hex": "#24231f",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/3757741d-cc7c-4b68-9d62-25734b4fbdab/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/3757741d-cc7c-4b68-9d62-25734b4fbdab/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-164946/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-164946/thumb.webp"
     },
     {
       "id": "nga-110273",
@@ -3635,8 +3635,8 @@
       "dominant_hex": "#c8b08c",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/8c1c7efd-088f-4ef9-b416-5878432d748b/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/8c1c7efd-088f-4ef9-b416-5878432d748b/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-110273/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-110273/thumb.webp"
     },
     {
       "id": "nga-53124",
@@ -3663,8 +3663,8 @@
       "dominant_hex": "#473e1d",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/5983913c-1ece-4631-9b32-f7b450695dc1/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/5983913c-1ece-4631-9b32-f7b450695dc1/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-53124/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-53124/thumb.webp"
     },
     {
       "id": "cma-109441",
@@ -3689,13 +3689,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 2318,
-      "height": 1814,
+      "width": 1920,
+      "height": 1503,
       "dominant_hex": "#d6c9b5",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1928.100/1928.100_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1928.100/1928.100_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-109441/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-109441/thumb.webp"
     },
     {
       "id": "nps-f7685e23-c245-43bf-86d0-3ac4ea141516",
@@ -3719,16 +3719,16 @@
         "nps"
       ],
       "aspect_class": "portrait",
-      "width": 1174,
-      "height": 2000,
+      "width": 1127,
+      "height": 1920,
       "dominant_hex": "#544925",
       "mood": "warm",
       "depicted_location": {
         "en": "Yosemite Valley, California",
         "ko": "요세미티 밸리, 캘리포니아"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/f7685e23-c245-43bf-86d0-3ac4ea141516/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/f7685e23-c245-43bf-86d0-3ac4ea141516/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-f7685e23-c245-43bf-86d0-3ac4ea141516/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-f7685e23-c245-43bf-86d0-3ac4ea141516/thumb.webp"
     },
     {
       "id": "nps-0aee43fa-521d-4a17-ba59-c857d3b7b83a",
@@ -3758,16 +3758,16 @@
         "nps"
       ],
       "aspect_class": "widescreen",
-      "width": 2637,
-      "height": 1795,
+      "width": 1920,
+      "height": 1307,
       "dominant_hex": "#294553",
       "mood": "moody",
       "depicted_location": {
         "en": "Acadia National Park, Maine",
         "ko": "메인 아카디아 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/0aee43fa-521d-4a17-ba59-c857d3b7b83a/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/0aee43fa-521d-4a17-ba59-c857d3b7b83a/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-0aee43fa-521d-4a17-ba59-c857d3b7b83a/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-0aee43fa-521d-4a17-ba59-c857d3b7b83a/thumb.webp"
     },
     {
       "id": "cma-152433",
@@ -3792,13 +3792,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 3239,
+      "width": 1920,
+      "height": 1829,
       "dominant_hex": "#dfc8b3",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1985.261/1985.261_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1985.261/1985.261_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-152433/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-152433/thumb.webp"
     },
     {
       "id": "cma-140452",
@@ -3829,13 +3829,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2511,
+      "width": 1920,
+      "height": 1418,
       "dominant_hex": "#d0c6b9",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1964.371.9/1964.371.9_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1964.371.9/1964.371.9_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-140452/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-140452/thumb.webp"
     },
     {
       "id": "cma-125247",
@@ -3862,13 +3862,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2877,
-      "height": 3400,
+      "width": 1625,
+      "height": 1920,
       "dominant_hex": "#3b3226",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1947.207/1947.207_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1947.207/1947.207_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-125247/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-125247/thumb.webp"
     },
     {
       "id": "nga-66430",
@@ -3897,8 +3897,8 @@
       "dominant_hex": "#abb3ac",
       "mood": "bright",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/b4419dc5-cea3-4a69-9c48-60a896901ca1/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/b4419dc5-cea3-4a69-9c48-60a896901ca1/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-66430/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-66430/thumb.webp"
     },
     {
       "id": "nga-52181",
@@ -3925,8 +3925,8 @@
       "dominant_hex": "#566364",
       "mood": "cool",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/8863a7bc-4cc4-4bc1-a5ee-0ac7b92dad76/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/8863a7bc-4cc4-4bc1-a5ee-0ac7b92dad76/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52181/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-52181/thumb.webp"
     },
     {
       "id": "nga-93046",
@@ -3953,8 +3953,8 @@
       "dominant_hex": "#b7b9a7",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/9f47ac4b-d7dd-4b0e-a9f5-3154a787e2fd/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/9f47ac4b-d7dd-4b0e-a9f5-3154a787e2fd/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-93046/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-93046/thumb.webp"
     },
     {
       "id": "nga-61360",
@@ -3981,8 +3981,8 @@
       "dominant_hex": "#abac9b",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/d6f248cf-a24b-4053-9d2a-b22c2276836d/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/d6f248cf-a24b-4053-9d2a-b22c2276836d/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-61360/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-61360/thumb.webp"
     },
     {
       "id": "nps-56090e03-d5ae-4c75-97f6-a1a7e6bac5f6",
@@ -4013,16 +4013,16 @@
         "nps"
       ],
       "aspect_class": "widescreen",
-      "width": 2000,
-      "height": 1331,
+      "width": 1920,
+      "height": 1278,
       "dominant_hex": "#020001",
       "mood": "moody",
       "depicted_location": {
         "en": "Lassen Volcanic National Park",
         "ko": "래슨 화산 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/56090e03-d5ae-4c75-97f6-a1a7e6bac5f6/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/56090e03-d5ae-4c75-97f6-a1a7e6bac5f6/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-56090e03-d5ae-4c75-97f6-a1a7e6bac5f6/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-56090e03-d5ae-4c75-97f6-a1a7e6bac5f6/thumb.webp"
     },
     {
       "id": "cma-170474",
@@ -4047,13 +4047,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 3090,
+      "width": 1920,
+      "height": 1745,
       "dominant_hex": "#c9ac82",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/2012.72/2012.72_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/2012.72/2012.72_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-170474/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-170474/thumb.webp"
     },
     {
       "id": "cma-152831",
@@ -4080,13 +4080,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2179,
-      "height": 3400,
+      "width": 1230,
+      "height": 1920,
       "dominant_hex": "#fcf3e1",
       "mood": "bright",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1985.71.7/1985.71.7_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1985.71.7/1985.71.7_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-152831/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-152831/thumb.webp"
     },
     {
       "id": "met-437403",
@@ -4112,13 +4112,13 @@
         "met"
       ],
       "aspect_class": "portrait",
-      "width": 2912,
-      "height": 3722,
+      "width": 1502,
+      "height": 1920,
       "dominant_hex": "#1a120c",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP145935.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP145935.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-437403/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-437403/thumb.webp"
     },
     {
       "id": "nga-36",
@@ -4147,8 +4147,8 @@
       "dominant_hex": "#3e544d",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/f38f8f22-620e-4ff3-a2bf-22b719002e17/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/f38f8f22-620e-4ff3-a2bf-22b719002e17/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-36/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-36/thumb.webp"
     },
     {
       "id": "nga-115",
@@ -4175,8 +4175,8 @@
       "dominant_hex": "#a69175",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/644bd0f2-3a24-4971-a234-3a3a0c76d3ba/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/644bd0f2-3a24-4971-a234-3a3a0c76d3ba/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-115/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-115/thumb.webp"
     },
     {
       "id": "cma-135614",
@@ -4201,13 +4201,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2346,
-      "height": 3400,
+      "width": 1325,
+      "height": 1920,
       "dominant_hex": "#d2c9c1",
       "mood": "bright",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1959.15/1959.15_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1959.15/1959.15_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-135614/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-135614/thumb.webp"
     },
     {
       "id": "nga-136017",
@@ -4234,8 +4234,8 @@
       "dominant_hex": "#6d5635",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/26d617c6-78d4-499b-b981-0bc785ca3d43/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/26d617c6-78d4-499b-b981-0bc785ca3d43/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-136017/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-136017/thumb.webp"
     },
     {
       "id": "nga-61366",
@@ -4262,8 +4262,8 @@
       "dominant_hex": "#d4d4cc",
       "mood": "bright",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/05d1b6ea-8357-4fe6-a2ca-2db4fff480c6/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/05d1b6ea-8357-4fe6-a2ca-2db4fff480c6/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-61366/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-61366/thumb.webp"
     },
     {
       "id": "nps-707ecd39-53dd-47a2-8dad-33178eac3992",
@@ -4287,16 +4287,16 @@
         "nps"
       ],
       "aspect_class": "widescreen",
-      "width": 3000,
-      "height": 2000,
+      "width": 1920,
+      "height": 1280,
       "dominant_hex": "#131c30",
       "mood": "moody",
       "depicted_location": {
         "en": "Great Sand Dunes National Park and Preserve",
         "ko": "그레이트샌드듄 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/707ecd39-53dd-47a2-8dad-33178eac3992/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/707ecd39-53dd-47a2-8dad-33178eac3992/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-707ecd39-53dd-47a2-8dad-33178eac3992/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-707ecd39-53dd-47a2-8dad-33178eac3992/thumb.webp"
     },
     {
       "id": "cma-170476",
@@ -4321,13 +4321,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 1548,
+      "width": 1920,
+      "height": 874,
       "dominant_hex": "#b1926c",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/2012.72.2/2012.72.2_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/2012.72.2/2012.72.2_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-170476/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-170476/thumb.webp"
     },
     {
       "id": "cma-135593",
@@ -4354,13 +4354,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 1731,
+      "width": 1920,
+      "height": 978,
       "dominant_hex": "#716b5e",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1959.136.1/1959.136.1_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1959.136.1/1959.136.1_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-135593/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-135593/thumb.webp"
     },
     {
       "id": "met-437420",
@@ -4384,13 +4384,13 @@
         "met"
       ],
       "aspect_class": "portrait",
-      "width": 2897,
-      "height": 3853,
+      "width": 1444,
+      "height": 1920,
       "dominant_hex": "#282016",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP146443.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP146443.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-437420/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-437420/thumb.webp"
     },
     {
       "id": "nga-323",
@@ -4419,8 +4419,8 @@
       "dominant_hex": "#487773",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/cf1d1ebf-4149-4d9b-ab3c-bcbcc604893b/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/cf1d1ebf-4149-4d9b-ab3c-bcbcc604893b/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-323/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-323/thumb.webp"
     },
     {
       "id": "nga-46428",
@@ -4447,8 +4447,8 @@
       "dominant_hex": "#918169",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/101f6ae4-948e-4d84-923c-cdf4e37d2b36/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/101f6ae4-948e-4d84-923c-cdf4e37d2b36/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-46428/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-46428/thumb.webp"
     },
     {
       "id": "nps-ca407a2e-e93a-428b-855b-33c45d7ba52f",
@@ -4474,16 +4474,16 @@
         "nps"
       ],
       "aspect_class": "standard",
-      "width": 2000,
-      "height": 1500,
+      "width": 1920,
+      "height": 1440,
       "dominant_hex": "#cce0ea",
       "mood": "warm",
       "depicted_location": {
         "en": "Great Sand Dunes National Park and Preserve",
         "ko": "그레이트샌드듄 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/ca407a2e-e93a-428b-855b-33c45d7ba52f/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/ca407a2e-e93a-428b-855b-33c45d7ba52f/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-ca407a2e-e93a-428b-855b-33c45d7ba52f/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-ca407a2e-e93a-428b-855b-33c45d7ba52f/thumb.webp"
     },
     {
       "id": "nga-164918",
@@ -4510,8 +4510,8 @@
       "dominant_hex": "#220905",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/974113d9-ccb8-490a-8ef0-66e77db76948/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/974113d9-ccb8-490a-8ef0-66e77db76948/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-164918/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-164918/thumb.webp"
     },
     {
       "id": "met-359362",
@@ -4534,13 +4534,13 @@
         "met"
       ],
       "aspect_class": "standard",
-      "width": 3869,
-      "height": 2896,
+      "width": 1920,
+      "height": 1437,
       "dominant_hex": "#dad2b5",
       "mood": "bright",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/dp/original/DP815958.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/dp/web-large/DP815958.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-359362/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-359362/thumb.webp"
     },
     {
       "id": "cma-167142",
@@ -4567,13 +4567,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2732,
-      "height": 3400,
+      "width": 1543,
+      "height": 1920,
       "dominant_hex": "#4e474d",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/2009.157/2009.157_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/2009.157/2009.157_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-167142/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-167142/thumb.webp"
     },
     {
       "id": "met-437406",
@@ -4597,13 +4597,13 @@
         "met"
       ],
       "aspect_class": "portrait",
-      "width": 2983,
-      "height": 3722,
+      "width": 1539,
+      "height": 1920,
       "dominant_hex": "#2d231b",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP145912.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP145912.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-437406/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-437406/thumb.webp"
     },
     {
       "id": "cma-119697",
@@ -4628,13 +4628,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 2045,
+      "width": 1920,
+      "height": 1155,
       "dominant_hex": "#5d6e5f",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1940.534/1940.534_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1940.534/1940.534_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-119697/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-119697/thumb.webp"
     },
     {
       "id": "cma-121188",
@@ -4659,13 +4659,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2706,
-      "height": 3400,
+      "width": 1528,
+      "height": 1920,
       "dominant_hex": "#8a8882",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1942.1065/1942.1065_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1942.1065/1942.1065_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-121188/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-121188/thumb.webp"
     },
     {
       "id": "cma-123168",
@@ -4690,13 +4690,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2291,
-      "height": 3400,
+      "width": 1294,
+      "height": 1920,
       "dominant_hex": "#824c45",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1943.392/1943.392_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1943.392/1943.392_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-123168/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-123168/thumb.webp"
     },
     {
       "id": "cma-140152",
@@ -4721,13 +4721,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2564,
+      "width": 1920,
+      "height": 1448,
       "dominant_hex": "#45382c",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1964.153/1964.153_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1964.153/1964.153_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-140152/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-140152/thumb.webp"
     },
     {
       "id": "cma-111470",
@@ -4752,13 +4752,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2799,
+      "width": 1920,
+      "height": 1581,
       "dominant_hex": "#93a59b",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1929.951/1929.951_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1929.951/1929.951_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-111470/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-111470/thumb.webp"
     },
     {
       "id": "cma-136911",
@@ -4783,13 +4783,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 2093,
+      "width": 1920,
+      "height": 1182,
       "dominant_hex": "#a09c97",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1961.39/1961.39_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1961.39/1961.39_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-136911/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-136911/thumb.webp"
     },
     {
       "id": "nga-60",
@@ -4818,8 +4818,8 @@
       "dominant_hex": "#353328",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/b705a403-3496-42e8-abf5-a37e34c32198/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/b705a403-3496-42e8-abf5-a37e34c32198/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-60/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-60/thumb.webp"
     },
     {
       "id": "nga-68",
@@ -4848,8 +4848,8 @@
       "dominant_hex": "#939c99",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/2e2230e3-0d44-4437-a9b2-e8743f137653/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/2e2230e3-0d44-4437-a9b2-e8743f137653/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-68/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-68/thumb.webp"
     },
     {
       "id": "nga-395",
@@ -4878,8 +4878,8 @@
       "dominant_hex": "#3e271b",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://api.nga.gov/iiif/7f89c7c7-a5cf-499d-a7ab-d2aa33e360d1/full/!1920,1920/0/default.jpg",
-      "thumb_url": "https://api.nga.gov/iiif/7f89c7c7-a5cf-499d-a7ab-d2aa33e360d1/full/!480,480/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nga-395/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nga-395/thumb.webp"
     },
     {
       "id": "cma-160289",
@@ -4904,13 +4904,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 1605,
-      "height": 3400,
+      "width": 906,
+      "height": 1920,
       "dominant_hex": "#2a271d",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1998.168/1998.168_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1998.168/1998.168_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-160289/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-160289/thumb.webp"
     },
     {
       "id": "cma-131338",
@@ -4935,13 +4935,13 @@
         "cma"
       ],
       "aspect_class": "widescreen",
-      "width": 3400,
-      "height": 2079,
+      "width": 1920,
+      "height": 1174,
       "dominant_hex": "#e2cda7",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1954.129/1954.129_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1954.129/1954.129_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-131338/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-131338/thumb.webp"
     },
     {
       "id": "met-437344",
@@ -4966,13 +4966,13 @@
         "met"
       ],
       "aspect_class": "standard",
-      "width": 4000,
-      "height": 3836,
+      "width": 1920,
+      "height": 1841,
       "dominant_hex": "#636158",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP-14201-001.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-14201-001.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-437344/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-437344/thumb.webp"
     },
     {
       "id": "nps-589fb0e2-8585-4e91-b556-1176eba0c9e2",
@@ -4996,16 +4996,16 @@
         "nps"
       ],
       "aspect_class": "widescreen",
-      "width": 2000,
-      "height": 1188,
+      "width": 1920,
+      "height": 1140,
       "dominant_hex": "#7b7749",
       "mood": "warm",
       "depicted_location": {
         "en": "Yosemite Valley, California",
         "ko": "요세미티 밸리, 캘리포니아"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/589fb0e2-8585-4e91-b556-1176eba0c9e2/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/589fb0e2-8585-4e91-b556-1176eba0c9e2/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-589fb0e2-8585-4e91-b556-1176eba0c9e2/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-589fb0e2-8585-4e91-b556-1176eba0c9e2/thumb.webp"
     },
     {
       "id": "nps-60ce0a80-ea7a-4a20-8a73-ef2d55bd4e8b",
@@ -5029,16 +5029,16 @@
         "nps"
       ],
       "aspect_class": "standard",
-      "width": 2000,
-      "height": 1612,
+      "width": 1920,
+      "height": 1548,
       "dominant_hex": "#64808e",
       "mood": "cool",
       "depicted_location": {
         "en": "Yosemite Valley, California",
         "ko": "요세미티 밸리, 캘리포니아"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/60ce0a80-ea7a-4a20-8a73-ef2d55bd4e8b/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/60ce0a80-ea7a-4a20-8a73-ef2d55bd4e8b/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-60ce0a80-ea7a-4a20-8a73-ef2d55bd4e8b/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-60ce0a80-ea7a-4a20-8a73-ef2d55bd4e8b/thumb.webp"
     },
     {
       "id": "nps-e8d84031-f0f8-4038-b25d-942764e15cd8",
@@ -5070,8 +5070,8 @@
         "en": "Yellowstone National Park, Wyoming",
         "ko": "와이오밍 옐로스톤 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/e8d84031-f0f8-4038-b25d-942764e15cd8/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/e8d84031-f0f8-4038-b25d-942764e15cd8/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-e8d84031-f0f8-4038-b25d-942764e15cd8/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-e8d84031-f0f8-4038-b25d-942764e15cd8/thumb.webp"
     },
     {
       "id": "nps-2d16ed5b-b987-440a-8454-8c2bd6a48825",
@@ -5105,8 +5105,8 @@
         "en": "Grand Canyon National Park, Arizona",
         "ko": "애리조나 그랜드 캐니언 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/2d16ed5b-b987-440a-8454-8c2bd6a48825/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/2d16ed5b-b987-440a-8454-8c2bd6a48825/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-2d16ed5b-b987-440a-8454-8c2bd6a48825/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-2d16ed5b-b987-440a-8454-8c2bd6a48825/thumb.webp"
     },
     {
       "id": "nps-022dc0f2-49f8-4700-8332-9509abdacbaa",
@@ -5130,16 +5130,16 @@
         "nps"
       ],
       "aspect_class": "portrait",
-      "width": 1598,
-      "height": 2000,
+      "width": 1534,
+      "height": 1920,
       "dominant_hex": "#856048",
       "mood": "warm",
       "depicted_location": {
         "en": "Yellowstone National Park, Wyoming",
         "ko": "와이오밍 옐로스톤 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/022dc0f2-49f8-4700-8332-9509abdacbaa/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/022dc0f2-49f8-4700-8332-9509abdacbaa/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-022dc0f2-49f8-4700-8332-9509abdacbaa/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-022dc0f2-49f8-4700-8332-9509abdacbaa/thumb.webp"
     },
     {
       "id": "nps-4bad0755-4972-46b2-8b86-7faffb502dcf",
@@ -5163,16 +5163,16 @@
         "nps"
       ],
       "aspect_class": "standard",
-      "width": 2781,
-      "height": 1906,
+      "width": 1920,
+      "height": 1316,
       "dominant_hex": "#cbc3bf",
       "mood": "warm",
       "depicted_location": {
         "en": "Yellowstone National Park, Wyoming",
         "ko": "와이오밍 옐로스톤 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/4bad0755-4972-46b2-8b86-7faffb502dcf/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/4bad0755-4972-46b2-8b86-7faffb502dcf/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-4bad0755-4972-46b2-8b86-7faffb502dcf/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-4bad0755-4972-46b2-8b86-7faffb502dcf/thumb.webp"
     },
     {
       "id": "nps-81bf8fe8-b544-40cd-8e1b-866097b79305",
@@ -5196,16 +5196,16 @@
         "nps"
       ],
       "aspect_class": "widescreen",
-      "width": 2754,
-      "height": 1882,
+      "width": 1920,
+      "height": 1312,
       "dominant_hex": "#8d8f91",
       "mood": "warm",
       "depicted_location": {
         "en": "Yellowstone National Park, Wyoming",
         "ko": "와이오밍 옐로스톤 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/81bf8fe8-b544-40cd-8e1b-866097b79305/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/81bf8fe8-b544-40cd-8e1b-866097b79305/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-81bf8fe8-b544-40cd-8e1b-866097b79305/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-81bf8fe8-b544-40cd-8e1b-866097b79305/thumb.webp"
     },
     {
       "id": "nps-d316b238-f2b0-4afa-a384-65650ce54f27",
@@ -5231,16 +5231,16 @@
         "nps"
       ],
       "aspect_class": "standard",
-      "width": 2000,
-      "height": 1448,
+      "width": 1920,
+      "height": 1390,
       "dominant_hex": "#d5d0ca",
       "mood": "warm",
       "depicted_location": {
         "en": "Yellowstone National Park, Wyoming",
         "ko": "와이오밍 옐로스톤 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/d316b238-f2b0-4afa-a384-65650ce54f27/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/d316b238-f2b0-4afa-a384-65650ce54f27/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-d316b238-f2b0-4afa-a384-65650ce54f27/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-d316b238-f2b0-4afa-a384-65650ce54f27/thumb.webp"
     },
     {
       "id": "nps-2a805023-c7ea-4342-ac74-602bb85ee939",
@@ -5264,16 +5264,16 @@
         "nps"
       ],
       "aspect_class": "portrait",
-      "width": 1608,
-      "height": 2000,
+      "width": 1544,
+      "height": 1920,
       "dominant_hex": "#9d8677",
       "mood": "warm",
       "depicted_location": {
         "en": "Yellowstone National Park, Wyoming",
         "ko": "와이오밍 옐로스톤 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/2a805023-c7ea-4342-ac74-602bb85ee939/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/2a805023-c7ea-4342-ac74-602bb85ee939/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-2a805023-c7ea-4342-ac74-602bb85ee939/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-2a805023-c7ea-4342-ac74-602bb85ee939/thumb.webp"
     },
     {
       "id": "nps-1a6fe89e-38ea-4087-b791-b10566984416",
@@ -5298,16 +5298,16 @@
         "nps"
       ],
       "aspect_class": "portrait",
-      "width": 1500,
-      "height": 2000,
+      "width": 1440,
+      "height": 1920,
       "dominant_hex": "#adaca0",
       "mood": "bright",
       "depicted_location": {
         "en": "Acadia National Park, Maine",
         "ko": "메인 아카디아 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/1a6fe89e-38ea-4087-b791-b10566984416/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/1a6fe89e-38ea-4087-b791-b10566984416/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-1a6fe89e-38ea-4087-b791-b10566984416/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-1a6fe89e-38ea-4087-b791-b10566984416/thumb.webp"
     },
     {
       "id": "nps-a0b2fc89-93df-4c0c-b3ad-5c1123269bd7",
@@ -5332,16 +5332,16 @@
         "nps"
       ],
       "aspect_class": "portrait",
-      "width": 1932,
-      "height": 2580,
+      "width": 1438,
+      "height": 1920,
       "dominant_hex": "#ada59d",
       "mood": "warm",
       "depicted_location": {
         "en": "Acadia National Park, Maine",
         "ko": "메인 아카디아 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/a0b2fc89-93df-4c0c-b3ad-5c1123269bd7/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/a0b2fc89-93df-4c0c-b3ad-5c1123269bd7/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-a0b2fc89-93df-4c0c-b3ad-5c1123269bd7/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-a0b2fc89-93df-4c0c-b3ad-5c1123269bd7/thumb.webp"
     },
     {
       "id": "nps-8a76deb3-3529-4e55-9878-e38625c12903",
@@ -5365,16 +5365,16 @@
         "nps"
       ],
       "aspect_class": "widescreen",
-      "width": 3000,
-      "height": 2000,
+      "width": 1920,
+      "height": 1280,
       "dominant_hex": "#b5a598",
       "mood": "warm",
       "depicted_location": {
         "en": "Acadia National Park, Maine",
         "ko": "메인 아카디아 국립공원"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/8a76deb3-3529-4e55-9878-e38625c12903/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/8a76deb3-3529-4e55-9878-e38625c12903/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-8a76deb3-3529-4e55-9878-e38625c12903/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-8a76deb3-3529-4e55-9878-e38625c12903/thumb.webp"
     },
     {
       "id": "nps-fe07cb1e-cc67-4dc7-8281-453ff4d2f73b",
@@ -5398,16 +5398,16 @@
         "nps"
       ],
       "aspect_class": "standard",
-      "width": 2000,
-      "height": 1622,
+      "width": 1920,
+      "height": 1557,
       "dominant_hex": "#8b9fa8",
       "mood": "cool",
       "depicted_location": {
         "en": "Yosemite Valley, California",
         "ko": "요세미티 밸리, 캘리포니아"
       },
-      "image_url": "https://npgallery.nps.gov/GetAsset/fe07cb1e-cc67-4dc7-8281-453ff4d2f73b/proxyhires.jpg",
-      "thumb_url": "https://npgallery.nps.gov/GetAsset/fe07cb1e-cc67-4dc7-8281-453ff4d2f73b/proxymdres.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/nps-fe07cb1e-cc67-4dc7-8281-453ff4d2f73b/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/nps-fe07cb1e-cc67-4dc7-8281-453ff4d2f73b/thumb.webp"
     },
     {
       "id": "rijks-sk-a-2111",
@@ -5440,8 +5440,8 @@
       "dominant_hex": "#271c17",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/RphEa/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/RphEa/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2111/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2111/thumb.webp"
     },
     {
       "id": "rijks-sk-a-11",
@@ -5470,8 +5470,8 @@
       "dominant_hex": "#aaa593",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/NOnCY/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/NOnCY/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-11/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-11/thumb.webp"
     },
     {
       "id": "rijks-sk-a-1295",
@@ -5495,13 +5495,13 @@
         "rijksmuseum"
       ],
       "aspect_class": "portrait",
-      "width": 1920,
-      "height": 2283,
+      "width": 1615,
+      "height": 1920,
       "dominant_hex": "#4a3516",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/YnMVy/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/YnMVy/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-1295/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-1295/thumb.webp"
     },
     {
       "id": "rijks-sk-a-2152",
@@ -5530,8 +5530,8 @@
       "dominant_hex": "#615849",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/jygAk/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/jygAk/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2152/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2152/thumb.webp"
     },
     {
       "id": "rijks-sk-a-2103",
@@ -5555,13 +5555,13 @@
         "rijksmuseum"
       ],
       "aspect_class": "portrait",
-      "width": 1920,
-      "height": 2743,
+      "width": 1344,
+      "height": 1920,
       "dominant_hex": "#3e3127",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/aasHz/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/aasHz/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2103/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2103/thumb.webp"
     },
     {
       "id": "rijks-sk-a-1254",
@@ -5585,13 +5585,13 @@
         "rijksmuseum"
       ],
       "aspect_class": "portrait",
-      "width": 1920,
-      "height": 2324,
+      "width": 1586,
+      "height": 1920,
       "dominant_hex": "#3a352f",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/fAsXN/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/fAsXN/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-1254/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-1254/thumb.webp"
     },
     {
       "id": "rijks-sk-a-4254-6",
@@ -5620,8 +5620,8 @@
       "dominant_hex": "#ad9f80",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/ZfzpR/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/ZfzpR/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-4254-6/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-4254-6/thumb.webp"
     },
     {
       "id": "rijks-sk-a-5052",
@@ -5645,13 +5645,13 @@
         "rijksmuseum"
       ],
       "aspect_class": "portrait",
-      "width": 1920,
-      "height": 2428,
+      "width": 1518,
+      "height": 1920,
       "dominant_hex": "#887457",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/SfHXL/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/SfHXL/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-5052/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-5052/thumb.webp"
     },
     {
       "id": "rijks-sk-a-5069",
@@ -5675,13 +5675,13 @@
         "rijksmuseum"
       ],
       "aspect_class": "portrait",
-      "width": 1920,
-      "height": 2661,
+      "width": 1385,
+      "height": 1920,
       "dominant_hex": "#5b5957",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/dQNot/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/dQNot/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-5069/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-5069/thumb.webp"
     },
     {
       "id": "rijks-sk-a-359",
@@ -5705,13 +5705,13 @@
         "rijksmuseum"
       ],
       "aspect_class": "portrait",
-      "width": 1920,
-      "height": 3247,
+      "width": 1135,
+      "height": 1920,
       "dominant_hex": "#baad89",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/DVZRG/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/DVZRG/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-359/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-359/thumb.webp"
     },
     {
       "id": "rijks-sk-c-100",
@@ -5740,8 +5740,8 @@
       "dominant_hex": "#735e3c",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/UjWJT/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/UjWJT/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-c-100/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-c-100/thumb.webp"
     },
     {
       "id": "rijks-sk-a-474",
@@ -5765,13 +5765,13 @@
         "rijksmuseum"
       ],
       "aspect_class": "portrait",
-      "width": 1920,
-      "height": 2490,
+      "width": 1480,
+      "height": 1920,
       "dominant_hex": "#5a4d3d",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/pKczc/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/pKczc/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-474/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-474/thumb.webp"
     },
     {
       "id": "rijks-sk-a-3580",
@@ -5800,8 +5800,8 @@
       "dominant_hex": "#503928",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/RXguV/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/RXguV/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-3580/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-3580/thumb.webp"
     },
     {
       "id": "rijks-sk-a-2291",
@@ -5830,8 +5830,8 @@
       "dominant_hex": "#93b6b5",
       "mood": "bright",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/GQOcv/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/GQOcv/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2291/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2291/thumb.webp"
     },
     {
       "id": "rijks-sk-a-2470",
@@ -5860,8 +5860,8 @@
       "dominant_hex": "#563e2b",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/OGDmC/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/OGDmC/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2470/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2470/thumb.webp"
     },
     {
       "id": "rijks-sk-a-132",
@@ -5890,8 +5890,8 @@
       "dominant_hex": "#c1ad84",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/uHtxM/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/uHtxM/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-132/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-132/thumb.webp"
     },
     {
       "id": "rijks-sk-a-3606",
@@ -5920,8 +5920,8 @@
       "dominant_hex": "#96957e",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/REUyh/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/REUyh/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-3606/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-3606/thumb.webp"
     },
     {
       "id": "cma-83635",
@@ -5948,13 +5948,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2808,
-      "height": 3400,
+      "width": 1586,
+      "height": 1920,
       "dominant_hex": "#4b3b31",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/2020.117/2020.117_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/2020.117/2020.117_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-83635/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-83635/thumb.webp"
     },
     {
       "id": "cma-137824",
@@ -5981,13 +5981,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2219,
-      "height": 3400,
+      "width": 1253,
+      "height": 1920,
       "dominant_hex": "#4a5054",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1962.279.32.a/1962.279.32.a_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1962.279.32.a/1962.279.32.a_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-137824/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-137824/thumb.webp"
     },
     {
       "id": "cma-128391",
@@ -6014,13 +6014,13 @@
         "cma"
       ],
       "aspect_class": "standard",
-      "width": 3400,
-      "height": 2867,
+      "width": 1920,
+      "height": 1619,
       "dominant_hex": "#130c09",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1951.355/1951.355_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1951.355/1951.355_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-128391/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-128391/thumb.webp"
     },
     {
       "id": "cma-138359",
@@ -6047,13 +6047,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2844,
-      "height": 3400,
+      "width": 1606,
+      "height": 1920,
       "dominant_hex": "#0c0c0a",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1962.292/1962.292_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1962.292/1962.292_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-138359/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-138359/thumb.webp"
     },
     {
       "id": "cma-145450",
@@ -6080,13 +6080,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2938,
-      "height": 3400,
+      "width": 1659,
+      "height": 1920,
       "dominant_hex": "#6c6356",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1971.1/1971.1_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1971.1/1971.1_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-145450/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-145450/thumb.webp"
     },
     {
       "id": "cma-160885",
@@ -6113,13 +6113,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2529,
-      "height": 3400,
+      "width": 1428,
+      "height": 1920,
       "dominant_hex": "#473d25",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1999.173/1999.173_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1999.173/1999.173_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-160885/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-160885/thumb.webp"
     },
     {
       "id": "cma-124092",
@@ -6146,13 +6146,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2814,
-      "height": 3400,
+      "width": 1589,
+      "height": 1920,
       "dominant_hex": "#29271e",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1944.93/1944.93_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1944.93/1944.93_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-124092/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-124092/thumb.webp"
     },
     {
       "id": "cma-136509",
@@ -6179,13 +6179,13 @@
         "cma"
       ],
       "aspect_class": "portrait",
-      "width": 2829,
-      "height": 3400,
+      "width": 1598,
+      "height": 1920,
       "dominant_hex": "#14110e",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://openaccess-cdn.clevelandart.org/1960.80/1960.80_print.jpg",
-      "thumb_url": "https://openaccess-cdn.clevelandart.org/1960.80/1960.80_web.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/cma-136509/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/cma-136509/thumb.webp"
     },
     {
       "id": "met-45072",
@@ -6209,13 +6209,13 @@
         "met"
       ],
       "aspect_class": "widescreen",
-      "width": 4000,
-      "height": 2045,
+      "width": 1920,
+      "height": 982,
       "dominant_hex": "#b19778",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/as/original/LC-1982_244_16_cc-001.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/as/web-large/LC-1982_244_16_cc-001.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-45072/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-45072/thumb.webp"
     },
     {
       "id": "met-45070",
@@ -6239,13 +6239,13 @@
         "met"
       ],
       "aspect_class": "standard",
-      "width": 3601,
-      "height": 3002,
+      "width": 1920,
+      "height": 1601,
       "dominant_hex": "#ba9963",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/as/original/DP-41805-002.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/as/web-large/DP-41805-002.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-45070/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-45070/thumb.webp"
     },
     {
       "id": "met-11979",
@@ -6270,13 +6270,13 @@
         "met"
       ],
       "aspect_class": "standard",
-      "width": 3777,
-      "height": 3594,
+      "width": 1920,
+      "height": 1827,
       "dominant_hex": "#2d3c34",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ad/original/DT240273.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ad/web-large/DT240273.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-11979/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-11979/thumb.webp"
     },
     {
       "id": "met-10183",
@@ -6302,13 +6302,13 @@
         "met"
       ],
       "aspect_class": "portrait",
-      "width": 2500,
-      "height": 3886,
+      "width": 1235,
+      "height": 1920,
       "dominant_hex": "#1b160b",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ad/original/DP343327.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ad/web-large/DP343327.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-10183/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-10183/thumb.webp"
     },
     {
       "id": "met-437190",
@@ -6334,13 +6334,13 @@
         "met"
       ],
       "aspect_class": "standard",
-      "width": 4000,
-      "height": 3149,
+      "width": 1920,
+      "height": 1512,
       "dominant_hex": "#1c1209",
       "mood": "moody",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/ep/original/DP-21084-001.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-21084-001.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-437190/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-437190/thumb.webp"
     },
     {
       "id": "met-51392",
@@ -6366,13 +6366,13 @@
         "met"
       ],
       "aspect_class": "standard",
-      "width": 4000,
-      "height": 3531,
+      "width": 1920,
+      "height": 1695,
       "dominant_hex": "#91775c",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://images.metmuseum.org/CRDImages/as/original/DP153542.jpg",
-      "thumb_url": "https://images.metmuseum.org/CRDImages/as/web-large/DP153542.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/met-51392/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/met-51392/thumb.webp"
     },
     {
       "id": "rijks-sk-a-3256",
@@ -6399,8 +6399,8 @@
       "dominant_hex": "#999e89",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/QJbNB/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/QJbNB/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-3256/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-3256/thumb.webp"
     },
     {
       "id": "rijks-sk-a-4223",
@@ -6427,8 +6427,8 @@
       "dominant_hex": "#c1c5bd",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/OfGsE/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/OfGsE/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-4223/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-4223/thumb.webp"
     },
     {
       "id": "rijks-sk-a-2333",
@@ -6455,8 +6455,8 @@
       "dominant_hex": "#a2a298",
       "mood": "warm",
       "depicted_location": null,
-      "image_url": "https://iiif.micr.io/nykBz/full/1920,/0/default.jpg",
-      "thumb_url": "https://iiif.micr.io/nykBz/full/480,/0/default.jpg"
+      "image_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2333/display.webp",
+      "thumb_url": "https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2333/thumb.webp"
     }
   ]
 };
