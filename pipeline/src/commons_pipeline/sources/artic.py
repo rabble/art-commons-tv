@@ -38,7 +38,8 @@ def normalize_artic_item(
         return None
 
     iiif_base = iiif_base_url.rstrip("/")
-    image_url = f"{iiif_base}/{image_id}/full/1920,/0/default.jpg"
+    # AIC public IIIF serves at most 1686px wide (1920/max return 403).
+    image_url = f"{iiif_base}/{image_id}/full/1686,/0/default.jpg"
     thumb_url = f"{iiif_base}/{image_id}/full/480,/0/default.jpg"
     source_url = f"https://www.artic.edu/artworks/{art_id}"
 

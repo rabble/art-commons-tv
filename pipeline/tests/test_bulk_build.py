@@ -485,3 +485,30 @@ def test_harvest_passes_known_ids_as_skip_ids(state: StateDB, tmp_path: Path) ->
         state, {"met": harvester}, ["met"], max_per_source=None, cache_dir=tmp_path, http_factory=http, skip_known=False
     )
     assert received[1] is None and stats["met"].seen == 4
+
+
+def test_aic_iiif_downloads_send_aic_user_agent(state: StateDB, tmp_path: Path) -> None:
+    # www.artic.edu/iiif answers a Cloudflare challenge (403) unless AIC-User-Agent is sent.
+    state.upsert_discovered(
+        _raw("aic-1", inst="aic", image_url="https://www.artic.edu/iiif/2/abc/full/1686,/0/default.jpg")
+    )
+    state.upsert_discovered(_raw("nga-2"))
+    seen: dict[str, str | None] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen[request.url.host] = request.headers.get("AIC-User-Agent")
+        if request.url.host == "www.artic.edu" and not request.headers.get("AIC-User-Agent"):
+            return httpx.Response(403, content=b"Just a moment...")
+        return httpx.Response(200, content=BIG_PNG)
+
+    stats = run_bulk_build(
+        state,
+        tmp_path / "build",
+        CDN,
+        workers=1,
+        retry_sleep=lambda _s: None,
+        http_factory=lambda: httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    assert stats.transcoded == 2
+    assert seen["www.artic.edu"]
+    assert seen["img-nga.example.org"] is None

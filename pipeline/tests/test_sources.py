@@ -111,7 +111,7 @@ def test_sources_normalize_api_payloads():
     assert aic_works[0].id == "aic-27992"
     assert aic_works[0].institution_slug == "aic"
     assert aic_works[0].license == "CC0 1.0"
-    assert aic_works[0].image_url == "https://www.artic.edu/iiif/2/2d484387-2509-5e8e-2c43-22f9981972eb/full/1920,/0/default.jpg"
+    assert aic_works[0].image_url == "https://www.artic.edu/iiif/2/2d484387-2509-5e8e-2c43-22f9981972eb/full/1686,/0/default.jpg"
     assert aic_works[0].thumb_url == "https://www.artic.edu/iiif/2/2d484387-2509-5e8e-2c43-22f9981972eb/full/480,/0/default.jpg"
     assert aic_works[0].width == 3000
     assert aic_works[0].raw_location == "Paris, France"

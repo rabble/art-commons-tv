@@ -410,7 +410,7 @@ def test_aic_bulk_pages_listing_filters_locally_and_stops_at_total_pages(tmp_pat
         BULK_HARVESTERS["aic"](rec.client(), cache_dir=tmp_path, requests_per_second=0, sleep=NO_SLEEP)
     )
     assert _ids(works) == ["aic-1", "aic-4"]
-    assert works[0].image_url == "https://iiif.example.org/iiif/2/img-1/full/1920,/0/default.jpg"
+    assert works[0].image_url == "https://iiif.example.org/iiif/2/img-1/full/1686,/0/default.jpg"
     assert [r.url.params["page"] for r in rec.requests] == ["1", "2"]
 
 

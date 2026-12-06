@@ -178,6 +178,16 @@ def _metadata_precheck(work: RawWork) -> bool:
     return is_wall_worthy(probe)
 
 
+def _download_headers(url: str) -> dict[str, str]:
+    """Polite UA for every host; artic.edu's IIIF server also requires AIC-User-Agent,
+    otherwise it answers with a Cloudflare challenge (HTTP 403)."""
+    headers = {"User-Agent": DEFAULT_USER_AGENT}
+    host = (urlsplit(url).hostname or "").lower()
+    if host == "artic.edu" or host.endswith(".artic.edu"):
+        headers["AIC-User-Agent"] = DEFAULT_USER_AGENT
+    return headers
+
+
 def _retry_delay(response: httpx.Response | None, attempt: int) -> float:
     if response is not None:
         retry_after = response.headers.get("Retry-After", "").strip()
@@ -249,7 +259,7 @@ class _Builder:
             response: httpx.Response | None = None
             error: Exception | None = None
             try:
-                with sem, self.client.stream("GET", url, headers={"User-Agent": DEFAULT_USER_AGENT}) as resp:
+                with sem, self.client.stream("GET", url, headers=_download_headers(url)) as resp:
                     response = resp
                     if resp.status_code not in _RETRYABLE_STATUS:
                         resp.raise_for_status()
