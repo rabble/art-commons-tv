@@ -244,8 +244,13 @@ class _Builder:
         cached = self.state.wikidata_get(key)
         if cached is not None:
             return cached or None
-        with self._host_semaphore("https://www.wikidata.org/"):
-            found = _lookup_wikidata_place(place, client=self.client)
+        try:
+            with self._host_semaphore("https://www.wikidata.org/"):
+                found = _lookup_wikidata_place(place, client=self.client, raise_http_errors=True)
+        except httpx.HTTPError as exc:
+            # Transient (429/5xx/timeout): skip enrichment this time, retry on a later build.
+            logger.info("wikidata lookup for %r failed transiently: %s", place, exc)
+            return None
         self.state.wikidata_put(key, found)
         return found
 

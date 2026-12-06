@@ -512,3 +512,40 @@ def test_aic_iiif_downloads_send_aic_user_agent(state: StateDB, tmp_path: Path) 
     assert stats.transcoded == 2
     assert seen["www.artic.edu"]
     assert seen["img-nga.example.org"] is None
+
+
+def test_wikidata_transient_errors_are_not_cached_as_no_match(state: StateDB, tmp_path: Path) -> None:
+    state.upsert_discovered(_raw("nga-1", raw_location="Zzyzx Springs"))
+    server = FakeServer()
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "www.wikidata.org":
+            calls.append(request.url.params["action"])
+            return httpx.Response(429, headers={"Retry-After": "1"})
+        return server(request)
+
+    run_bulk_build(
+        state, tmp_path / "build", CDN, workers=1, wikidata=True,
+        http_factory=lambda: httpx.Client(transport=httpx.MockTransport(handler)),
+        retry_sleep=lambda _s: None,
+    )
+    assert calls  # Wikidata was attempted
+    assert state.wikidata_get("zzyzx springs") is None  # a 429 is not a cached "no match"
+
+
+def test_wikidata_genuine_no_match_is_cached(state: StateDB, tmp_path: Path) -> None:
+    state.upsert_discovered(_raw("nga-1", raw_location="Zzyzx Springs"))
+    server = FakeServer()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "www.wikidata.org":
+            return httpx.Response(200, json={"search": []})
+        return server(request)
+
+    run_bulk_build(
+        state, tmp_path / "build", CDN, workers=1, wikidata=True,
+        http_factory=lambda: httpx.Client(transport=httpx.MockTransport(handler)),
+        retry_sleep=lambda _s: None,
+    )
+    assert state.wikidata_get("zzyzx springs") == {}

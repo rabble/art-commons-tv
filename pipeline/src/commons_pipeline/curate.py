@@ -299,8 +299,18 @@ def _normalize_match_key(text: str) -> str:
     return re.sub(r"\s+", " ", ascii_text).strip()
 
 
-def _lookup_wikidata_place(place_name: str, client: httpx.Client | None = None) -> dict[str, str] | None:
-    """Optionally enrich an unmapped place name with English and Korean labels via Wikidata."""
+def _lookup_wikidata_place(
+    place_name: str,
+    client: httpx.Client | None = None,
+    *,
+    raise_http_errors: bool = False,
+) -> dict[str, str] | None:
+    """Optionally enrich an unmapped place name with English and Korean labels via Wikidata.
+
+    Returns None for "no usable match". With ``raise_http_errors`` set, transport/HTTP
+    failures (429s, timeouts) propagate instead, so callers can avoid caching them as
+    a permanent no-match.
+    """
     owns_client = client is None
     http = client or httpx.Client(
         headers={"User-Agent": DEFAULT_USER_AGENT},
@@ -346,7 +356,11 @@ def _lookup_wikidata_place(place_name: str, client: httpx.Client | None = None) 
         if ko_label:
             out["ko"] = ko_label
         return out
-    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+    except httpx.HTTPError:
+        if raise_http_errors:
+            raise
+        return None
+    except (ValueError, KeyError, TypeError):
         return None
     finally:
         if owns_client:
