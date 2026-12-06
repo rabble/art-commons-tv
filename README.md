@@ -1,12 +1,12 @@
-# Commons Frame
+# Art Commons TV
 
 **Free, ad-free, open-source public domain art on your LG TV — celebrating LG's official `flutter-webos` support and the global cultural commons.**
 
-Commons Frame transforms any LG Smart TV into a quiet, living museum wall. Launch straight into full-screen CC0 and Public Domain masterpieces and wild national park landscapes with **zero accounts, zero subscriptions, zero ads, and zero always-on backend servers**.
+Art Commons TV transforms any LG Smart TV into a quiet, living museum wall. Launch straight into full-screen CC0 and Public Domain masterpieces and wild national park landscapes with **zero accounts, zero subscriptions, zero ads, and zero always-on backend servers**.
 
 ---
 
-## Why Commons Frame
+## Why Art Commons TV
 
 1. **Flagship Showcase for LG `flutter-webos` (webOS 26 Re:New+):** Built in collaboration with LG R&D to demonstrate LG's official open-source [`lg-flutter-webos`](https://github.com/lg-flutter-webos/flutter-webos) native runtime with crisp 10-foot D-pad focus ergonomics, Magic Remote pointer controls, and native Display/Luna integration.
 2. **A Sustainable Gift to the Commons:** Open-source (`Apache-2.0`) and hosted for pennies a month off static **Bunny Storage + Bunny CDN** (`~$1/mo`), serving pre-sized WebP art and a static JSON catalog while crediting public institutions with scannable museum QR codes.
@@ -18,7 +18,7 @@ Commons Frame transforms any LG Smart TV into a quiet, living museum wall. Launc
 
 ## Public Institutions & Open-Access Collections
 
-Every artwork in Commons Frame is verified **CC0 1.0** or **Public Domain**, retains full institutional attribution, and links directly to its official collection record via a scannable QR code on the Museum Placard:
+Every artwork in Art Commons TV is verified **CC0 1.0** or **Public Domain**, retains full institutional attribution, and links directly to its official collection record via a scannable QR code on the Museum Placard:
 
 | Institution | Slug | License | Focus |
 | :--- | :--- | :--- | :--- |

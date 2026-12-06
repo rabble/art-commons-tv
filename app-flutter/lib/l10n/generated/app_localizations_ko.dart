@@ -9,7 +9,7 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
-  String get appTitle => '커먼즈 프레임';
+  String get appTitle => '아트 커먼즈 TV';
 
   @override
   String get appTagline => '당신의 벽을 위한 무료 퍼블릭 도메인 미술관';
@@ -218,7 +218,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get emptyActionRetry => '다시 시도';
 
   @override
-  String get exitDialogTitle => '커먼즈 프레임을 종료할까요?';
+  String get exitDialogTitle => '아트 커먼즈 TV를 종료할까요?';
 
   @override
   String get exitDialogMessage => '즐겨찾기와 설정은 이 TV에 안전하게 저장됩니다.';
@@ -230,11 +230,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exitDialogCancel => '계속 감상';
 
   @override
-  String get aboutTitle => '커먼즈 프레임 소개';
+  String get aboutTitle => '아트 커먼즈 TV 소개';
 
   @override
   String get aboutBody =>
-      '커먼즈 프레임은 전 세계 공공 미술관과 아카이브가 개방한 CC0 및 퍼블릭 도메인 명화와 자연 풍경 사진을 광고 없이 무료로 선보이는 오픈소스 갤러리입니다.';
+      '아트 커먼즈 TV는 전 세계 공공 미술관과 기록관의 CC0 및 퍼블릭 도메인 예술 작품과 풍경 사진을 무료·무광고로 감상하는 오픈소스 갤러리입니다.';
 
   @override
   String get aboutLicenseNote =>

@@ -14,6 +14,7 @@ import 'package:commons_frame/ui/landscape_location_pill.dart';
 import 'package:commons_frame/ui/museum_placard.dart';
 import 'package:commons_frame/ui/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 /// Main 10-foot TV gallery canvas launching straight into full-screen art with
@@ -43,6 +44,7 @@ class GalleryScreen extends StatefulWidget {
 
 class _GalleryScreenState extends State<GalleryScreen> {
   static const int _maxHistoryLength = 50;
+  static const int _lookaheadQueueLength = 3;
   static const Duration _fastSkipThreshold = Duration(seconds: 12);
   static const Duration _hoverHideDuration = Duration(seconds: 4);
 
@@ -50,11 +52,20 @@ class _GalleryScreenState extends State<GalleryScreen> {
   final FocusScopeNode _emptyFocusScopeNode =
       FocusScopeNode(debugLabel: 'empty_feed');
   final List<Artwork> _history = <Artwork>[];
+  final List<Artwork> _upcomingQueue = <Artwork>[];
+  final Set<String> _precachedIds = <String>{};
   final Set<String> _failedArtworkIdsInStreak = <String>{};
+  final Set<VoidCallback> _deferredImageCleanups = <VoidCallback>{};
 
   Catalog? _catalog;
   Artwork? _currentArtwork;
+  Artwork? _pendingArtwork;
   int _transitionIndex = -1;
+  int _pendingLoadToken = 0;
+  ImageStream? _pendingImageStream;
+  ImageStreamListener? _pendingImageListener;
+  ImageConfiguration _imageConfiguration = ImageConfiguration.empty;
+  bool _didChangeDepsCalled = false;
   int _consecutiveImageErrors = 0;
   bool _allImagesFailed = false;
 
@@ -86,6 +97,13 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _imageConfiguration = createLocalImageConfiguration(context);
+    _didChangeDepsCalled = true;
+  }
+
+  @override
   void didUpdateWidget(covariant GalleryScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.settings.rotationSeconds != widget.settings.rotationSeconds) {
@@ -93,6 +111,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
     }
     if (oldWidget.settings.activeFeedId != widget.settings.activeFeedId &&
         _catalog != null) {
+      _cancelPendingImageLoad();
+      _clearUpcomingQueue();
       _failedArtworkIdsInStreak.clear();
       _consecutiveImageErrors = 0;
       _allImagesFailed = false;
@@ -102,6 +122,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   @override
   void dispose() {
+    _cancelPendingImageLoad();
+    for (final cleanup in List<VoidCallback>.of(_deferredImageCleanups)) {
+      cleanup();
+    }
+    _deferredImageCleanups.clear();
     _cancelGalleryTimers();
     _hoverHideTimer?.cancel();
     _toastTimer?.cancel();
@@ -126,11 +151,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final remote = await widget.catalogRepository.refreshFromCdn();
     if (!mounted || remote == null) return;
 
+    _clearUpcomingQueue();
     setState(() {
       _catalog = remote;
     });
     if (_currentArtwork == null) {
       _selectInitialForActiveFeed();
+    } else {
+      _fillUpcomingQueue();
     }
   }
 
@@ -145,11 +173,30 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _applySelectedArtwork(next, pushCurrentToHistory: false);
   }
 
+  void _cancelPendingImageLoad() {
+    _pendingLoadToken++;
+    _pendingArtwork = null;
+    final stream = _pendingImageStream;
+    final listener = _pendingImageListener;
+    _pendingImageStream = null;
+    _pendingImageListener = null;
+    if (stream != null && listener != null) {
+      stream.removeListener(listener);
+    }
+  }
+
+  void _clearUpcomingQueue() {
+    _upcomingQueue.clear();
+    _precachedIds.clear();
+  }
+
   void _applySelectedArtwork(
     Artwork? next, {
     required bool pushCurrentToHistory,
   }) {
     if (next == null) {
+      _cancelPendingImageLoad();
+      _clearUpcomingQueue();
       _cancelGalleryTimers();
       setState(() {
         _currentArtwork = null;
@@ -160,10 +207,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _displayArtwork(next, pushCurrentToHistory: pushCurrentToHistory);
   }
 
-  void _displayArtwork(
+  void _commitArtwork(
     Artwork next, {
-    bool pushCurrentToHistory = true,
+    required bool pushCurrentToHistory,
   }) {
+    if (!mounted) return;
     final previous = _currentArtwork;
     if (pushCurrentToHistory &&
         previous != null &&
@@ -175,11 +223,13 @@ class _GalleryScreenState extends State<GalleryScreen> {
       }
     }
 
+    _upcomingQueue.removeWhere((art) => art.id == next.id);
     _cancelGalleryTimers();
     _withinFastSkipWindow = true;
     _dwellRecordedForCurrent = false;
     _shownRecordedForCurrent = false;
     _allImagesFailed = false;
+    _pendingArtwork = null;
 
     setState(() {
       _currentArtwork = next;
@@ -191,7 +241,82 @@ class _GalleryScreenState extends State<GalleryScreen> {
     }
 
     _armTimersForCurrent();
-    _schedulePrecacheNextTwo(next);
+    _fillUpcomingQueue();
+  }
+
+  void _displayArtwork(
+    Artwork next, {
+    bool pushCurrentToHistory = true,
+  }) {
+    _cancelPendingImageLoad();
+    _upcomingQueue.removeWhere((art) => art.id == next.id);
+
+    if (_currentArtwork == null) {
+      _commitArtwork(next, pushCurrentToHistory: pushCurrentToHistory);
+      return;
+    }
+
+    final token = _pendingLoadToken;
+    _pendingArtwork = next;
+    final stream =
+        widget.imageProviderBuilder(next).resolve(_imageConfiguration);
+
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (ImageInfo imageInfo, bool synchronousCall) {
+        if (!mounted || token != _pendingLoadToken) {
+          imageInfo.dispose();
+          stream.removeListener(listener);
+          return;
+        }
+
+        if (identical(_pendingImageStream, stream) &&
+            identical(_pendingImageListener, listener)) {
+          _pendingImageStream = null;
+          _pendingImageListener = null;
+        }
+
+        var cleanedUp = false;
+        void cleanup() {
+          if (cleanedUp) return;
+          cleanedUp = true;
+          imageInfo.dispose();
+          stream.removeListener(listener);
+        }
+
+        _deferredImageCleanups.add(cleanup);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _deferredImageCleanups.remove(cleanup);
+          cleanup();
+        });
+
+        _commitArtwork(next, pushCurrentToHistory: pushCurrentToHistory);
+      },
+      onError: (Object error, StackTrace? stackTrace) {
+        stream.removeListener(listener);
+        if (!mounted || token != _pendingLoadToken) {
+          return;
+        }
+        if (identical(_pendingImageStream, stream) &&
+            identical(_pendingImageListener, listener)) {
+          _pendingImageStream = null;
+          _pendingImageListener = null;
+        }
+        _pendingArtwork = null;
+        _advanceAfterImageError(
+          next,
+          pushCurrentToHistory: pushCurrentToHistory,
+        );
+      },
+    );
+
+    _pendingImageStream = stream;
+    _pendingImageListener = listener;
+    stream.addListener(listener);
+
+    if (mounted && token == _pendingLoadToken && _pendingArtwork != null) {
+      _fillUpcomingQueue();
+    }
   }
 
   void _cancelGalleryTimers() {
@@ -251,38 +376,93 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _goNext(manual: false);
   }
 
-  void _schedulePrecacheNextTwo(Artwork current) {
-    final catalog = _catalog;
-    if (catalog == null) return;
+  bool _isEligibleForQueue(Artwork art) {
+    return !widget.tasteEngine.isHidden(art.id) &&
+        !_failedArtworkIdsInStreak.contains(art.id) &&
+        _matchesFeed(art, widget.settings.activeFeedId) &&
+        art.id != _currentArtwork?.id &&
+        art.id != _pendingArtwork?.id;
+  }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final candidates = catalog.artworks
+  void _fillUpcomingQueue() {
+    final catalog = _catalog;
+    if (!mounted || catalog == null) return;
+
+    final seenQueued = <String>{};
+    _upcomingQueue.removeWhere((art) {
+      if (!seenQueued.add(art.id)) return true;
+      return !_isEligibleForQueue(art);
+    });
+
+    final excludedIds = <String>{
+      if (_currentArtwork != null) _currentArtwork!.id,
+      if (_pendingArtwork != null) _pendingArtwork!.id,
+      ..._failedArtworkIdsInStreak,
+      ..._upcomingQueue.map((art) => art.id),
+    };
+
+    var lastRef = _upcomingQueue.isNotEmpty
+        ? _upcomingQueue.last
+        : (_pendingArtwork ?? _currentArtwork);
+
+    while (_upcomingQueue.length < _lookaheadQueueLength) {
+      final pool = catalog.artworks
           .where(
             (art) =>
-                art.id != current.id &&
+                !excludedIds.contains(art.id) &&
                 !widget.tasteEngine.isHidden(art.id) &&
-                !_failedArtworkIdsInStreak.contains(art.id) &&
                 _matchesFeed(art, widget.settings.activeFeedId),
           )
           .toList(growable: false);
-      if (candidates.isEmpty) return;
+      if (pool.isEmpty) break;
 
-      final sorted = List<Artwork>.of(candidates)
-        ..sort(
-          (a, b) => widget.tasteEngine
-              .scoreArtwork(b, current: current)
-              .compareTo(widget.tasteEngine.scoreArtwork(a, current: current)),
-        );
+      final next = widget.tasteEngine.nextArtwork(
+        pool,
+        feedId: widget.settings.activeFeedId,
+        current: lastRef,
+      );
+      if (next == null || excludedIds.contains(next.id)) break;
 
-      for (final candidate in sorted.take(2)) {
-        precacheImage(
-          widget.imageProviderBuilder(candidate),
-          context,
-          onError: (_, __) {},
-        );
+      _upcomingQueue.add(next);
+      excludedIds.add(next.id);
+      lastRef = next;
+    }
+
+    final activeIds = <String>{
+      if (_currentArtwork != null) _currentArtwork!.id,
+      if (_pendingArtwork != null) _pendingArtwork!.id,
+      ..._upcomingQueue.map((art) => art.id),
+    };
+    _precachedIds.removeWhere((id) => !activeIds.contains(id));
+
+    for (final art in _upcomingQueue) {
+      if (!_precachedIds.contains(art.id)) {
+        _schedulePrecacheArtwork(art);
       }
-    });
+    }
+  }
+
+  void _schedulePrecacheArtwork(Artwork art) {
+    if (_precachedIds.contains(art.id)) return;
+    _precachedIds.add(art.id);
+
+    void runPrecache() {
+      if (!mounted || !_precachedIds.contains(art.id)) return;
+      precacheImage(
+        widget.imageProviderBuilder(art),
+        context,
+        onError: (_, __) {},
+      );
+    }
+
+    if (_didChangeDepsCalled &&
+        SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+      runPrecache();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        runPrecache();
+      });
+    }
   }
 
   bool _matchesFeed(Artwork art, String feedId) {
@@ -311,7 +491,16 @@ class _GalleryScreenState extends State<GalleryScreen> {
       _allImagesFailed = false;
     }
 
-    final next = widget.tasteEngine.nextArtwork(
+    Artwork? next;
+    while (_upcomingQueue.isNotEmpty) {
+      final candidate = _upcomingQueue.removeAt(0);
+      if (_isEligibleForQueue(candidate)) {
+        next = candidate;
+        break;
+      }
+    }
+
+    next ??= widget.tasteEngine.nextArtwork(
       catalog.artworks,
       feedId: widget.settings.activeFeedId,
       current: current,
@@ -328,6 +517,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
     if (current != null && next != null && next.id == current.id) {
       _armTimersForCurrent();
+      _fillUpcomingQueue();
       return;
     }
 
@@ -365,6 +555,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
     if (!isNowFavorite && widget.settings.activeFeedId == 'favorites') {
       _goNext(manual: false);
+    } else if (widget.settings.activeFeedId == 'favorites') {
+      _fillUpcomingQueue();
     }
   }
 
@@ -375,6 +567,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
     widget.tasteEngine.recordHide(current);
     _history.removeWhere((item) => item.id == current.id);
+    _cancelPendingImageLoad();
+    _clearUpcomingQueue();
     _failedArtworkIdsInStreak.clear();
     _consecutiveImageErrors = 0;
     _allImagesFailed = false;
@@ -408,6 +602,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   void _enterAllImagesFailedState() {
+    _cancelPendingImageLoad();
+    _clearUpcomingQueue();
     _cancelGalleryTimers();
     setState(() {
       _allImagesFailed = true;
@@ -417,11 +613,22 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   void _handleImageError(Artwork failed) {
+    if (!mounted || _currentArtwork?.id != failed.id) return;
+    _advanceAfterImageError(failed, pushCurrentToHistory: false);
+  }
+
+  void _advanceAfterImageError(
+    Artwork failed, {
+    required bool pushCurrentToHistory,
+  }) {
     final catalog = _catalog;
     if (!mounted || catalog == null) return;
-    if (_currentArtwork?.id != failed.id) return;
 
     _failedArtworkIdsInStreak.add(failed.id);
+    _precachedIds.remove(failed.id);
+    _upcomingQueue.removeWhere(
+      (art) => art.id == failed.id || _failedArtworkIdsInStreak.contains(art.id),
+    );
     _consecutiveImageErrors++;
 
     // Cap silent advances at catalog length so an offline / all-broken catalog
@@ -431,28 +638,44 @@ class _GalleryScreenState extends State<GalleryScreen> {
       return;
     }
 
-    final remainingPool = catalog.artworks
-        .where((art) => !_failedArtworkIdsInStreak.contains(art.id))
-        .toList(growable: false);
-    if (remainingPool.isEmpty) {
+    Artwork? next;
+    while (_upcomingQueue.isNotEmpty) {
+      final candidate = _upcomingQueue.removeAt(0);
+      if (_isEligibleForQueue(candidate) && candidate.id != failed.id) {
+        next = candidate;
+        break;
+      }
+    }
+
+    if (next == null) {
+      final remainingPool = catalog.artworks
+          .where((art) => !_failedArtworkIdsInStreak.contains(art.id))
+          .toList(growable: false);
+      if (remainingPool.isEmpty) {
+        _enterAllImagesFailedState();
+        return;
+      }
+
+      next = widget.tasteEngine.nextArtwork(
+        remainingPool,
+        feedId: widget.settings.activeFeedId,
+        current: failed,
+      );
+    }
+
+    if (next == null ||
+        next.id == failed.id ||
+        _failedArtworkIdsInStreak.contains(next.id)) {
       _enterAllImagesFailedState();
       return;
     }
 
-    final next = widget.tasteEngine.nextArtwork(
-      remainingPool,
-      feedId: widget.settings.activeFeedId,
-      current: failed,
-    );
-    if (next == null || next.id == failed.id) {
-      _enterAllImagesFailedState();
-      return;
-    }
-
-    _displayArtwork(next, pushCurrentToHistory: false);
+    _displayArtwork(next, pushCurrentToHistory: pushCurrentToHistory);
   }
 
   void _handleSelectFeed(String feedId) {
+    _cancelPendingImageLoad();
+    _clearUpcomingQueue();
     _failedArtworkIdsInStreak.clear();
     _consecutiveImageErrors = 0;
     _allImagesFailed = false;
@@ -470,6 +693,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final l10n = AppLocalizations.of(context)!;
     widget.tasteEngine.resetTasteProfile();
     _history.clear();
+    _cancelPendingImageLoad();
+    _clearUpcomingQueue();
     _failedArtworkIdsInStreak.clear();
     _consecutiveImageErrors = 0;
     _allImagesFailed = false;
@@ -479,6 +704,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   void _handleRetry() {
+    _cancelPendingImageLoad();
+    _clearUpcomingQueue();
     _failedArtworkIdsInStreak.clear();
     _consecutiveImageErrors = 0;
     _allImagesFailed = false;
@@ -488,6 +715,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   void _openPlacard() {
     if (_currentArtwork == null || _hasOpenOverlay) return;
+    _cancelPendingImageLoad();
     setState(() {
       _showPlacard = true;
       _showHoverControls = false;

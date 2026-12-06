@@ -101,7 +101,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Commons Frame'**
+  /// **'Art Commons TV'**
   String get appTitle;
 
   /// No description provided for @appTagline.
@@ -515,7 +515,7 @@ abstract class AppLocalizations {
   /// No description provided for @exitDialogTitle.
   ///
   /// In en, this message translates to:
-  /// **'Exit Commons Frame?'**
+  /// **'Exit Art Commons TV?'**
   String get exitDialogTitle;
 
   /// No description provided for @exitDialogMessage.
@@ -539,13 +539,13 @@ abstract class AppLocalizations {
   /// No description provided for @aboutTitle.
   ///
   /// In en, this message translates to:
-  /// **'About Commons Frame'**
+  /// **'About Art Commons TV'**
   String get aboutTitle;
 
   /// No description provided for @aboutBody.
   ///
   /// In en, this message translates to:
-  /// **'Commons Frame is a free, ad-free, open-source gallery showcasing CC0 and Public Domain art and landscape photography from public museums and archives worldwide.'**
+  /// **'Art Commons TV is a free, ad-free, open-source gallery showcasing CC0 and Public Domain art and landscape photography from public museums and archives worldwide.'**
   String get aboutBody;
 
   /// No description provided for @aboutLicenseNote.

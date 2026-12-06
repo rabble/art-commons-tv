@@ -487,8 +487,8 @@ void main() {
         () async {
       final en = await AppLocalizations.delegate.load(const Locale('en'));
       final ko = await AppLocalizations.delegate.load(const Locale('ko'));
-      expect(en.appTitle, equals('Commons Frame'));
-      expect(ko.appTitle, equals('커먼즈 프레임'));
+      expect(en.appTitle, equals('Art Commons TV'));
+      expect(ko.appTitle, equals('아트 커먼즈 TV'));
       expect(en.catNationalParks, equals('National Parks & Wild Nature'));
       expect(ko.catNationalParks, equals('국립공원과 대자연'));
       expect(en.emptyOfflineTitle, equals('Unable to Load Artworks'));

@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Commons Frame';
+  String get appTitle => 'Art Commons TV';
 
   @override
   String get appTagline => 'Free Public Domain Art for Your Wall';
@@ -222,7 +222,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyActionRetry => 'Retry';
 
   @override
-  String get exitDialogTitle => 'Exit Commons Frame?';
+  String get exitDialogTitle => 'Exit Art Commons TV?';
 
   @override
   String get exitDialogMessage =>
@@ -235,11 +235,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exitDialogCancel => 'Keep Viewing';
 
   @override
-  String get aboutTitle => 'About Commons Frame';
+  String get aboutTitle => 'About Art Commons TV';
 
   @override
   String get aboutBody =>
-      'Commons Frame is a free, ad-free, open-source gallery showcasing CC0 and Public Domain art and landscape photography from public museums and archives worldwide.';
+      'Art Commons TV is a free, ad-free, open-source gallery showcasing CC0 and Public Domain art and landscape photography from public museums and archives worldwide.';
 
   @override
   String get aboutLicenseNote =>

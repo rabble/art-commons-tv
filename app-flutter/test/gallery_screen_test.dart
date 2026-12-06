@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
-import 'dart:ui' as ui show KeyData, KeyEventType, PointerDeviceKind;
+import 'dart:ui' as ui
+    show Codec, ImmutableBuffer, KeyData, KeyEventType, PointerDeviceKind;
 
 import 'package:commons_frame/l10n/generated/app_localizations.dart';
 import 'package:commons_frame/main.dart';
@@ -17,6 +19,7 @@ import 'package:commons_frame/ui/exit_dialog.dart';
 import 'package:commons_frame/ui/landscape_location_pill.dart';
 import 'package:commons_frame/ui/museum_placard.dart';
 import 'package:commons_frame/ui/theme.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -711,7 +714,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.byType(ExitDialog), findsOneWidget);
-      expect(find.text('Exit Commons Frame?'), findsOneWidget);
+      expect(find.text('Exit Art Commons TV?'), findsOneWidget);
       expect(h.platform.exitAppCalls, equals(0));
 
       // Cancel keeps viewing
@@ -1745,5 +1748,258 @@ void main() {
       expect(h.store.readSettingsSync().activeFeedId, equals('for_you'));
       expect(find.byType(ArtworkFrame), findsOneWidget);
     });
+
+    testWidgets(
+        'slow_next_image_keeps_current_artwork_visible_until_decoded',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+      addTearDown(() {
+        PaintingBinding.instance.imageCache.clear();
+        PaintingBinding.instance.imageCache.clearLiveImages();
+      });
+
+      final slowCodecCompleter = Completer<ui.Codec>();
+      final cat = Catalog(
+        version: 1,
+        generatedAt: '2026-12-06T00:00:00Z',
+        source: CatalogSource.cache,
+        artworks: <Artwork>[
+          _makeArtwork(
+            id: 'fast-1',
+            title: 'Fast First',
+            artist: 'Artist One',
+            depictedLocation: const <String, String>{'en': 'Location Alpha'},
+          ),
+          _makeArtwork(
+            id: 'slow-2',
+            title: 'Slow Second',
+            artist: 'Artist Two',
+            depictedLocation: const <String, String>{'en': 'Location Beta'},
+          ),
+        ],
+      );
+      final h = _createHarness(catalog: cat);
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+        imageProviderBuilder: (art) {
+          if (art.id == 'slow-2') {
+            return _DelayedCodecImageProvider(
+              id: art.id,
+              codecFuture: slowCodecCompleter.future,
+            );
+          }
+          return MemoryImage(_validPngBytes);
+        },
+      );
+
+      // Ensure fast-1's MemoryImage finishes all async native decode hops
+      // cleanly even on a cold imageCache before pressing ArrowRight.
+      for (var i = 0; i < 10; i++) {
+        final rawImages = tester.widgetList<RawImage>(
+          find.descendant(
+            of: find.byType(ArtworkFrame),
+            matching: find.byType(RawImage),
+          ),
+        );
+        if (rawImages.isNotEmpty && rawImages.first.image != null) {
+          break;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        equals('fast-1'),
+      );
+      expect(find.text('Location Alpha'), findsOneWidget);
+      expect(
+        tester
+            .widget<RawImage>(
+              find.descendant(
+                of: find.byType(ArtworkFrame),
+                matching: find.byType(RawImage),
+              ),
+            )
+            .image,
+        isNotNull,
+      );
+
+      // Press ArrowRight while slow-2 has not decoded yet.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      // Current artwork (fast-1) stays visible with zero black blanking!
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        equals('fast-1'),
+      );
+      expect(find.text('Location Alpha'), findsOneWidget);
+      expect(find.text('Location Beta'), findsNothing);
+      expect(
+        tester
+            .widget<RawImage>(
+              find.descendant(
+                of: find.byType(ArtworkFrame),
+                matching: find.byType(RawImage),
+              ),
+            )
+            .image,
+        isNotNull,
+      );
+      final pendingHidden = tester
+          .widgetList<AnimatedOpacity>(
+            find.descendant(
+              of: find.byType(ArtworkFrame),
+              matching: find.byType(AnimatedOpacity),
+            ),
+          )
+          .where((w) => w.opacity == 0.0);
+      expect(pendingHidden, isEmpty);
+
+      // Complete slow-2's codec -> swaps cleanly without a blank frame.
+      final codec = await tester.runAsync(() async {
+        final buffer = await ui.ImmutableBuffer.fromUint8List(_validPngBytes);
+        return PaintingBinding.instance.instantiateImageCodecWithSize(buffer);
+      });
+      slowCodecCompleter.complete(codec!);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump();
+        if (tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id ==
+            'slow-2') {
+          break;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        equals('slow-2'),
+      );
+      expect(find.text('Location Beta'), findsOneWidget);
+      final swappedImages = tester
+          .widgetList<RawImage>(
+            find.descendant(
+              of: find.byType(ArtworkFrame),
+              matching: find.byType(RawImage),
+            ),
+          )
+          .toList();
+      expect(swappedImages, isNotEmpty);
+      expect(swappedImages.every((raw) => raw.image != null), isTrue);
+      final swappedHidden = tester
+          .widgetList<AnimatedOpacity>(
+            find.descendant(
+              of: find.byType(ArtworkFrame),
+              matching: find.byType(AnimatedOpacity),
+            ),
+          )
+          .where((w) => w.opacity == 0.0);
+      expect(swappedHidden, isEmpty);
+    });
+
+    testWidgets(
+        'lookahead_queue_precaches_exact_next_artwork_before_advance',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+      addTearDown(() {
+        PaintingBinding.instance.imageCache.clear();
+        PaintingBinding.instance.imageCache.clearLiveImages();
+      });
+
+      final requestedIds = <String>[];
+      final h = _createHarness();
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+        imageProviderBuilder: (art) {
+          requestedIds.add(art.id);
+          return MemoryImage(_validPngBytes);
+        },
+      );
+
+      final firstId =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id;
+      final requestedBeforeAdvance = List<String>.of(requestedIds);
+      final preloadedOthersBeforeAdvance = requestedBeforeAdvance
+          .where((id) => id != firstId)
+          .toSet();
+
+      // Lookahead queue of length 3 preloads 3 distinct upcoming artworks before ArrowRight.
+      expect(preloadedOthersBeforeAdvance.length, equals(3));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final secondId =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id;
+      expect(secondId, isNot(equals(firstId)));
+      expect(
+        requestedBeforeAdvance,
+        contains(secondId),
+        reason:
+            'Exact next artwork ($secondId) must be preloaded before ArrowRight',
+      );
+    });
   });
+}
+
+class _DelayedCodecImageProvider
+    extends ImageProvider<_DelayedCodecImageProvider> {
+  const _DelayedCodecImageProvider({
+    required this.id,
+    required this.codecFuture,
+  });
+
+  final String id;
+  final Future<ui.Codec> codecFuture;
+
+  @override
+  Future<_DelayedCodecImageProvider> obtainKey(
+    ImageConfiguration configuration,
+  ) {
+    return SynchronousFuture<_DelayedCodecImageProvider>(this);
+  }
+
+  @override
+  ImageStreamCompleter loadImage(
+    _DelayedCodecImageProvider key,
+    ImageDecoderCallback decode,
+  ) {
+    return MultiFrameImageStreamCompleter(
+      codec: codecFuture,
+      scale: 1.0,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is _DelayedCodecImageProvider &&
+        other.id == id &&
+        identical(other.codecFuture, codecFuture);
+  }
+
+  @override
+  int get hashCode => Object.hash(id, identityHashCode(codecFuture));
 }

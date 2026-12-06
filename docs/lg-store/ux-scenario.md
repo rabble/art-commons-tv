@@ -1,11 +1,11 @@
-# Commons Frame — LG Seller Lounge UX Scenario
+# Art Commons TV — LG Seller Lounge UX Scenario
 
 **Applications Covered:**
 
 | Variant | App ID | Version | Package Type | Target Platform | Resolution | Main Entry | `disableBackHistoryAPI` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Commons Frame (Flagship)** | `org.commonsframe.tv` | `1.0.0` | `native` (`flutter-webos`) | LG webOS 26 Re:New+ | `1920×1080` | `commons_frame` | `true` |
-| **Commons Frame Classic** | `org.commonsframe.tv.classic` | `1.0.0` | `web` (ES2019 + `webOSTV.js`) | LG webOS 6–25 | `1920×1080` | `index.html` | `true` |
+| **Art Commons TV (Flagship)** | `org.commonsframe.tv` | `1.0.0` | `native` (`flutter-webos`) | LG webOS 26 Re:New+ | `1920×1080` | `commons_frame` | `true` |
+| **Art Commons TV Classic** | `org.commonsframe.tv.classic` | `1.0.0` | `web` (ES2019 + `webOSTV.js`) | LG webOS 6–25 | `1920×1080` | `index.html` | `true` |
 
 Both applications share an identical 10-foot gallery experience, remote control mapping, localization (`en` / `ko`), on-device taste scoring, and OLED burn-in safeguards.
 
@@ -61,7 +61,7 @@ Because `disableBackHistoryAPI` is `true` in both `appinfo.json` files (and Flut
 1. **Exit Confirmation Dialog open:** Closes Exit Dialog and resumes gallery viewing.
 2. **Bottom Shelf open:** Closes Bottom Shelf, re-arms rotation timer, and returns D-pad focus to the gallery canvas.
 3. **Museum Placard open:** Closes Museum Placard, re-arms rotation timer, and returns D-pad focus to the gallery canvas.
-4. **Bare Gallery Canvas (or Empty Feed view):** Opens the **Exit Confirmation Dialog** (`"Exit Commons Frame?"` / `"커먼즈 프레임을 종료할까요?"`) with `"Keep Viewing"` focused by default and `"Exit"` beside it. Selecting `"Exit"` terminates the app cleanly:
+4. **Bare Gallery Canvas (or Empty Feed view):** Opens the **Exit Confirmation Dialog** (`"Exit Art Commons TV?"` / `"아트 커먼즈 TV를 종료할까요?"`) with `"Keep Viewing"` focused by default and `"Exit"` beside it. Selecting `"Exit"` terminates the app cleanly:
    - Flagship (`org.commonsframe.tv`): Invokes `org.commonsframe.tv/webos` method `exitApp` (falling back to `SystemNavigator.pop()`).
    - Classic (`org.commonsframe.tv.classic`): Invokes `window.webOS.platformBack()` (or `PalmSystem.platformBack()` / `window.close()`).
 
@@ -155,9 +155,9 @@ QA testers should verify all five OLED safety mechanisms:
 4. **Screensaver Suppression:**
    - Flagship (`org.commonsframe.tv`): Invokes `org.commonsframe.tv/webos` `enableKeepAwake`.
    - Classic (`org.commonsframe.tv.classic`): Runs a configurable 2×2 canvas `captureStream` muted looping `<video>` keepalive when enabled.
-5. **Bounded Memory:**
-   - Flagship configures Flutter's `PaintingBinding.instance.imageCache` (`maximumSize = 20`, `maximumSizeBytes = 64 MiB`) and precaches only the next 2 ranked works.
-   - Classic clears inactive `<img>` `src` attributes after crossfades (`releaseInactiveSlot`) and retains at most 2 preloaded `Image` objects.
+5. **Bounded Memory & Zero-Black-Screen Transitions:**
+   - Flagship configures Flutter's `PaintingBinding.instance.imageCache` (`maximumSize = 20`, `maximumSizeBytes = 64 MiB`), maintains a deterministic 3-item lookahead queue (`_upcomingQueue`), and decodes the next artwork before crossfading so slow connections never show a blank frame.
+   - Classic clears inactive `<img>` `src` attributes after crossfades (`releaseInactiveSlot`), maintains a deterministic 3-item lookahead queue (`upcomingQueue`) in `preloadCache`, and waits for `nextImg.onload` before crossfading.
 
 ---
 

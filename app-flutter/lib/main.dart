@@ -43,7 +43,7 @@ Future<void> main() async {
   );
 }
 
-/// Root widget for the Commons Frame flagship Flutter app.
+/// Root widget for the Art Commons TV flagship Flutter app.
 ///
 /// Accepts injectable [catalogRepository], [tasteStore], [tasteEngine],
 /// [webOSPlatform], and [imageProviderBuilder] for deterministic widget tests.
@@ -142,7 +142,7 @@ class _CommonsFrameAppState extends State<CommonsFrameApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       onGenerateTitle: (ctx) =>
-          AppLocalizations.of(ctx)?.appTitle ?? 'Commons Frame',
+          AppLocalizations.of(ctx)?.appTitle ?? 'Art Commons TV',
       debugShowCheckedModeBanner: false,
       theme: CommonsTheme.darkTheme,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

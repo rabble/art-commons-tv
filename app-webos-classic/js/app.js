@@ -35,6 +35,7 @@
   ];
 
   var MAX_HISTORY_LENGTH = 50;
+  var LOOKAHEAD_QUEUE_LENGTH = 3;
   var FAST_SKIP_MS = 12000;
   var HOVER_HIDE_MS = 4000;
   var CROSSFADE_MS = 1250;
@@ -111,7 +112,8 @@
       pulseTimer: null,
       pulseFlip: false,
     },
-    preloadedImages: [],
+    upcomingQueue: [],
+    preloadCache: {},
   };
 
   var tasteEngine = TasteEngineModule.createTasteEngine(storageRef);
@@ -478,29 +480,94 @@
     inactiveImg.removeAttribute('src');
   }
 
-  function schedulePreloadNextTwo(current) {
-    if (!state.catalog || !Array.isArray(state.catalog.artworks)) return;
-    var candidates = state.catalog.artworks.filter(function (art) {
-      return (
-        art.id !== current.id &&
-        !tasteEngine.isHidden(art.id) &&
-        !state.failedArtworkIdsInStreak.has(art.id) &&
-        matchesFeed(art, state.settings.activeFeedId)
-      );
-    });
-    candidates.sort(function (a, b) {
-      return (
-        tasteEngine.scoreArtwork(b, current) -
-        tasteEngine.scoreArtwork(a, current)
-      );
-    });
-    state.preloadedImages = [];
-    for (var i = 0; i < Math.min(2, candidates.length); i += 1) {
-      var img = new Image();
-      img.decoding = 'async';
-      img.src = candidates[i].image_url;
-      state.preloadedImages.push(img);
+  function clearUpcomingQueue() {
+    state.upcomingQueue = [];
+    state.preloadCache = {};
+  }
+
+  function isEligibleForQueue(art) {
+    if (!art || typeof art.id !== 'string') return false;
+    if (tasteEngine.isHidden(art.id)) return false;
+    if (state.failedArtworkIdsInStreak.has(art.id)) return false;
+    if (!matchesFeed(art, state.settings.activeFeedId)) return false;
+    if (state.currentArtwork && state.currentArtwork.id === art.id) return false;
+    return true;
+  }
+
+  function syncPreloadCache() {
+    var activeIds = new Set();
+    if (state.currentArtwork && typeof state.currentArtwork.id === 'string') {
+      activeIds.add(state.currentArtwork.id);
     }
+    for (var i = 0; i < state.upcomingQueue.length; i += 1) {
+      activeIds.add(state.upcomingQueue[i].id);
+    }
+    Object.keys(state.preloadCache).forEach(function (cachedId) {
+      if (!activeIds.has(cachedId)) {
+        delete state.preloadCache[cachedId];
+      }
+    });
+    for (var j = 0; j < state.upcomingQueue.length; j += 1) {
+      var queued = state.upcomingQueue[j];
+      if (!hasOwn(state.preloadCache, queued.id)) {
+        var img = new Image();
+        img.decoding = 'async';
+        img.src = queued.image_url;
+        state.preloadCache[queued.id] = img;
+      }
+    }
+  }
+
+  function fillUpcomingQueue() {
+    if (!state.catalog || !Array.isArray(state.catalog.artworks)) return;
+
+    var seenQueued = new Set();
+    state.upcomingQueue = state.upcomingQueue.filter(function (art) {
+      if (!isEligibleForQueue(art)) return false;
+      if (seenQueued.has(art.id)) return false;
+      seenQueued.add(art.id);
+      return true;
+    });
+
+    var excludedIds = new Set();
+    if (state.currentArtwork && typeof state.currentArtwork.id === 'string') {
+      excludedIds.add(state.currentArtwork.id);
+    }
+    state.failedArtworkIdsInStreak.forEach(function (failedId) {
+      excludedIds.add(failedId);
+    });
+    for (var i = 0; i < state.upcomingQueue.length; i += 1) {
+      excludedIds.add(state.upcomingQueue[i].id);
+    }
+
+    var lastRef = state.upcomingQueue.length > 0
+      ? state.upcomingQueue[state.upcomingQueue.length - 1]
+      : state.currentArtwork;
+
+    while (state.upcomingQueue.length < LOOKAHEAD_QUEUE_LENGTH) {
+      var pool = state.catalog.artworks.filter(function (art) {
+        return (
+          art &&
+          typeof art.id === 'string' &&
+          !excludedIds.has(art.id) &&
+          !tasteEngine.isHidden(art.id) &&
+          matchesFeed(art, state.settings.activeFeedId)
+        );
+      });
+      if (pool.length === 0) break;
+
+      var next = tasteEngine.nextArtwork(pool, {
+        feedId: state.settings.activeFeedId,
+        current: lastRef,
+      });
+      if (!next || excludedIds.has(next.id)) break;
+
+      state.upcomingQueue.push(next);
+      excludedIds.add(next.id);
+      lastRef = next;
+    }
+
+    syncPreloadCache();
   }
 
   function renderLocationPill() {
@@ -735,6 +802,9 @@
     state.withinFastSkipWindow = true;
     state.dwellRecordedForCurrent = false;
     state.allImagesFailed = false;
+    state.upcomingQueue = state.upcomingQueue.filter(function (item) {
+      return item.id !== next.id;
+    });
     state.currentArtwork = next;
     state.transitionIndex += 1;
 
@@ -745,7 +815,7 @@
     renderLocationPill();
     renderHoverControls();
     armTimersForCurrent();
-    schedulePreloadNextTwo(next);
+    fillUpcomingQueue();
 
     var targetSlot = state.activeSlot === 0 ? 1 : 0;
     var nextLayer = targetSlot === 0 ? layerA : layerB;
@@ -798,6 +868,7 @@
 
   function applySelectedArtwork(next, options) {
     if (!next) {
+      clearUpcomingQueue();
       cancelGalleryTimers();
       state.currentArtwork = null;
       layerA.classList.remove('is-active');
@@ -818,6 +889,10 @@
     }
 
     state.failedArtworkIdsInStreak.add(failed.id);
+    delete state.preloadCache[failed.id];
+    state.upcomingQueue = state.upcomingQueue.filter(function (art) {
+      return art.id !== failed.id && !state.failedArtworkIdsInStreak.has(art.id);
+    });
     state.consecutiveImageErrors += 1;
 
     // Cap error skips at catalog size and never record a skip taste penalty.
@@ -827,20 +902,31 @@
       return;
     }
 
-    var remainingPool = state.catalog.artworks.filter(function (art) {
-      return !state.failedArtworkIdsInStreak.has(art.id);
-    });
-    if (remainingPool.length === 0) {
-      state.allImagesFailed = true;
-      applySelectedArtwork(null, { pushCurrentToHistory: false });
-      return;
+    var next = null;
+    while (state.upcomingQueue.length > 0) {
+      var queued = state.upcomingQueue.shift();
+      if (isEligibleForQueue(queued) && queued.id !== failed.id) {
+        next = queued;
+        break;
+      }
     }
 
-    var next = tasteEngine.nextArtwork(remainingPool, {
-      feedId: state.settings.activeFeedId,
-      current: failed,
-    });
-    if (!next || next.id === failed.id) {
+    if (!next) {
+      var remainingPool = state.catalog.artworks.filter(function (art) {
+        return !state.failedArtworkIdsInStreak.has(art.id);
+      });
+      if (remainingPool.length === 0) {
+        state.allImagesFailed = true;
+        applySelectedArtwork(null, { pushCurrentToHistory: false });
+        return;
+      }
+
+      next = tasteEngine.nextArtwork(remainingPool, {
+        feedId: state.settings.activeFeedId,
+        current: failed,
+      });
+    }
+    if (!next || next.id === failed.id || state.failedArtworkIdsInStreak.has(next.id)) {
       state.allImagesFailed = true;
       applySelectedArtwork(null, { pushCurrentToHistory: false });
       return;
@@ -891,10 +977,21 @@
       state.allImagesFailed = false;
     }
 
-    var next = tasteEngine.nextArtwork(state.catalog.artworks, {
-      feedId: state.settings.activeFeedId,
-      current: current,
-    });
+    var next = null;
+    while (state.upcomingQueue.length > 0) {
+      var candidate = state.upcomingQueue.shift();
+      if (isEligibleForQueue(candidate)) {
+        next = candidate;
+        break;
+      }
+    }
+
+    if (!next) {
+      next = tasteEngine.nextArtwork(state.catalog.artworks, {
+        feedId: state.settings.activeFeedId,
+        current: current,
+      });
+    }
 
     if (
       manual &&
@@ -909,6 +1006,7 @@
 
     if (current && next && next.id === current.id) {
       armTimersForCurrent();
+      fillUpcomingQueue();
       return;
     }
     applySelectedArtwork(next, { pushCurrentToHistory: true });
@@ -943,6 +1041,8 @@
     renderHoverControls();
     if (!isNowFav && state.settings.activeFeedId === 'favorites') {
       goNext(false);
+    } else if (state.settings.activeFeedId === 'favorites') {
+      fillUpcomingQueue();
     }
   }
 
@@ -953,6 +1053,7 @@
     state.history = state.history.filter(function (item) {
       return item.id !== current.id;
     });
+    clearUpcomingQueue();
     state.failedArtworkIdsInStreak.clear();
     state.consecutiveImageErrors = 0;
     closePlacard();
@@ -981,6 +1082,7 @@
   }
 
   function selectFeed(feedId, preserveFocusId) {
+    clearUpcomingQueue();
     state.failedArtworkIdsInStreak.clear();
     state.consecutiveImageErrors = 0;
     state.allImagesFailed = false;
@@ -998,6 +1100,7 @@
 
   function handleResetTasteProfile() {
     tasteEngine.resetTasteProfile();
+    clearUpcomingQueue();
     state.history = [];
     state.failedArtworkIdsInStreak.clear();
     state.consecutiveImageErrors = 0;
@@ -1993,8 +2096,11 @@
       }).then(function (refreshed) {
         if (refreshed && refreshed.source === 'cdn') {
           state.catalog = refreshed;
+          clearUpcomingQueue();
           if (!state.currentArtwork) {
             selectInitialForActiveFeed();
+          } else {
+            fillUpcomingQueue();
           }
         }
       });

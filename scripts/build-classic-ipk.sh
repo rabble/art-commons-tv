@@ -98,7 +98,7 @@ Section: misc
 Priority: optional
 Architecture: all
 Installed-Size: ${INSTALLED_SIZE_KB}
-Maintainer: Commons Frame Nonprofit <commons@commonsframe.org>
+Maintainer: Art Commons TV Nonprofit <commons@commonsframe.org>
 Description: ${APP_TITLE} - Free Public Domain Art Gallery for LG webOS TVs
 webOS-Package-Format-Version: 2
 webOS-Application-Type: ${APP_TYPE:-web}

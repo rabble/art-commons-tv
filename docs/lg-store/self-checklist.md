@@ -1,9 +1,9 @@
-# Commons Frame — LG Seller Lounge Self-Checklist & Submission Notes
+# Art Commons TV — LG Seller Lounge Self-Checklist & Submission Notes
 
 **Release:** `1.0.0`  
-**Vendor:** `Commons Frame Nonprofit`  
-**Flagship Native App ID:** `org.commonsframe.tv` (`type: "native"`, webOS 26 Re:New+)  
-**Classic Web App ID:** `org.commonsframe.tv.classic` (`type: "web"`, webOS 6–25)
+**Vendor:** `Art Commons TV Nonprofit`  
+**Flagship Native App ID:** `org.commonsframe.tv` (`type: "native"`, webOS 26 Re:New+; internal Dart package `commons_frame`)  
+**Classic Web App ID:** `org.commonsframe.tv.classic` (`type: "web"`, webOS 6–25; internal localStorage prefix `commons_frame.*`)
 
 ---
 
@@ -38,7 +38,7 @@
 | Default 90s auto-rotation with smooth 1.2s crossfade | Verified | `FrameSettings.defaultRotationSeconds = 90`, `AnimatedSwitcher(1200ms)` / CSS double-buffered `1250ms` transition |
 | OLED-safe Dark Gallery Mat (`<= 10%` lightness) | Verified | `computeDarkGalleryMatColor` clamps HSL lightness `0.03–0.095` and saturation `<= 0.35` (fallback `#121318`) |
 | Alternating corner Landscape Location Pill with pixel shift | Verified | Alternates bottom-left / bottom-right per transition index with `(dx, dy)` micro-offsets; configurable (`always`, `fade15s`, `off`) |
-| Bounded decoded image cache for 8+ hour TV runs | Verified | Flutter `imageCache` capped (`maximumSize = 20`, `maximumSizeBytes = 64 MiB`); Classic releases inactive `<img>` `src` after fade |
+| Bounded decoded image cache & zero-black-screen transitions | Verified | Flutter `imageCache` capped (`maximumSize = 20`, `maximumSizeBytes = 64 MiB`) with 3-item lookahead queue and decode-before-swap; Classic releases inactive `<img>` `src` after fade and preloads a 3-item lookahead queue into `preloadCache` |
 | English (`en`) & Korean (`ko`) parity + TV system CJK font usage | Verified | `shared/l10n/strings.json` enforced by `shared/tests/test_l10n_and_schema.py`; zero multi-MB font blobs bundled |
 
 ### D. Privacy, Licensing & Store Documents

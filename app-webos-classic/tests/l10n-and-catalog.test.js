@@ -71,8 +71,8 @@ test('generated l10n and starter catalog contain complete en/ko and 16 categorie
   assert.equal(Object.keys(l10n.categories.ko).length, 16);
   assert.equal(Object.keys(l10n.institutions.en).length, 7);
   assert.equal(Object.keys(l10n.institutions.ko).length, 7);
-  assert.equal(l10n.ui.en.app_title, 'Commons Frame');
-  assert.equal(l10n.ui.ko.app_title, '커먼즈 프레임');
+  assert.equal(l10n.ui.en.app_title, 'Art Commons TV');
+  assert.equal(l10n.ui.ko.app_title, '아트 커먼즈 TV');
   assert.equal(l10n.ui.en.categories_clear, 'Clear');
   assert.equal(l10n.ui.ko.categories_clear, '모두 해제');
   assert.equal(l10n.ui.en.categories_mix_hint, 'Select one or more to mix');
@@ -1031,7 +1031,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
   }
 
   // 1. Boots straight into art in English fallback for fr-FR system locale
-  assert.equal(mockDoc.title, 'Commons Frame');
+  assert.equal(mockDoc.title, 'Art Commons TV');
   const firstSrc = ids['frame-img-a'].src || ids['frame-img-b'].src;
   assert.ok(firstSrc.indexOf('https://') === 0);
   triggerActiveImageLoad();
@@ -1065,10 +1065,10 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
   const koBtn = ids['shelf-overlay'].querySelector('[data-focus-id="lang-ko"]');
   assert.ok(koBtn !== null);
   koBtn.click();
-  assert.equal(mockDoc.title, '커먼즈 프레임');
+  assert.equal(mockDoc.title, '아트 커먼즈 TV');
   assert.equal(
     ids['shelf-overlay'].querySelector('.shelf-app-title').textContent,
-    '커먼즈 프레임'
+    '아트 커먼즈 TV'
   );
 
   // 6. LG webOS Back (461) closes Shelf -> second Back opens Exit Dialog -> confirm exits
@@ -1080,7 +1080,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
   assert.equal(ids['exit-overlay'].classList.contains('is-hidden'), false);
   assert.equal(
     ids['exit-overlay'].querySelector('.exit-title').textContent,
-    '커먼즈 프레임을 종료할까요?'
+    '아트 커먼즈 TV를 종료할까요?'
   );
 
   const exitConfirm = ids['exit-overlay'].querySelector('[data-focus-id="exit-confirm"]');
@@ -1659,4 +1659,255 @@ test('app.js supports multi-category toggling in shelf, preserves focus, and cle
     'for_you'
   );
   assert.equal(ids['empty-state'].classList.contains('is-hidden'), true);
+});
+
+test('app.js deterministic upcomingQueue preloads exact next artworks before ArrowRight', function () {
+  const jsDir = path.resolve(__dirname, '../js');
+  function createMockEl(tag, id) {
+    const el = {
+      tagName: (tag || 'div').toUpperCase(),
+      id: id || '',
+      className: '',
+      style: {},
+      attributes: {},
+      children: [],
+      listeners: {},
+      _textContent: '',
+      _innerHTML: '',
+      scrollTop: 0,
+      onload: null,
+      onerror: null,
+      src: '',
+      muted: false,
+      loop: false,
+      srcObject: null,
+      pause: function () {},
+      play: function () { return Promise.resolve(); },
+      setAttribute: function (k, v) { el.attributes[k] = String(v); },
+      getAttribute: function (k) { return el.attributes[k] || null; },
+      removeAttribute: function (k) {
+        delete el.attributes[k];
+        if (k === 'src') el.src = '';
+      },
+      appendChild: function (child) { el.children.push(child); return child; },
+      removeChild: function (child) {
+        const idx = el.children.indexOf(child);
+        if (idx !== -1) el.children.splice(idx, 1);
+      },
+      addEventListener: function (evt, fn) {
+        if (!el.listeners[evt]) el.listeners[evt] = [];
+        el.listeners[evt].push(fn);
+      },
+      dispatchEvent: function (evt) {
+        (el.listeners[evt.type] || []).forEach(function (fn) { fn(evt); });
+      },
+      click: function () {
+        el.dispatchEvent({ type: 'click', stopPropagation: function () {} });
+      },
+      focus: function () { mockDoc.activeElement = el; },
+      getBoundingClientRect: function () { return { left: 10, top: 10, width: 100, height: 40 }; },
+      querySelectorAll: function (sel) {
+        const out = [];
+        function walk(n) {
+          n.children.forEach(function (c) {
+            if (sel === '[data-focusable="true"]' && c.attributes['data-focusable'] === 'true') out.push(c);
+            const m = sel.match(/^\[data-focus-id="([^"]+)"\]$/);
+            if (m && c.attributes['data-focus-id'] === m[1]) out.push(c);
+            if (sel.charAt(0) === '.' && (c.className || '').split(/\s+/).indexOf(sel.substring(1)) !== -1) out.push(c);
+            walk(c);
+          });
+        }
+        walk(el);
+        return out;
+      },
+      querySelector: function (sel) {
+        const all = el.querySelectorAll(sel);
+        return all.length > 0 ? all[0] : null;
+      },
+    };
+    el.classList = {
+      add: function (cls) {
+        const p = (el.className || '').split(/\s+/).filter(Boolean);
+        if (p.indexOf(cls) === -1) p.push(cls);
+        el.className = p.join(' ');
+      },
+      remove: function (cls) {
+        el.className = (el.className || '').split(/\s+/).filter(function (c) { return c !== cls; }).join(' ');
+      },
+      contains: function (cls) {
+        return (el.className || '').split(/\s+/).filter(Boolean).indexOf(cls) !== -1;
+      },
+    };
+    Object.defineProperty(el, 'firstChild', { get: function () { return el.children[0] || null; } });
+    Object.defineProperty(el, 'textContent', {
+      get: function () {
+        if (el.children.length === 0) return el._textContent;
+        return el.children.map(function (c) { return c.textContent; }).join('');
+      },
+      set: function (val) {
+        el.children = [];
+        el._textContent = String(val == null ? '' : val);
+      },
+    });
+    Object.defineProperty(el, 'innerHTML', {
+      get: function () { return el._innerHTML; },
+      set: function (val) {
+        el._innerHTML = String(val);
+        el.children = [];
+        if (el._innerHTML.indexOf('<svg') !== -1) {
+          el.children.push(createMockEl('svg', ''));
+        }
+      },
+    });
+    return el;
+  }
+
+  const ids = {};
+  [
+    'gallery-root',
+    'frame-layer-a',
+    'frame-layer-b',
+    'frame-img-a',
+    'frame-img-b',
+    'empty-state',
+    'location-pill',
+    'hover-controls',
+    'toast-pill',
+    'placard-overlay',
+    'shelf-overlay',
+    'exit-overlay',
+    'keepalive-video',
+  ].forEach(function (id) {
+    ids[id] = createMockEl(id.indexOf('img') !== -1 ? 'img' : 'div', id);
+  });
+  const docListeners = {};
+  const mockDoc = {
+    title: '',
+    activeElement: ids['gallery-root'],
+    getElementById: function (id) { return ids[id] || null; },
+    createElement: function (tag) { return createMockEl(tag, ''); },
+    addEventListener: function (evt, fn) {
+      if (!docListeners[evt]) docListeners[evt] = [];
+      docListeners[evt].push(fn);
+    },
+  };
+  const mockStorage = createMemoryStorage();
+  const deterministicMath = Object.create(Math);
+  deterministicMath.random = function () { return 0.9; };
+
+  const preloadedUrls = [];
+  const preloadInstances = [];
+  function MockImage() {
+    const imgObj = { decoding: '', _src: '' };
+    Object.defineProperty(imgObj, 'src', {
+      get: function () { return imgObj._src; },
+      set: function (val) {
+        imgObj._src = String(val);
+        preloadedUrls.push(imgObj._src);
+      },
+    });
+    preloadInstances.push(imgObj);
+    return imgObj;
+  }
+
+  const lookaheadCatalog = {
+    version: 1,
+    generated_at: '2026-12-06T00:00:00Z',
+    artworks: [1, 2, 3, 4, 5, 6].map(function (n) {
+      return makeSampleArtwork({
+        id: 'queue-' + n,
+        title: 'Queue Artwork ' + n,
+        artist: 'Artist ' + n,
+        categories: n === 6 ? ['ukiyo_e'] : ['landscapes'],
+        tags: ['tag-' + n],
+        image_url: 'https://cdn.example.org/art/queue-' + n + '/display.webp',
+        thumb_url: 'https://cdn.example.org/art/queue-' + n + '/thumb.webp',
+      });
+    }),
+  };
+
+  let timerSeq = 0;
+  const sandbox = {
+    console: console,
+    Math: deterministicMath,
+    Date: Date,
+    JSON: JSON,
+    Set: Set,
+    Map: Map,
+    Array: Array,
+    Object: Object,
+    String: String,
+    Number: Number,
+    RegExp: RegExp,
+    Error: Error,
+    Promise: Promise,
+    isFinite: isFinite,
+    parseInt: parseInt,
+    navigator: { language: 'en-US' },
+    document: mockDoc,
+    localStorage: mockStorage,
+    COMMONS_STARTER_CATALOG: lookaheadCatalog,
+    Image: MockImage,
+    setTimeout: function () { return ++timerSeq; },
+    clearTimeout: function () {},
+    setInterval: function () { return ++timerSeq; },
+    clearInterval: function () {},
+    close: function () {},
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  ['webOSTV.js', 'l10n.generated.js', 'taste-engine.js', 'catalog.js', 'qr.js', 'app.js'].forEach(
+    function (file) {
+      vm.runInNewContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), sandbox, { filename: file });
+    }
+  );
+
+  function sendKey(keyCode, keyName) {
+    (docListeners.keydown || []).forEach(function (fn) {
+      fn({ keyCode: keyCode, which: keyCode, key: keyName || '', preventDefault: function () {} });
+    });
+  }
+
+  // Initial image starts loading on frame-img-a
+  const firstSrc = ids['frame-img-a'].src;
+  assert.ok(firstSrc.indexOf('https://cdn.example.org/art/queue-') === 0);
+  ids['frame-img-a'].onload();
+  assert.equal(ids['frame-layer-a'].classList.contains('is-active'), true);
+
+  // BEFORE ArrowRight is pressed: upcomingQueue has preloaded 3 distinct next artworks
+  assert.equal(preloadedUrls.length, 3);
+  assert.equal(new Set(preloadedUrls).size, 3);
+  assert.equal(preloadedUrls.indexOf(firstSrc), -1);
+
+  const expectedSecondSrc = preloadedUrls[0];
+  const expectedThirdSrc = preloadedUrls[1];
+
+  // Press ArrowRight -> exact preloaded artwork is requested immediately,
+  // while frame-layer-a stays active until frame-img-b onload completes!
+  sendKey(39, 'ArrowRight');
+  assert.equal(ids['frame-img-b'].src, expectedSecondSrc);
+  assert.equal(ids['frame-layer-a'].classList.contains('is-active'), true);
+  assert.equal(ids['frame-layer-b'].classList.contains('is-active'), false);
+
+  ids['frame-img-b'].onload();
+  assert.equal(ids['frame-layer-b'].classList.contains('is-active'), true);
+  assert.equal(ids['frame-layer-a'].classList.contains('is-active'), false);
+  // Lookahead refilled to 3 ahead after popping expectedSecondSrc
+  assert.equal(preloadedUrls.length, 4);
+
+  // Second ArrowRight serves exact expectedThirdSrc from upcomingQueue!
+  sendKey(39, 'ArrowRight');
+  assert.equal(ids['frame-img-a'].src, expectedThirdSrc);
+  ids['frame-img-a'].onload();
+
+  // Switching feed clears upcomingQueue and preloads matching ukiyo_e work
+  const preFeedCount = preloadedUrls.length;
+  sendKey(40, 'ArrowDown');
+  ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:ukiyo_e"]').click();
+  assert.equal(
+    ids['frame-img-b'].src,
+    'https://cdn.example.org/art/queue-6/display.webp'
+  );
+  assert.equal(preloadedUrls.length, preFeedCount);
 });

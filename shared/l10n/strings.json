@@ -2,7 +2,7 @@
   "locales": ["en", "ko"],
   "ui": {
     "en": {
-      "app_title": "Commons Frame",
+      "app_title": "Art Commons TV",
       "app_tagline": "Free Public Domain Art for Your Wall",
       "feed_for_you": "For You",
       "feed_favorites": "Favorites",
@@ -71,17 +71,17 @@
       "empty_action_for_you": "Back to For You",
       "empty_action_reset_taste": "Reset Taste Profile",
       "empty_action_retry": "Retry",
-      "exit_dialog_title": "Exit Commons Frame?",
+      "exit_dialog_title": "Exit Art Commons TV?",
       "exit_dialog_message": "Your favorites and settings are saved on this TV.",
       "exit_dialog_confirm": "Exit",
       "exit_dialog_cancel": "Keep Viewing",
-      "about_title": "About Commons Frame",
-      "about_body": "Commons Frame is a free, ad-free, open-source gallery showcasing CC0 and Public Domain art and landscape photography from public museums and archives worldwide.",
+      "about_title": "About Art Commons TV",
+      "about_body": "Art Commons TV is a free, ad-free, open-source gallery showcasing CC0 and Public Domain art and landscape photography from public museums and archives worldwide.",
       "about_license_note": "All artworks are verified CC0 1.0 or Public Domain. Source code is Apache-2.0 licensed.",
       "about_privacy_note": "Zero servers, zero accounts, zero tracking. Your preferences stay strictly on this TV."
     },
     "ko": {
-      "app_title": "커먼즈 프레임",
+      "app_title": "아트 커먼즈 TV",
       "app_tagline": "당신의 벽을 위한 무료 퍼블릭 도메인 미술관",
       "feed_for_you": "추천 작품",
       "feed_favorites": "즐겨찾기",
@@ -150,12 +150,12 @@
       "empty_action_for_you": "추천 작품으로 돌아가기",
       "empty_action_reset_taste": "취향 프로필 초기화",
       "empty_action_retry": "다시 시도",
-      "exit_dialog_title": "커먼즈 프레임을 종료할까요?",
+      "exit_dialog_title": "아트 커먼즈 TV를 종료할까요?",
       "exit_dialog_message": "즐겨찾기와 설정은 이 TV에 안전하게 저장됩니다.",
       "exit_dialog_confirm": "종료",
       "exit_dialog_cancel": "계속 감상",
-      "about_title": "커먼즈 프레임 소개",
-      "about_body": "커먼즈 프레임은 전 세계 공공 미술관과 아카이브가 개방한 CC0 및 퍼블릭 도메인 명화와 자연 풍경 사진을 광고 없이 무료로 선보이는 오픈소스 갤러리입니다.",
+      "about_title": "아트 커먼즈 TV 소개",
+      "about_body": "아트 커먼즈 TV는 전 세계 공공 미술관과 기록관의 CC0 및 퍼블릭 도메인 예술 작품과 풍경 사진을 무료·무광고로 감상하는 오픈소스 갤러리입니다.",
       "about_license_note": "모든 수록 작품은 검증된 CC0 1.0 또는 퍼블릭 도메인이며, 앱 소스코드는 Apache-2.0 라이선스로 공개됩니다.",
       "about_privacy_note": "서버도, 계정도, 추적도 없습니다. 모든 취향 데이터는 오직 이 TV 안에만 저장됩니다."
     }
