@@ -10,6 +10,7 @@ from commons_pipeline.models import RawWork, slugify_id
 from commons_pipeline.sources import build_http_client, get_json, polite_sleep, safe_int
 
 MET_BASE_URL = "https://collectionapi.metmuseum.org/public/collection/v1"
+MET_SEARCH_URL = "https://collectionapi.metmuseum.org/public/collection/v1.1/search"
 
 
 def normalize_met_object(item: dict[str, Any]) -> RawWork | None:
@@ -85,18 +86,26 @@ def fetch_met(
     try:
         search_payload = get_json(
             http,
-            f"{MET_BASE_URL}/search",
+            MET_SEARCH_URL,
             params={
                 "isPublicDomain": "true",
                 "hasImages": "true",
                 "q": query.strip() or "landscape",
+                "limit": max(limit * 3, 25),
             },
         )
-        object_ids = list(search_payload.get("objectIDs") or [])[:limit]
+        object_ids = list(search_payload.get("objectIDs") or [])
         for idx, object_id in enumerate(object_ids):
+            if len(works) >= limit:
+                break
             if idx > 0:
                 polite_sleep(rate_limit_delay)
-            obj_payload = get_json(http, f"{MET_BASE_URL}/objects/{object_id}")
+            try:
+                obj_payload = get_json(http, f"{MET_BASE_URL}/objects/{object_id}")
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code == 404:
+                    continue
+                raise
             normalized = normalize_met_object(obj_payload)
             if normalized is not None:
                 works.append(normalized)

@@ -122,8 +122,8 @@ def test_starter_catalog_has_verified_cc0_and_localized_landscapes():
     catalog = json.loads((ROOT / "shared/catalog/starter-catalog.json").read_text(encoding="utf-8"))
     assert catalog["version"] == 1
     artworks = catalog["artworks"]
-    assert len(artworks) == 20
-    seen_categories = set()
+    assert 150 <= len(artworks) <= 250
+    category_counts = {slug: 0 for slug in EXPECTED_CATEGORIES}
     seen_institutions = set()
     seen_aspects = set()
     seen_ids = set()
@@ -147,7 +147,8 @@ def test_starter_catalog_has_verified_cc0_and_localized_landscapes():
         assert re.fullmatch(r"#[0-9a-fA-F]{6}", art["dominant_hex"])
         assert art["mood"] in {"warm", "cool", "moody", "bright"}
         assert art["categories"] and set(art["categories"]) <= EXPECTED_CATEGORIES
-        seen_categories.update(art["categories"])
+        for cat in art["categories"]:
+            category_counts[cat] += 1
         assert isinstance(art["tags"], list) and len(art["tags"]) >= 2
 
         loc = art.get("depicted_location")
@@ -158,7 +159,7 @@ def test_starter_catalog_has_verified_cc0_and_localized_landscapes():
             if isinstance(loc.get("ko"), str) and loc["ko"].strip():
                 landscape_with_ko += 1
 
-    assert seen_categories == EXPECTED_CATEGORIES
+    assert all(count >= 10 for count in category_counts.values()), category_counts
     assert seen_institutions == EXPECTED_INSTITUTIONS
     assert seen_aspects == {"widescreen", "standard", "portrait"}
     assert landscape_with_ko >= 4
@@ -200,6 +201,8 @@ def test_generator_emits_arb_and_classic_bundles():
     assert "module.exports" in l10n_js
     assert "module.exports" in cat_js
 
+    starter_json = json.loads((ROOT / "shared/catalog/starter-catalog.json").read_text(encoding="utf-8"))
+
     # Verify ES2019 JS loads cleanly in Node and matches canonical JSON
     node_check = subprocess.run(
         [
@@ -212,7 +215,7 @@ def test_generator_emits_arb_and_classic_bundles():
                 "assert.ok(l10n.ui && l10n.ui.en && l10n.ui.ko);"
                 "assert.equal(Object.keys(l10n.categories.en).length, 16);"
                 "assert.equal(Object.keys(l10n.institutions.en).length, 7);"
-                "assert.equal(cat.artworks.length, 20);"
+                f"assert.equal(cat.artworks.length, {len(starter_json['artworks'])});"
             ),
         ],
         cwd=ROOT,
@@ -222,6 +225,4 @@ def test_generator_emits_arb_and_classic_bundles():
     )
     assert node_check.returncode == 0, node_check.stderr
 
-    assert json.loads(flutter_cat_path.read_text(encoding="utf-8")) == json.loads(
-        (ROOT / "shared/catalog/starter-catalog.json").read_text(encoding="utf-8")
-    )
+    assert json.loads(flutter_cat_path.read_text(encoding="utf-8")) == starter_json

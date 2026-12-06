@@ -8,9 +8,13 @@ import mimetypes
 from pathlib import Path
 
 import httpx
+from pydantic import BaseModel, ConfigDict, Field
 
 from commons_pipeline.curate import DEFAULT_USER_AGENT
 from commons_pipeline.models import CatalogFile, CatalogManifest, utc_now_iso
+
+BUNNY_ACCOUNT_API_BASE = "https://api.bunny.net"
+DEFAULT_CORS_EXTENSIONS: tuple[str, ...] = ("json", "webp", "jpg", "jpeg", "png", "html")
 
 _MIME_OVERRIDES = {
     ".webp": "image/webp",
@@ -20,6 +24,161 @@ _MIME_OVERRIDES = {
     ".jpeg": "image/jpeg",
     ".png": "image/png",
 }
+
+
+class BunnyProvisionResult(BaseModel):
+    """Result from provisioning or reusing a Bunny Storage Zone and Pull Zone."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    storage_zone_name: str = Field(min_length=1)
+    storage_zone_id: int = Field(ge=1)
+    storage_password: str = Field(min_length=1, repr=False)
+    storage_region: str = Field(min_length=1)
+    pull_zone_name: str = Field(min_length=1)
+    pull_zone_id: int = Field(ge=1)
+    cdn_base_url: str = Field(pattern=r"^https://")
+
+
+def _extract_zone_list(payload: object) -> list[dict]:
+    if isinstance(payload, list):
+        return [item for item in payload if isinstance(item, dict)]
+    if isinstance(payload, dict):
+        items = payload.get("Items")
+        if isinstance(items, list):
+            return [item for item in items if isinstance(item, dict)]
+    return []
+
+
+def _extract_cdn_base_url(pull_data: dict, fallback_name: str) -> str:
+    hostnames = pull_data.get("Hostnames") or []
+    for entry in hostnames:
+        if isinstance(entry, dict):
+            value = str(entry.get("Value") or "").strip()
+        elif isinstance(entry, str):
+            value = entry.strip()
+        else:
+            value = ""
+        if value:
+            if value.startswith("https://"):
+                return value.rstrip("/")
+            if value.startswith("http://"):
+                return ("https://" + value[len("http://"):]).rstrip("/")
+            return f"https://{value.rstrip('/')}"
+    return f"https://{fallback_name}.b-cdn.net"
+
+
+def provision_bunny_cdn(
+    api_key: str,
+    zone_name: str,
+    *,
+    region: str = "NY",
+    pull_zone_name: str = "",
+    client: httpx.Client | None = None,
+) -> BunnyProvisionResult:
+    """Provision or reuse a Bunny Storage Zone and CORS-enabled Pull Zone via Account API."""
+    cleaned_key = api_key.strip()
+    if not cleaned_key:
+        raise ValueError("Bunny account API key is required")
+
+    cleaned_zone = zone_name.strip()
+    if not cleaned_zone:
+        raise ValueError("Bunny storage zone name is required")
+
+    cleaned_region = region.strip().upper() or "NY"
+    cleaned_pull = pull_zone_name.strip() or cleaned_zone
+
+    headers = {
+        "AccessKey": cleaned_key,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": DEFAULT_USER_AGENT,
+    }
+
+    owns_client = client is None
+    http = client or httpx.Client(
+        headers={"User-Agent": DEFAULT_USER_AGENT},
+        timeout=30.0,
+    )
+    try:
+        sz_list_resp = http.get(f"{BUNNY_ACCOUNT_API_BASE}/storagezone", headers=headers)
+        sz_list_resp.raise_for_status()
+        sz_list = _extract_zone_list(sz_list_resp.json())
+
+        storage_data = next(
+            (
+                item
+                for item in sz_list
+                if not item.get("Deleted", False)
+                and str(item.get("Name") or "").strip().lower() == cleaned_zone.lower()
+            ),
+            None,
+        )
+        if storage_data is None:
+            sz_create_resp = http.post(
+                f"{BUNNY_ACCOUNT_API_BASE}/storagezone",
+                headers=headers,
+                json={"Name": cleaned_zone, "Region": cleaned_region},
+            )
+            sz_create_resp.raise_for_status()
+            storage_data = sz_create_resp.json()
+            if not isinstance(storage_data, dict):
+                raise ValueError("Unexpected Bunny storagezone creation response")
+
+        storage_zone_id = int(storage_data["Id"])
+        storage_zone_actual_name = str(storage_data.get("Name") or cleaned_zone).strip()
+        storage_password = str(storage_data.get("Password") or "").strip()
+        storage_region = str(storage_data.get("Region") or cleaned_region).strip() or cleaned_region
+        if not storage_password:
+            raise ValueError(
+                f"Bunny storage zone {storage_zone_actual_name!r} did not include a Password"
+            )
+
+        pz_list_resp = http.get(f"{BUNNY_ACCOUNT_API_BASE}/pullzone", headers=headers)
+        pz_list_resp.raise_for_status()
+        pz_list = _extract_zone_list(pz_list_resp.json())
+
+        pull_data = next(
+            (
+                item
+                for item in pz_list
+                if str(item.get("Name") or "").strip().lower() == cleaned_pull.lower()
+            ),
+            None,
+        )
+        if pull_data is None:
+            pz_create_resp = http.post(
+                f"{BUNNY_ACCOUNT_API_BASE}/pullzone",
+                headers=headers,
+                json={
+                    "Name": cleaned_pull,
+                    "StorageZoneId": storage_zone_id,
+                    "OriginType": 2,
+                    "EnableAccessControlOriginHeader": True,
+                    "AccessControlOriginHeaderExtensions": list(DEFAULT_CORS_EXTENSIONS),
+                },
+            )
+            pz_create_resp.raise_for_status()
+            pull_data = pz_create_resp.json()
+            if not isinstance(pull_data, dict):
+                raise ValueError("Unexpected Bunny pullzone creation response")
+
+        pull_zone_id = int(pull_data["Id"])
+        pull_zone_actual_name = str(pull_data.get("Name") or cleaned_pull).strip()
+        cdn_base_url = _extract_cdn_base_url(pull_data, pull_zone_actual_name)
+
+        return BunnyProvisionResult(
+            storage_zone_name=storage_zone_actual_name,
+            storage_zone_id=storage_zone_id,
+            storage_password=storage_password,
+            storage_region=storage_region,
+            pull_zone_name=pull_zone_actual_name,
+            pull_zone_id=pull_zone_id,
+            cdn_base_url=cdn_base_url,
+        )
+    finally:
+        if owns_client:
+            http.close()
 
 
 class BunnyStorageClient:

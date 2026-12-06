@@ -13,13 +13,115 @@ from typing import Sequence
 import httpx
 from PIL import Image, UnidentifiedImageError
 
-from commons_pipeline.bunny import BunnyStorageClient
+from commons_pipeline.bunny import BunnyStorageClient, provision_bunny_cdn
 from commons_pipeline.curate import DEFAULT_USER_AGENT, classify_aspect, curate_work, is_wall_worthy
 from commons_pipeline.models import CatalogFile, RawWork, utc_now_iso
 from commons_pipeline.sources import build_http_client, fetch_all_sources
 from commons_pipeline.transcode import generate_contact_sheet, transcode_artwork
 
 logger = logging.getLogger(__name__)
+
+
+def _find_repo_root() -> Path | None:
+    cwd = Path.cwd().resolve()
+    for parent in (cwd, *cwd.parents):
+        if (parent / ".git").exists():
+            return parent
+    fallback = Path(__file__).resolve().parents[3]
+    if (fallback / ".git").exists() and cwd.is_relative_to(fallback):
+        return fallback
+    return None
+
+
+def _load_dotenv(env_path: Path | None = None) -> None:
+    """Load .env files from cwd or repo root into os.environ without overwriting existing keys."""
+    candidates: list[Path] = []
+    if env_path is not None:
+        candidates.append(env_path)
+    else:
+        cwd_env = Path.cwd() / ".env"
+        candidates.append(cwd_env)
+        repo_root = _find_repo_root()
+        if repo_root is not None:
+            root_env = repo_root / ".env"
+            if root_env.resolve() != cwd_env.resolve():
+                candidates.append(root_env)
+
+    for path in candidates:
+        if not path.is_file():
+            continue
+        for raw_line in path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("export "):
+                line = line[len("export "):].strip()
+            key, sep, value = line.partition("=")
+            if not sep:
+                continue
+            key = key.strip()
+            if not key:
+                continue
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+                value = value[1:-1]
+            os.environ.setdefault(key, value)
+
+
+def _format_env_value(value: str) -> str:
+    cleaned = value.replace("\r", "").replace("\n", "")
+    if any(ch in cleaned for ch in (" ", "\t", "#", '"', "'")):
+        escaped = cleaned.replace("\\", "\\\\").replace('"', '\\"')
+        return f'"{escaped}"'
+    return cleaned
+
+
+def _write_env_updates(env_path: Path, updates: dict[str, str]) -> None:
+    """Update or append env keys in env_path and enforce 0600 permissions."""
+    env_path.parent.mkdir(parents=True, exist_ok=True)
+    existing_lines = env_path.read_text(encoding="utf-8").splitlines() if env_path.exists() else []
+    remaining = dict(updates)
+    new_lines: list[str] = []
+
+    for raw_line in existing_lines:
+        stripped = raw_line.strip()
+        if not stripped or stripped.startswith("#"):
+            new_lines.append(raw_line)
+            continue
+        prefix = ""
+        body = stripped
+        if body.startswith("export "):
+            prefix = "export "
+            body = body[len("export "):].strip()
+        key, sep, _ = body.partition("=")
+        key = key.strip()
+        if sep and key in remaining:
+            new_lines.append(f"{prefix}{key}={_format_env_value(remaining.pop(key))}")
+        elif sep and key in updates:
+            continue
+        else:
+            new_lines.append(raw_line)
+
+    for key, val in remaining.items():
+        new_lines.append(f"{key}={_format_env_value(val)}")
+
+    payload = "\n".join(new_lines) + "\n"
+    fd, tmp_name = tempfile.mkstemp(
+        dir=env_path.parent,
+        prefix=f".{env_path.name}.",
+        suffix=".tmp",
+    )
+    tmp_path = Path(tmp_name)
+    try:
+        os.chmod(tmp_path, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+        os.chmod(tmp_path, 0o600)
+        tmp_path.replace(env_path)
+        os.chmod(env_path, 0o600)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def _load_raw_works(path: Path) -> list[RawWork]:
@@ -170,12 +272,49 @@ def _cmd_contact_sheet(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_setup_bunny(args: argparse.Namespace) -> int:
+    api_key = (args.api_key or os.environ.get("BUNNY_API_KEY", "")).strip()
+    if not api_key:
+        raise SystemExit("Bunny API key is required (pass --api-key or set BUNNY_API_KEY).")
+
+    result = provision_bunny_cdn(
+        api_key=api_key,
+        zone_name=args.name,
+        region=args.region,
+        pull_zone_name=args.pull_zone_name,
+    )
+
+    if args.write_env:
+        _write_env_updates(
+            Path(args.write_env),
+            {
+                "BUNNY_STORAGE_ZONE": result.storage_zone_name,
+                "BUNNY_STORAGE_ACCESS_KEY": result.storage_password,
+                "BUNNY_STORAGE_REGION": result.storage_region,
+                "BUNNY_CDN_BASE_URL": result.cdn_base_url,
+                "BUNNY_PURGE_API_KEY": api_key,
+                "COMMONS_CDN_BASE_URL": result.cdn_base_url,
+            },
+        )
+
+    print(f"Storage Zone: {result.storage_zone_name}")
+    print(f"Region: {result.storage_region}")
+    print(f"CDN URL: {result.cdn_base_url}")
+    if args.write_env:
+        print(f"Updated env file -> {args.write_env}")
+    return 0
+
+
 def _cmd_publish(args: argparse.Namespace) -> int:
     zone = args.zone or os.environ.get("BUNNY_STORAGE_ZONE", "")
     access_key = args.access_key or os.environ.get("BUNNY_STORAGE_ACCESS_KEY", "")
     region = args.region or os.environ.get("BUNNY_STORAGE_REGION", "")
     cdn_base_url = args.cdn_base_url or os.environ.get("BUNNY_CDN_BASE_URL", "")
-    purge_key = args.purge_key or os.environ.get("BUNNY_PURGE_API_KEY", "")
+    purge_key = (
+        args.purge_key
+        or os.environ.get("BUNNY_PURGE_API_KEY", "")
+        or os.environ.get("BUNNY_API_KEY", "")
+    )
 
     with BunnyStorageClient(
         zone=zone,
@@ -235,6 +374,37 @@ def build_parser() -> argparse.ArgumentParser:
     p_sheet.add_argument("--out", required=True, help="Output HTML file path")
     p_sheet.set_defaults(func=_cmd_contact_sheet)
 
+    p_setup = sub.add_parser(
+        "setup-bunny",
+        help="Provision or reuse a Bunny Storage Zone and CORS-enabled Pull Zone",
+    )
+    p_setup.add_argument(
+        "--name",
+        default="art-commons-tv",
+        help="Bunny Storage Zone name (default: art-commons-tv)",
+    )
+    p_setup.add_argument(
+        "--region",
+        default="NY",
+        help="Bunny Storage region code, e.g. NY, DE, LA, SG, SYD (default: NY)",
+    )
+    p_setup.add_argument(
+        "--pull-zone-name",
+        default="",
+        help="Optional Bunny Pull Zone name (defaults to --name)",
+    )
+    p_setup.add_argument(
+        "--api-key",
+        default="",
+        help="Bunny Account API key (or BUNNY_API_KEY env var)",
+    )
+    p_setup.add_argument(
+        "--write-env",
+        default="",
+        help="Optional .env path to update/append Bunny variables (mode 0600)",
+    )
+    p_setup.set_defaults(func=_cmd_setup_bunny)
+
     p_pub = sub.add_parser("publish", help="Upload build assets and catalog manifest to Bunny Storage")
     p_pub.add_argument("--build-dir", required=True, help="Build directory produced by 'build'")
     p_pub.add_argument("--version", type=int, default=1, help="Catalog version integer")
@@ -242,7 +412,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_pub.add_argument("--access-key", default="", help="Bunny Storage AccessKey (or BUNNY_STORAGE_ACCESS_KEY)")
     p_pub.add_argument("--region", default="", help="Bunny Storage region prefix (or BUNNY_STORAGE_REGION)")
     p_pub.add_argument("--cdn-base-url", default="", help="CDN base URL (or BUNNY_CDN_BASE_URL)")
-    p_pub.add_argument("--purge-key", default="", help="Bunny CDN purge API key (or BUNNY_PURGE_API_KEY)")
+    p_pub.add_argument(
+        "--purge-key",
+        default="",
+        help="Bunny CDN purge API key (or BUNNY_PURGE_API_KEY / BUNNY_API_KEY)",
+    )
     p_pub.add_argument("--force", action="store_true", help="Re-upload even if SHA-256 matches")
     p_pub.set_defaults(func=_cmd_publish)
 
@@ -251,6 +425,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint for commons-pipeline."""
+    _load_dotenv()
     parser = build_parser()
     args = parser.parse_args(argv)
     return int(args.func(args))

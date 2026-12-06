@@ -427,3 +427,161 @@ def test_nga_string_openaccess_false_overrides_license():
     assert _is_open_access({"openaccess": "true", "license": ""}) is True
     assert _is_open_access({"openaccess": "yes", "license": ""}) is True
     assert _is_open_access({"license": "CC0 1.0"}) is True
+
+
+def test_met_handles_404_objects_and_nps_asset_wrapper():
+    def met_handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/v1.1/search"):
+            return httpx.Response(200, json={"total": 2, "objectIDs": [404404, 436528]})
+        if request.url.path.endswith("/objects/404404"):
+            return httpx.Response(404, json={"message": "ObjectID not found"})
+        if request.url.path.endswith("/objects/436528"):
+            return httpx.Response(
+                200,
+                json={
+                    "objectID": 436528,
+                    "isPublicDomain": True,
+                    "title": "Irises",
+                    "artistDisplayName": "Vincent van Gogh",
+                    "objectDate": "1890",
+                    "medium": "Oil on canvas",
+                    "classification": "Paintings",
+                    "objectURL": "https://www.metmuseum.org/art/collection/search/436528",
+                    "primaryImage": "https://images.metmuseum.org/CRDImages/ep/original/DP346474.jpg",
+                },
+            )
+        return httpx.Response(404)
+
+    met_works = fetch_met(
+        query="irises",
+        limit=5,
+        rate_limit_delay=0.0,
+        client=httpx.Client(transport=httpx.MockTransport(met_handler)),
+    )
+    assert [w.id for w in met_works] == ["met-436528"]
+
+    def nps_asset_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "Results": [
+                    {
+                        "ItemNumber": 1,
+                        "Asset": {
+                            "AssetID": "3f023fa8-8fd5-4ccc-ad29-8bef9870cd15",
+                            "Title": "Winter Evening in Yosemite Valley",
+                            "PrimaryType": "image",
+                            "PhotoCredit": "NPS Photographer",
+                            "ImageCreateDate": {"Text": "2020/01/15"},
+                            "ConstraintsInformation": {
+                                "Constraint": "Public domain",
+                                "Explanation": "however please use copyright statement.",
+                            },
+                            "Copyright": "This digital asset is in the public domain.",
+                            "NPSUnits": [{"Name": "Yosemite National Park", "Type": "National Park"}],
+                            "Keywords": ["winter", "yosemite"],
+                        },
+                    },
+                    {
+                        "ItemNumber": 2,
+                        "Asset": {
+                            "AssetID": "d35bfad0-be22-4619-b304-539f0ec9855f",
+                            "Title": "Restricted Cabins",
+                            "PrimaryType": "image",
+                            "ConstraintsInformation": {
+                                "Constraint": "Restrictions apply on use and/or reproduction (Copyrighted material)",
+                            },
+                        },
+                    },
+                ]
+            },
+        )
+
+    nps_works = fetch_nps(
+        query="Yosemite",
+        limit=5,
+        client=httpx.Client(transport=httpx.MockTransport(nps_asset_handler)),
+    )
+    assert len(nps_works) == 1
+    assert nps_works[0].id == "nps-3f023fa8-8fd5-4ccc-ad29-8bef9870cd15"
+    assert nps_works[0].raw_location == "Yosemite National Park"
+    assert nps_works[0].year == "2020"
+
+
+def test_rijksmuseum_410_falls_back_to_linked_art():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "www.rijksmuseum.nl":
+            return httpx.Response(410, json={"message": "Retired"})
+        if request.url.host == "data.rijksmuseum.nl" and request.url.path == "/search/collection":
+            return httpx.Response(
+                200,
+                json={"orderedItems": [{"id": "https://id.rijksmuseum.nl/200100988"}]},
+            )
+        if str(request.url) == "https://id.rijksmuseum.nl/200100988":
+            return httpx.Response(
+                200,
+                json={
+                    "identified_by": [
+                        {
+                            "type": "Identifier",
+                            "classified_as": [{"id": "https://id.rijksmuseum.nl/22015218"}],
+                            "content": "SK-A-1935",
+                        },
+                        {
+                            "type": "Name",
+                            "content": "Landscape with a Stone Bridge",
+                            "language": [{"id": "http://vocab.getty.edu/aat/300388277"}],
+                        },
+                    ],
+                    "classified_as": [{"notation": [{"@language": "en", "@value": "painting"}]}],
+                    "produced_by": {
+                        "timespan": {"identified_by": [{"content": "c. 1638"}]},
+                        "part": [
+                            {
+                                "carried_out_by": [
+                                    {"notation": [{"@language": "en", "@value": "Rembrandt van Rijn"}]}
+                                ]
+                            }
+                        ],
+                    },
+                    "shows": [{"id": "https://id.rijksmuseum.nl/202100988"}],
+                },
+            )
+        if str(request.url) == "https://id.rijksmuseum.nl/202100988":
+            return httpx.Response(
+                200,
+                json={
+                    "subject_of": [
+                        {
+                            "subject_to": [
+                                {
+                                    "classified_as": [
+                                        {"id": "https://creativecommons.org/publicdomain/zero/1.0/"}
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "digitally_shown_by": [{"id": "https://id.rijksmuseum.nl/500"}],
+                },
+            )
+        if str(request.url) == "https://id.rijksmuseum.nl/500":
+            return httpx.Response(
+                200,
+                json={
+                    "access_point": [{"id": "https://iiif.micr.io/hodeb/full/max/0/default.jpg"}]
+                },
+            )
+        return httpx.Response(404)
+
+    works = fetch_rijksmuseum(
+        query="landscape",
+        limit=5,
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    assert len(works) == 1
+    assert works[0].id == "rijks-sk-a-1935"
+    assert works[0].artist == "Rembrandt van Rijn"
+    assert works[0].license == "CC0 1.0"
+    assert works[0].image_url == "https://iiif.micr.io/hodeb/full/1920,/0/default.jpg"
+    assert works[0].thumb_url == "https://iiif.micr.io/hodeb/full/480,/0/default.jpg"

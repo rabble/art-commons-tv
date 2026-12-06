@@ -57,7 +57,7 @@ void main() {
       final catalog = await repo.loadInitial();
       expect(catalog.source, equals(CatalogSource.bundled));
       expect(catalog.version, equals(1));
-      expect(catalog.artworks.length, equals(20));
+      expect(catalog.artworks.length, greaterThanOrEqualTo(150));
 
       final allCategories =
           catalog.artworks.expand((a) => a.categories).toSet();

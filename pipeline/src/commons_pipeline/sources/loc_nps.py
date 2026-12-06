@@ -108,21 +108,90 @@ def normalize_loc_item(item: dict[str, Any]) -> RawWork | None:
     )
 
 
+def _extract_nps_park_name(item: dict[str, Any]) -> str | None:
+    direct = str(item.get("parkName") or item.get("location") or "").strip()
+    if direct:
+        return direct
+    units = item.get("NPSUnits")
+    if isinstance(units, list):
+        title_lower = str(item.get("Title") or item.get("title") or "").lower()
+        park_units: list[str] = []
+        candidates: list[str] = []
+        for unit in units:
+            if not isinstance(unit, dict):
+                continue
+            name = str(unit.get("Name") or "").strip()
+            if not name:
+                continue
+            # Prefer a unit whose core name appears in the asset title (e.g. "Grand Canyon")
+            core = re.sub(
+                r"\s+(?:national\s+(?:park|monument|preserve|seashore|lakeshore|recreation\s+area|historical\s+park)).*$",
+                "",
+                name,
+                flags=re.IGNORECASE,
+            ).strip().lower()
+            if core and len(core) >= 4 and core in title_lower:
+                return name
+            unit_type = str(unit.get("Type") or "").lower()
+            if any(k in unit_type for k in ("park", "monument", "preserve", "seashore", "lakeshore", "recreation")):
+                park_units.append(name)
+            elif "program" not in name.lower() and "division" not in name.lower():
+                candidates.append(name)
+        if park_units:
+            return park_units[0]
+        if candidates:
+            return candidates[0]
+    return None
+
+
+def _extract_nps_date(item: dict[str, Any]) -> str:
+    raw = item.get("date")
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    icd = item.get("ImageCreateDate")
+    if isinstance(icd, dict):
+        text = str(icd.get("Text") or icd.get("Date") or "").strip()
+        if text:
+            m = re.search(r"\b(1[89]\d{2}|20\d{2})\b", text)
+            return m.group(1) if m else text
+    elif isinstance(icd, str) and icd.strip():
+        return icd.strip()
+    return "Unknown"
+
+
 def normalize_nps_item(item: dict[str, Any]) -> RawWork | None:
     """Normalize an NPS NPGallery asset, strictly skipping non-PD contributor items."""
+    if isinstance(item.get("Asset"), dict):
+        item = item["Asset"]
+
     if item.get("isPublicDomain") is False:
         return None
 
+    primary_type = str(item.get("PrimaryType") or "").strip().lower()
+    if primary_type and primary_type != "image":
+        return None
+
+    constraints = item.get("ConstraintsInformation")
+    constraint_text = (
+        str(constraints.get("Constraint") or "").strip()
+        if isinstance(constraints, dict)
+        else ""
+    )
+
     rights_parts = [
-        str(item.get(field) or "").strip()
-        for field in ("license", "rights", "usageConstraints", "copyright")
+        constraint_text,
+        str(item.get("Copyright") or "").strip(),
+        *(
+            str(item.get(field) or "").strip()
+            for field in ("license", "rights", "usageConstraints", "copyright")
+        ),
     ]
     rights_text = " | ".join(part for part in rights_parts if part)
     if not _is_verified_public_domain(rights_text):
         return None
 
-    guid = str(item.get("guid") or item.get("id") or "").strip()
-    title = str(item.get("title") or "").strip()
+    guid = str(item.get("AssetID") or item.get("guid") or item.get("id") or "").strip()
+    title = str(item.get("Title") or item.get("title") or "").strip()
     if not guid or not title:
         return None
 
@@ -132,13 +201,17 @@ def normalize_nps_item(item: dict[str, Any]) -> RawWork | None:
     if not image_url.startswith("https://") or not source_url.startswith("https://"):
         return None
 
-    artist = str(item.get("creator") or "National Park Service").strip() or "National Park Service"
-    credit = str(item.get("credit") or "National Park Service").strip()
-    year = str(item.get("date") or "Unknown").strip() or "Unknown"
-    park_name = str(item.get("parkName") or item.get("location") or "").strip() or None
+    artist = (
+        str(item.get("creator") or item.get("PhotoCredit") or "National Park Service").strip()
+        or "National Park Service"
+    )
+    credit = str(item.get("credit") or item.get("PhotoCredit") or "National Park Service").strip()
+    year = _extract_nps_date(item)
+    park_name = _extract_nps_park_name(item)
 
     attribution = f"{artist} / {credit}, Public Domain."
-    subjects = [str(s).strip() for s in (item.get("keywords") or []) if s]
+    raw_keywords = item.get("keywords") or item.get("Keywords") or []
+    subjects = [str(s).strip() for s in raw_keywords if s]
     if park_name:
         subjects.append(park_name)
 
@@ -149,6 +222,7 @@ def normalize_nps_item(item: dict[str, Any]) -> RawWork | None:
         year=year,
         medium=str(item.get("medium") or "Digital photograph").strip(),
         object_type="Photograph",
+        description=str(item.get("Description") or item.get("AltText") or "").strip(),
         source_institution="U.S. National Park Service",
         institution_slug="nps",
         license="Public Domain",
@@ -200,17 +274,30 @@ def fetch_nps(
     """Fetch verified federal Public Domain photography from NPS NPGallery."""
     owns_client = client is None
     http = client or build_http_client()
+    q = query.strip() or "landscape"
     try:
         payload = get_json(
             http,
             NPS_SEARCH_URL,
-            params={"q": query.strip() or "landscape", "limit": limit},
+            params={
+                "Title": q,
+                "PrimaryType": "image",
+                "PageSize": limit,
+                "q": q,
+                "limit": limit,
+            },
         )
     finally:
         if owns_client:
             http.close()
 
-    rows = payload.get("items") or payload.get("results") or payload.get("data") or []
+    rows = (
+        payload.get("Results")
+        or payload.get("items")
+        or payload.get("results")
+        or payload.get("data")
+        or []
+    )
     works: list[RawWork] = []
     for item in rows[:limit]:
         if isinstance(item, dict):
