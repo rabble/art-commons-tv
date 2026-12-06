@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Callable
 from pathlib import Path
 
 import httpx
@@ -388,8 +389,13 @@ def validate_depicted_location(
     *,
     wikidata_lookup: bool = False,
     client: httpx.Client | None = None,
+    location_lookup: Callable[[str], dict[str, str] | None] | None = None,
 ) -> dict[str, str] | None:
-    """Validate and localize a depicted place string, rejecting non-geographic museum noise."""
+    """Validate and localize a depicted place string, rejecting non-geographic museum noise.
+
+    When ``wikidata_lookup`` is enabled, ``location_lookup`` (if given) replaces the direct
+    Wikidata call, e.g. with a SQLite-cached lookup.
+    """
     if not isinstance(raw, str):
         return None
     cleaned = re.sub(r"\s+", " ", raw).strip(" ,;:-")
@@ -413,7 +419,10 @@ def validate_depicted_location(
                 return dict(canonical)
 
     if wikidata_lookup:
-        enriched = _lookup_wikidata_place(cleaned, client=client)
+        if location_lookup is not None:
+            enriched = location_lookup(cleaned)
+        else:
+            enriched = _lookup_wikidata_place(cleaned, client=client)
         if enriched is not None:
             return enriched
 
@@ -711,6 +720,7 @@ def curate_work(
     cdn_base_url: str = "",
     wikidata_lookup: bool = False,
     client: httpx.Client | None = None,
+    location_lookup: Callable[[str], dict[str, str] | None] | None = None,
 ) -> CuratedArtwork | None:
     """Filter and enrich a RawWork into a schema-validated CuratedArtwork."""
     if image_path is not None and (work.width <= 0 or work.height <= 0):
@@ -728,6 +738,7 @@ def curate_work(
         work.raw_location,
         wikidata_lookup=wikidata_lookup,
         client=client,
+        location_lookup=location_lookup,
     )
     depicted_location = DepictedLocation(**loc_dict) if loc_dict else None
 

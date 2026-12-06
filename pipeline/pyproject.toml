@@ -14,6 +14,10 @@ dependencies = [
   "pydantic>=2.9.0",
 ]
 
+[project.optional-dependencies]
+# Direct S3-compatible R2 uploads for `commons-pipeline publish-r2` (falls back to wrangler without it).
+r2 = ["boto3>=1.35"]
+
 [dependency-groups]
 dev = [
   "pytest>=8.0.0",
