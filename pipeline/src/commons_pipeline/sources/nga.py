@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import httpx
 
 from commons_pipeline.models import RawWork, slugify_id
 from commons_pipeline.sources import build_http_client, get_json, safe_int
+from commons_pipeline.sources.bulk import download_to_cache, iter_csv_dicts, meets_resolution_floor
 
 NGA_SEARCH_URL = "https://www.nga.gov/api/v1/collection/search"
 NGA_IIIF_BASE = "https://api.nga.gov/iiif"
@@ -112,3 +115,89 @@ def fetch_nga(
             if normalized is not None:
                 works.append(normalized)
     return works
+
+
+# --------------------------------------------------------------------------- bulk
+
+NGA_OBJECTS_CSV_URL = "https://github.com/NationalGalleryOfArt/opendata/raw/main/data/objects.csv"
+NGA_IMAGES_CSV_URL = (
+    "https://github.com/NationalGalleryOfArt/opendata/raw/main/data/published_images.csv"
+)
+# Classification passes, best wall art first, so a capped run gets paintings before prints.
+NGA_BULK_CLASSIFICATION_ORDER: tuple[str, ...] = ("painting", "drawing", "photograph", "print")
+# Index of American Design watercolour renderings (~18k, mostly decorative objects) come last.
+_NGA_INDEX_OF_AMERICAN_DESIGN = "index of american design"
+_NGA_IMAGE_FIELDS = ("uuid", "iiifurl", "iiifthumburl", "width", "height")
+_NGA_OBJECT_FIELDS = (
+    "objectid",
+    "title",
+    "displaydate",
+    "medium",
+    "attribution",
+    "creditline",
+    "classification",
+)
+
+
+def load_nga_primary_images(images_csv: Path) -> dict[str, dict[str, str]]:
+    """Map objectid -> primary open-access image fields from ``published_images.csv``."""
+    images: dict[str, dict[str, str]] = {}
+    for row in iter_csv_dicts(images_csv):
+        if str(row.get("viewtype") or "").strip().lower() != "primary":
+            continue
+        if str(row.get("openaccess") or "").strip() != "1":
+            continue
+        object_id = str(row.get("depictstmsobjectid") or "").strip()
+        if not object_id or object_id in images:
+            continue
+        images[object_id] = {key: str(row.get(key) or "").strip() for key in _NGA_IMAGE_FIELDS}
+    return images
+
+
+def _nga_pass_rank(row: dict[str, str], order: tuple[str, ...]) -> int | None:
+    browse_class = str(row.get("visualbrowserclassification") or "").strip().lower()
+    if browse_class not in order:
+        return None
+    if str(row.get("classification") or "").strip().lower() == _NGA_INDEX_OF_AMERICAN_DESIGN:
+        return len(order)
+    return order.index(browse_class)
+
+
+def iter_nga_bulk(
+    client: httpx.Client,
+    *,
+    cache_dir: Path,
+    classification_order: tuple[str, ...] = NGA_BULK_CLASSIFICATION_ORDER,
+    objects_url: str = NGA_OBJECTS_CSV_URL,
+    images_url: str = NGA_IMAGES_CSV_URL,
+) -> Iterator[RawWork]:
+    """Stream open-access NGA works from the Open Data CSV dumps (downloaded once).
+
+    Joins ``published_images.depictstmsobjectid -> objects.objectid`` using only primary,
+    open-access image rows; the image row's IIIF uuid/urls and pixel size override the
+    object's (``objects.csv`` ``uuid`` is the object uuid, not an image id). Only the
+    ``visualbrowserclassification`` values in ``classification_order`` are kept, and
+    ``objects.csv`` is streamed once per class (a few seconds each) in that order.
+    """
+    nga_dir = Path(cache_dir) / "nga"
+    images_csv = download_to_cache(client, images_url, nga_dir / "published_images.csv")
+    objects_csv = download_to_cache(client, objects_url, nga_dir / "objects.csv")
+    images = load_nga_primary_images(images_csv)
+
+    for pass_rank in range(len(classification_order) + 1):
+        for row in iter_csv_dicts(objects_csv):
+            if _nga_pass_rank(row, classification_order) != pass_rank:
+                continue
+            if str(row.get("isvirtual") or "").strip() == "1":
+                continue
+            image = images.get(str(row.get("objectid") or "").strip())
+            if image is None:
+                continue
+            if not meets_resolution_floor(safe_int(image["width"]), safe_int(image["height"])):
+                continue
+            record: dict[str, Any] = {key: row.get(key) or "" for key in _NGA_OBJECT_FIELDS}
+            record.update(image)
+            record["openaccess"] = "1"
+            work = normalize_nga_record(record)
+            if work is not None:
+                yield work

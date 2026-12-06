@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import re
+import time
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import httpx
 
 from commons_pipeline.models import RawWork, slugify_id
 from commons_pipeline.sources import build_http_client, get_json, safe_int
+from commons_pipeline.sources.bulk import BULK_QUERIES, Throttle, get_json_with_retry
 
 LOC_SEARCH_URL = "https://www.loc.gov/pictures/search/"
 NPS_SEARCH_URL = "https://npgallery.nps.gov/api/search"
@@ -305,3 +308,109 @@ def fetch_nps(
             if normalized is not None:
                 works.append(normalized)
     return works
+
+
+# --------------------------------------------------------------------------- bulk
+
+
+def _loc_item_key(item: dict[str, Any]) -> str:
+    key = item.get("id") or item.get("url") or item.get("title") or ""
+    return str(key).strip()
+
+
+def _loc_has_next_page(payload: dict[str, Any]) -> bool:
+    """Best-effort read of LOC pagination; unknown shapes defer to the other guards."""
+    for key in ("pages", "pagination"):
+        block = payload.get(key)
+        if isinstance(block, dict) and "next" in block:
+            return bool(block.get("next"))
+    return True
+
+
+def iter_loc_bulk(
+    client: httpx.Client,
+    *,
+    queries: tuple[str, ...] = BULK_QUERIES,
+    page_size: int = 100,
+    max_pages_per_query: int = 50,
+    requests_per_second: float = 1.0,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Iterator[RawWork]:
+    """Page LOC Prints & Photographs search (``sp`` = 1-based page) for each query.
+
+    A query stops on an empty page, a page with no unseen results, an explicit
+    ``next: null`` in the pagination block, or ``max_pages_per_query``.
+    """
+    throttle = Throttle(requests_per_second, sleep=sleep)
+    for query in queries:
+        seen_keys: set[str] = set()
+        for page in range(1, max_pages_per_query + 1):
+            throttle.wait()
+            payload = get_json_with_retry(
+                client,
+                LOC_SEARCH_URL,
+                params={"fo": "json", "q": query, "c": page_size, "sp": page},
+                sleep=sleep,
+            )
+            payload = payload or {}
+            rows = [item for item in payload.get("results") or [] if isinstance(item, dict)]
+            fresh = [item for item in rows if _loc_item_key(item) not in seen_keys]
+            if not fresh:
+                break
+            for item in fresh:
+                seen_keys.add(_loc_item_key(item))
+                work = normalize_loc_item(item)
+                if work is not None:
+                    yield work
+            if not _loc_has_next_page(payload):
+                break
+
+
+def iter_nps_bulk(
+    client: httpx.Client,
+    *,
+    queries: tuple[str, ...] = BULK_QUERIES,
+    page_size: int = 100,
+    max_pages_per_query: int = 200,
+    requests_per_second: float = 2.0,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Iterator[RawWork]:
+    """Page NPGallery title search (``Page`` = 1-based) for each query, images only.
+
+    NPGallery clamps an out-of-range ``Page`` to the last page instead of returning an
+    empty list, so paging stops at ``PageCount`` (and on an empty or all-seen page).
+    """
+    throttle = Throttle(requests_per_second, sleep=sleep)
+    for query in queries:
+        seen_keys: set[str] = set()
+        for page in range(1, max_pages_per_query + 1):
+            throttle.wait()
+            payload = get_json_with_retry(
+                client,
+                NPS_SEARCH_URL,
+                params={
+                    "Title": query,
+                    "PrimaryType": "image",
+                    "PageSize": page_size,
+                    "Page": page,
+                },
+                sleep=sleep,
+            )
+            payload = payload or {}
+            rows = [item for item in payload.get("Results") or [] if isinstance(item, dict)]
+            fresh = []
+            for item in rows:
+                asset = item.get("Asset") if isinstance(item.get("Asset"), dict) else item
+                key = str(asset.get("AssetID") or asset.get("guid") or asset.get("id") or "")
+                if key and key not in seen_keys:
+                    seen_keys.add(key)
+                    fresh.append(item)
+            if not fresh:
+                break
+            for item in fresh:
+                work = normalize_nps_item(item)
+                if work is not None:
+                    yield work
+            page_count = safe_int(payload.get("PageCount"), default=-1)
+            if page_count >= 0 and page >= page_count:
+                break

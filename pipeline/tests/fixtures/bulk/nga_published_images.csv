@@ -1,0 +1,11 @@
+uuid,iiifurl,iiifthumburl,viewtype,sequence,width,height,maxpixels,openaccess,created,modified,depictstmsobjectid,assistivetext
+aaaa0001-0000-0000-0000-000000000001,https://api.nga.gov/iiif/aaaa0001-0000-0000-0000-000000000001,"https://api.nga.gov/iiif/aaaa0001-0000-0000-0000-000000000001/full/!200,200/0/default.jpg",primary,0,4000,3000,,1,,,101,"A river at dusk.
+Second line, with ""quotes""."
+aaaa0001-0000-0000-0000-000000000099,https://api.nga.gov/iiif/aaaa0001-0000-0000-0000-000000000099,"https://api.nga.gov/iiif/aaaa0001-0000-0000-0000-000000000099/full/!200,200/0/default.jpg",alternate,0,5000,5000,,1,,,101,An image.
+aaaa0002-0000-0000-0000-000000000002,https://api.nga.gov/iiif/aaaa0002-0000-0000-0000-000000000002,"https://api.nga.gov/iiif/aaaa0002-0000-0000-0000-000000000002/full/!200,200/0/default.jpg",primary,0,1200,900,,1,,,102,An image.
+aaaa0003-0000-0000-0000-000000000003,https://api.nga.gov/iiif/aaaa0003-0000-0000-0000-000000000003,"https://api.nga.gov/iiif/aaaa0003-0000-0000-0000-000000000003/full/!200,200/0/default.jpg",primary,0,3000,2400,,1,,,103,An image.
+aaaa0004-0000-0000-0000-000000000004,https://api.nga.gov/iiif/aaaa0004-0000-0000-0000-000000000004,"https://api.nga.gov/iiif/aaaa0004-0000-0000-0000-000000000004/full/!200,200/0/default.jpg",primary,0,3000,2400,,0,,,104,An image.
+aaaa0005-0000-0000-0000-000000000005,https://api.nga.gov/iiif/aaaa0005-0000-0000-0000-000000000005,"https://api.nga.gov/iiif/aaaa0005-0000-0000-0000-000000000005/full/!200,200/0/default.jpg",primary,0,2400,3000,,1,,,105,An image.
+aaaa0006-0000-0000-0000-000000000006,https://api.nga.gov/iiif/aaaa0006-0000-0000-0000-000000000006,"https://api.nga.gov/iiif/aaaa0006-0000-0000-0000-000000000006/full/!200,200/0/default.jpg",primary,0,3000,2000,,1,,,106,An image.
+aaaa0007-0000-0000-0000-000000000007,https://api.nga.gov/iiif/aaaa0007-0000-0000-0000-000000000007,"https://api.nga.gov/iiif/aaaa0007-0000-0000-0000-000000000007/full/!200,200/0/default.jpg",primary,0,3000,2000,,1,,,107,An image.
+aaaa0008-0000-0000-0000-000000000008,https://api.nga.gov/iiif/aaaa0008-0000-0000-0000-000000000008,"https://api.nga.gov/iiif/aaaa0008-0000-0000-0000-000000000008/full/!200,200/0/default.jpg",alternate,0,3000,2000,,1,,,108,An image.

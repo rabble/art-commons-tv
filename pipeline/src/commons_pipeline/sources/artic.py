@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import httpx
 
+from commons_pipeline.curate import DEFAULT_USER_AGENT
 from commons_pipeline.models import RawWork, slugify_id
 from commons_pipeline.sources import build_http_client, get_json, safe_int
+from commons_pipeline.sources.bulk import Throttle, get_json_with_retry
 
 ARTIC_API_URL = "https://api.artic.edu/api/v1/artworks/search"
+ARTIC_LISTING_URL = "https://api.artic.edu/api/v1/artworks"
 DEFAULT_ARTIC_IIIF_URL = "https://www.artic.edu/iiif/2"
 _FIELDS = (
     "id,title,artist_title,date_display,medium_display,artwork_type_title,"
@@ -111,3 +116,48 @@ def fetch_artic(
             if normalized is not None:
                 works.append(normalized)
     return works
+
+
+# --------------------------------------------------------------------------- bulk
+
+
+def iter_artic_bulk(
+    client: httpx.Client,
+    *,
+    page_size: int = 100,
+    start_page: int = 1,
+    max_pages: int | None = None,
+    requests_per_second: float = 1.0,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Iterator[RawWork]:
+    """Page the plain AIC listing endpoint (all ~133k records) and keep PD works with images.
+
+    The listing endpoint pages past the /search 10k window (spec 7.10), so filtering on
+    ``is_public_domain`` and ``image_id`` happens locally. AIC asks anonymous clients to
+    stay near 60 requests/minute, hence the 1 req/s default.
+    """
+    throttle = Throttle(requests_per_second, sleep=sleep)
+    page = start_page
+    pages_fetched = 0
+    while max_pages is None or pages_fetched < max_pages:
+        throttle.wait()
+        payload = get_json_with_retry(
+            client,
+            ARTIC_LISTING_URL,
+            params={"page": page, "limit": page_size, "fields": _FIELDS},
+            headers={"AIC-User-Agent": DEFAULT_USER_AGENT},
+            sleep=sleep,
+        )
+        pages_fetched += 1
+        payload = payload or {}
+        iiif_base = str((payload.get("config") or {}).get("iiif_url") or DEFAULT_ARTIC_IIIF_URL)
+        rows = payload.get("data") or []
+        for item in rows:
+            if isinstance(item, dict) and item.get("is_public_domain") is True and item.get("image_id"):
+                work = normalize_artic_item(item, iiif_base_url=iiif_base)
+                if work is not None:
+                    yield work
+        total_pages = safe_int((payload.get("pagination") or {}).get("total_pages"), default=-1)
+        if not rows or (total_pages >= 0 and page >= total_pages):
+            break
+        page += 1

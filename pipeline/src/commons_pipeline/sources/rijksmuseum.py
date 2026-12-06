@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import re
+import time
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import httpx
@@ -11,6 +13,7 @@ import httpx
 from commons_pipeline.curate import DEFAULT_USER_AGENT
 from commons_pipeline.models import RawWork, slugify_id
 from commons_pipeline.sources import build_http_client, get_json, safe_int
+from commons_pipeline.sources.bulk import Throttle, get_json_with_retry
 
 RIJKS_API_URL = "https://www.rijksmuseum.nl/api/en/collection"
 RIJKS_LINKED_ART_SEARCH_URL = "https://data.rijksmuseum.nl/search/collection"
@@ -235,6 +238,104 @@ def _resolve_linked_art_license(vis: dict[str, Any]) -> str | None:
     return None
 
 
+def _resolve_linked_art_entry(
+    http: httpx.Client,
+    entry_id: str,
+    object_type: str,
+    fetch_json: Callable[[str], dict[str, Any] | None] | None = None,
+) -> RawWork | None:
+    """Resolve one Linked Art search hit (object -> visual item -> digital object).
+
+    ``fetch_json`` overrides the plain GET (the bulk harvester passes a retrying one);
+    it may return None for a missing document.
+    """
+    fetch = fetch_json or (lambda url: _get_linked_art_json(http, url))
+    try:
+        obj = fetch(entry_id)
+    except (httpx.HTTPError, ValueError):
+        return None
+    if obj is None:
+        return None
+
+    object_number = _extract_linked_art_object_number(obj)
+    title = _extract_linked_art_title(obj)
+    if not object_number or not title:
+        return None
+
+    shows = obj.get("shows") or []
+    vis_id = str(shows[0].get("id") or "") if shows and isinstance(shows[0], dict) else ""
+    if not vis_id:
+        return None
+    try:
+        vis = fetch(vis_id)
+    except (httpx.HTTPError, ValueError):
+        return None
+    if vis is None:
+        return None
+
+    license_label = _resolve_linked_art_license(vis)
+    if license_label is None:
+        return None
+
+    dig_list = vis.get("digitally_shown_by") or []
+    dig_id = (
+        str(dig_list[0].get("id") or "")
+        if dig_list and isinstance(dig_list[0], dict)
+        else ""
+    )
+    if not dig_id:
+        return None
+    try:
+        dig = fetch(dig_id)
+    except (httpx.HTTPError, ValueError):
+        return None
+    if dig is None:
+        return None
+
+    access_points = dig.get("access_point") or []
+    raw_img = (
+        str(access_points[0].get("id") or "").strip()
+        if access_points and isinstance(access_points[0], dict)
+        else ""
+    )
+    if not raw_img.startswith("https://"):
+        return None
+
+    match = _IIIF_MICR_FULL_RE.match(raw_img)
+    if match:
+        iiif_prefix = match.group(1)
+        image_url = f"{iiif_prefix}/full/1920,/0/default.jpg"
+        thumb_url = f"{iiif_prefix}/full/480,/0/default.jpg"
+    else:
+        image_url = raw_img
+        thumb_url = raw_img
+
+    artist, year = _extract_linked_art_artist_and_year(obj, http)
+    obj_type = _extract_linked_art_type(obj) or object_type
+    source_url = f"https://www.rijksmuseum.nl/en/collection/{object_number}"
+    attribution = f"{artist}, {title}, {year}. Rijksmuseum, Amsterdam, {license_label}."
+
+    return RawWork(
+        id=slugify_id("rijks", object_number),
+        title=title,
+        artist=artist,
+        year=year,
+        medium=obj_type.capitalize(),
+        object_type=obj_type.capitalize(),
+        source_institution="Rijksmuseum",
+        institution_slug="rijksmuseum",
+        license=license_label,
+        attribution_text=attribution,
+        source_url=source_url,
+        image_url=image_url,
+        thumb_url=thumb_url,
+        width=0,
+        height=0,
+        raw_location=None,
+        subjects=[obj_type] if obj_type else [],
+    )
+
+
 def fetch_rijksmuseum_linked_art(
     *,
     query: str = "landscape",
@@ -274,86 +375,9 @@ def fetch_rijksmuseum_linked_art(
                     break
                 if not isinstance(entry, dict) or not entry.get("id"):
                     continue
-                try:
-                    obj = _get_linked_art_json(http, str(entry["id"]))
-                except (httpx.HTTPError, ValueError):
-                    continue
-
-                object_number = _extract_linked_art_object_number(obj)
-                title = _extract_linked_art_title(obj)
-                if not object_number or not title:
-                    continue
-
-                shows = obj.get("shows") or []
-                vis_id = str(shows[0].get("id") or "") if shows and isinstance(shows[0], dict) else ""
-                if not vis_id:
-                    continue
-                try:
-                    vis = _get_linked_art_json(http, vis_id)
-                except (httpx.HTTPError, ValueError):
-                    continue
-
-                license_label = _resolve_linked_art_license(vis)
-                if license_label is None:
-                    continue
-
-                dig_list = vis.get("digitally_shown_by") or []
-                dig_id = (
-                    str(dig_list[0].get("id") or "")
-                    if dig_list and isinstance(dig_list[0], dict)
-                    else ""
-                )
-                if not dig_id:
-                    continue
-                try:
-                    dig = _get_linked_art_json(http, dig_id)
-                except (httpx.HTTPError, ValueError):
-                    continue
-
-                access_points = dig.get("access_point") or []
-                raw_img = (
-                    str(access_points[0].get("id") or "").strip()
-                    if access_points and isinstance(access_points[0], dict)
-                    else ""
-                )
-                if not raw_img.startswith("https://"):
-                    continue
-
-                match = _IIIF_MICR_FULL_RE.match(raw_img)
-                if match:
-                    iiif_prefix = match.group(1)
-                    image_url = f"{iiif_prefix}/full/1920,/0/default.jpg"
-                    thumb_url = f"{iiif_prefix}/full/480,/0/default.jpg"
-                else:
-                    image_url = raw_img
-                    thumb_url = raw_img
-
-                artist, year = _extract_linked_art_artist_and_year(obj, http)
-                obj_type = _extract_linked_art_type(obj) or object_type
-                source_url = f"https://www.rijksmuseum.nl/en/collection/{object_number}"
-                attribution = f"{artist}, {title}, {year}. Rijksmuseum, Amsterdam, {license_label}."
-
-                works.append(
-                    RawWork(
-                        id=slugify_id("rijks", object_number),
-                        title=title,
-                        artist=artist,
-                        year=year,
-                        medium=obj_type.capitalize(),
-                        object_type=obj_type.capitalize(),
-                        source_institution="Rijksmuseum",
-                        institution_slug="rijksmuseum",
-                        license=license_label,
-                        attribution_text=attribution,
-                        source_url=source_url,
-                        image_url=image_url,
-                        thumb_url=thumb_url,
-                        width=0,
-                        height=0,
-                        raw_location=None,
-                        subjects=[obj_type] if obj_type else [],
-                    )
-                )
+                work = _resolve_linked_art_entry(http, str(entry["id"]), object_type)
+                if work is not None:
+                    works.append(work)
 
             next_block = page.get("next")
             next_url = (
@@ -407,3 +431,67 @@ def fetch_rijksmuseum(
             if normalized is not None:
                 works.append(normalized)
     return works
+
+
+# --------------------------------------------------------------------------- bulk
+
+RIJKS_BULK_TYPES: tuple[str, ...] = ("painting", "print", "drawing", "photograph")
+
+
+def iter_rijksmuseum_bulk(
+    client: httpx.Client,
+    *,
+    types: tuple[str, ...] = RIJKS_BULK_TYPES,
+    entries_per_second: float = 5.0,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Iterator[RawWork]:
+    """Follow Linked Art ``next`` links for each object type, resolving each hit lazily.
+
+    Each hit costs 3-4 follow-up requests (object, visual item, digital object, and
+    sometimes the maker), so ``entries_per_second`` throttles per hit, not per request.
+    Search hits already seen in this run are skipped before any follow-up request.
+    """
+    throttle = Throttle(entries_per_second, sleep=sleep)
+    accept = {"Accept": "application/ld+json, application/json"}
+
+    def fetch_json(url: str) -> dict[str, Any] | None:
+        return get_json_with_retry(client, url, headers=accept, sleep=sleep)
+
+    seen_entries: set[str] = set()
+    for object_type in types:
+        next_url: str | None = RIJKS_LINKED_ART_SEARCH_URL
+        params: dict[str, Any] | None = {"imageAvailable": "true", "type": object_type}
+        visited_pages: set[str] = set()
+        while next_url:
+            page = get_json_with_retry(
+                client,
+                next_url,
+                params=params,
+                headers=accept,
+                sleep=sleep,
+            )
+            params = None
+            items = (page or {}).get("orderedItems") or []
+            if not items:
+                break
+            for entry in items:
+                if not isinstance(entry, dict) or not entry.get("id"):
+                    continue
+                entry_id = str(entry["id"])
+                if entry_id in seen_entries:
+                    continue
+                seen_entries.add(entry_id)
+                throttle.wait()
+                work = _resolve_linked_art_entry(client, entry_id, object_type, fetch_json)
+                if work is not None:
+                    yield work
+            next_block = (page or {}).get("next")
+            candidate = (
+                str(next_block.get("id") or "")
+                if isinstance(next_block, dict) and next_block.get("id")
+                else None
+            )
+            if candidate is None or candidate in visited_pages:
+                break
+            visited_pages.add(candidate)
+            next_url = candidate

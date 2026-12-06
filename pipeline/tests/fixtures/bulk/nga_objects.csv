@@ -1,0 +1,12 @@
+objectid,uuid,accessioned,accessionnum,locationid,title,displaydate,beginyear,endyear,visualbrowsertimespan,medium,dimensions,inscription,markings,attributioninverted,attribution,provenancetext,creditline,classification,subclassification,visualbrowserclassification,parentid,isvirtual,departmentabbr,portfolio,series,volume,watermarks,lastdetectedmodification,wikidataid,customprinturl
+102,0bj00102-object-uuid,1,1937.1.102,,Small Print,1850,,,,etching,,,,"Artist, Test",Test Artist,,Gift of Someone,Print,,print,,0,,,,,,,,
+101,0bj00101-object-uuid,1,1937.1.101,,River at Dusk,1850,,,,oil on canvas,,,,"Artist, Test",Test Artist,"Line one of provenance;
+
+[1] Footnote with ""quotes"", commas, and
+newlines.",Gift of Someone,Painting,,painting,,0,,,,,,,,
+103,0bj00103-object-uuid,1,1937.1.103,,Bronze Horse,1850,,,,bronze,,,,"Artist, Test",Test Artist,,Gift of Someone,Sculpture,,sculpture,,0,,,,,,,,
+104,0bj00104-object-uuid,1,1937.1.104,,Closed Painting,1850,,,,oil on canvas,,,,"Artist, Test",Test Artist,,Gift of Someone,Painting,,painting,,0,,,,,,,,
+105,0bj00105-object-uuid,1,1937.1.105,,Stoneware Jug,1850,,,,watercolor and graphite on paperboard,,,,"Artist, Test",Test Artist,,Gift of Someone,Index of American Design,Drawing,drawing,,0,,,,,,,,
+106,0bj00106-object-uuid,1,1937.1.106,,Harbor View,1850,,,,etching,,,,"Artist, Test",Test Artist,,Gift of Someone,Print,,print,,0,,,,,,,,
+107,0bj00107-object-uuid,1,1937.1.107,,Virtual Painting,1850,,,,oil on canvas,,,,"Artist, Test",Test Artist,,Gift of Someone,Painting,,painting,,1,,,,,,,,
+108,0bj00108-object-uuid,1,1937.1.108,,Painting Without Primary,1850,,,,oil on canvas,,,,"Artist, Test",Test Artist,,Gift of Someone,Painting,,painting,,0,,,,,,,,

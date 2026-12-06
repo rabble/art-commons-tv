@@ -2,12 +2,25 @@
 
 from __future__ import annotations
 
+import logging
+import time
+from collections.abc import Callable, Container, Iterator
+from pathlib import Path
 from typing import Any
 
 import httpx
 
+from commons_pipeline.curate import _PICTURE_MEDIUM_OR_TYPE_RE, is_wall_worthy
 from commons_pipeline.models import RawWork, slugify_id
 from commons_pipeline.sources import build_http_client, get_json, polite_sleep, safe_int
+from commons_pipeline.sources.bulk import (
+    Throttle,
+    download_to_cache,
+    get_json_with_retry,
+    iter_csv_dicts,
+)
+
+logger = logging.getLogger(__name__)
 
 MET_BASE_URL = "https://collectionapi.metmuseum.org/public/collection/v1"
 MET_SEARCH_URL = "https://collectionapi.metmuseum.org/public/collection/v1.1/search"
@@ -113,3 +126,111 @@ def fetch_met(
         if owns_client:
             http.close()
     return works
+
+
+# --------------------------------------------------------------------------- bulk
+
+MET_OBJECTS_CSV_URL = (
+    "https://media.githubusercontent.com/media/metmuseum/openaccess/master/MetObjects.csv"
+)
+# Consecutive object fetches that may fail (after retries) before the harvest aborts.
+MET_MAX_CONSECUTIVE_FAILURES = 10
+# Low-yield classifications (trade/baseball/visiting cards, ornament pattern books) go last.
+_MET_LOW_PRIORITY_RE = ("ephemera", "ornament", "books", "codices")
+
+
+def met_csv_candidate_rank(row: dict[str, str]) -> int | None:
+    """Rank a ``MetObjects.csv`` row for fetching, or None when it cannot be wall art.
+
+    Applies, before any HTTP, the same metadata gate ``curate.is_wall_worthy`` will apply
+    to the normalized API object (``object_type = Classification or Object Name``), and
+    requires a picture-like classification/object name/medium. Rank 0 = highlights and
+    paintings, 1 = other single-classification pictures, 2 = everything else.
+    """
+    if str(row.get("Is Public Domain") or "").strip().lower() != "true":
+        return None
+    object_id = str(row.get("Object ID") or "").strip()
+    if not object_id.isdigit():
+        return None
+    # Many rows (notably Asian Art) have an empty CSV Title while the API object has one,
+    # so an empty title is probed as "Untitled"; normalize_met_object drops untitled works.
+    title = str(row.get("Title") or "").strip() or "Untitled"
+    classification = str(row.get("Classification") or "").strip()
+    object_name = str(row.get("Object Name") or "").strip()
+    medium = str(row.get("Medium") or "").strip()
+    picture_text = " ".join(part for part in (classification, object_name, medium) if part)
+    if not _PICTURE_MEDIUM_OR_TYPE_RE.search(picture_text):
+        return None
+    probe = RawWork(
+        id=slugify_id("met", object_id),
+        title=title,
+        medium=medium,
+        object_type=classification or object_name,
+        department=str(row.get("Department") or "").strip(),
+        institution_slug="met",
+        license="CC0 1.0",
+        source_url="https://www.metmuseum.org/",
+        image_url="https://images.metmuseum.org/",
+        width=1600,
+        height=1600,
+    )
+    if not is_wall_worthy(probe):
+        return None
+    lowered = classification.lower()
+    if str(row.get("Is Highlight") or "").strip().lower() == "true" or lowered == "paintings":
+        return 0
+    if "|" in classification or any(token in lowered for token in _MET_LOW_PRIORITY_RE):
+        return 2
+    return 1
+
+
+def iter_met_candidate_ids(objects_csv: Path, *, tiers: int = 3) -> Iterator[str]:
+    """Stream candidate Object IDs from ``MetObjects.csv``, one CSV pass per rank tier."""
+    for tier in range(tiers):
+        for row in iter_csv_dicts(objects_csv):
+            if met_csv_candidate_rank(row) == tier:
+                yield str(row["Object ID"]).strip()
+
+
+def iter_met_bulk(
+    client: httpx.Client,
+    *,
+    cache_dir: Path,
+    requests_per_second: float = 20.0,
+    skip_ids: Container[str] | None = None,
+    csv_url: str = MET_OBJECTS_CSV_URL,
+    max_attempts: int = 5,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Iterator[RawWork]:
+    """Stream CC0 Met works: pre-filter ``MetObjects.csv``, then fetch each object (throttled).
+
+    ``skip_ids`` (e.g. ids already in the state DB) are skipped before any request.
+    404s are skipped; 429/5xx are retried with backoff; an object that still fails is
+    logged and skipped unless ``MET_MAX_CONSECUTIVE_FAILURES`` fail in a row.
+    """
+    objects_csv = download_to_cache(client, csv_url, Path(cache_dir) / "met" / "MetObjects.csv")
+    throttle = Throttle(requests_per_second, sleep=sleep)
+    consecutive_failures = 0
+    for object_id in iter_met_candidate_ids(objects_csv):
+        if skip_ids is not None and slugify_id("met", object_id) in skip_ids:
+            continue
+        throttle.wait()
+        try:
+            payload = get_json_with_retry(
+                client,
+                f"{MET_BASE_URL}/objects/{object_id}",
+                max_attempts=max_attempts,
+                sleep=sleep,
+            )
+        except (httpx.HTTPError, ValueError) as exc:
+            consecutive_failures += 1
+            logger.warning("Met object %s failed: %s", object_id, exc)
+            if consecutive_failures >= MET_MAX_CONSECUTIVE_FAILURES:
+                raise
+            continue
+        consecutive_failures = 0
+        if payload is None:
+            continue
+        work = normalize_met_object(payload)
+        if work is not None:
+            yield work

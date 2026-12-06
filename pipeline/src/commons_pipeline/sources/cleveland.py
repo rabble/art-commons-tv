@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import re
+import time
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import httpx
 
 from commons_pipeline.models import RawWork, slugify_id
 from commons_pipeline.sources import build_http_client, get_json, safe_int
+from commons_pipeline.sources.bulk import Throttle, get_json_with_retry
 
 CMA_API_URL = "https://openaccess-api.clevelandart.org/api/artworks/"
 _CREATOR_PARENS_RE = re.compile(r"\s*\([^)]*\)\s*$")
@@ -120,3 +123,57 @@ def fetch_cleveland(
             if normalized is not None:
                 works.append(normalized)
     return works
+
+
+# --------------------------------------------------------------------------- bulk
+
+# The API accepts one ``type`` per request (comma/pipe lists return 0 rows), so the bulk
+# harvester pages through each wall-art type in turn.
+CMA_BULK_TYPES: tuple[str, ...] = ("Painting", "Drawing", "Photograph", "Print")
+# Only the fields normalize_cleveland_item reads (full records are ~10x larger). Note the
+# API 500s on unknown field names such as ``depicted_location``.
+CMA_BULK_FIELDS = (
+    "id,title,share_license_status,images,url,creators,creation_date,creditline,"
+    "culture,type,department,technique,find_spot"
+)
+
+
+def iter_cleveland_bulk(
+    client: httpx.Client,
+    *,
+    types: tuple[str, ...] = CMA_BULK_TYPES,
+    page_size: int = 1000,
+    requests_per_second: float = 2.0,
+    timeout: float = 120.0,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Iterator[RawWork]:
+    """Page through every CC0 + has-image CMA artwork of each type with ``skip``."""
+    throttle = Throttle(requests_per_second, sleep=sleep)
+    for object_type in types:
+        skip = 0
+        while True:
+            throttle.wait()
+            payload = get_json_with_retry(
+                client,
+                CMA_API_URL,
+                params={
+                    "cc0": 1,
+                    "has_image": 1,
+                    "type": object_type,
+                    "limit": page_size,
+                    "skip": skip,
+                    "fields": CMA_BULK_FIELDS,
+                },
+                timeout=timeout,
+                sleep=sleep,
+            )
+            rows = (payload or {}).get("data") or []
+            for item in rows:
+                if isinstance(item, dict):
+                    work = normalize_cleveland_item(item)
+                    if work is not None:
+                        yield work
+            skip += len(rows)
+            total = safe_int(((payload or {}).get("info") or {}).get("total"), default=-1)
+            if len(rows) < page_size or (total >= 0 and skip >= total):
+                break
