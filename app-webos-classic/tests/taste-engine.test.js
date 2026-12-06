@@ -13,6 +13,7 @@ const {
   HIDE_DELTA,
   MIN_TAG_SCORE,
   MAX_TAG_SCORE,
+  MAX_TAG_SCORES,
 } = require('../js/taste-engine.js');
 
 function createMemoryStorage(initial) {
@@ -535,4 +536,136 @@ test('recentSeenMicros cap keeps a re-shown work across 2000 later shows', funct
   assert.equal(engine.hasSeen('other-2'), true);
   const persisted = JSON.parse(storage.getItem('commons_frame.taste_profile.v1'));
   assert.equal(Object.keys(persisted.recent_seen_micros).length, 2000);
+});
+
+const PROFILE_KEY = 'commons_frame.taste_profile.v1';
+
+// Persisted tag_scores is an ordered [[tag, score], ...] array, least-recently touched first.
+function persistedTagScores(storage) {
+  return JSON.parse(storage.getItem(PROFILE_KEY)).tag_scores;
+}
+
+function persistedTagKeys(storage) {
+  return persistedTagScores(storage).map(function (pair) { return pair[0]; });
+}
+
+function orderedScores(prefix, n, score) {
+  const out = [];
+  for (let i = 0; i < n; i += 1) out.push([prefix + String(i).padStart(3, '0'), score]);
+  return out;
+}
+
+function engineWithScores(tagScores) {
+  const storage = createMemoryStorage({
+    [PROFILE_KEY]: JSON.stringify({ tag_scores: tagScores }),
+  });
+  return { storage: storage, engine: createTasteEngine(storage, createSequenceRng([0.5])) };
+}
+
+test('MAX_TAG_SCORES caps tag_scores at 600', function () {
+  assert.equal(MAX_TAG_SCORES, 600);
+});
+
+test('a new tag added when 600 strong tags exist survives and the oldest-touched tags are evicted', function () {
+  const old = orderedScores('old-', 600, MAX_TAG_SCORE);
+  const { storage, engine } = engineWithScores(old);
+  const art = makeArtwork({
+    id: 'liked',
+    tags: ['fresh-one', 'fresh-two'],
+    categories: ['seascapes'],
+    institution_slug: 'nga',
+    mood: 'cool',
+    artist: 'New Painter',
+  });
+  const newTags = engine.featureTagsFor(art);
+  assert.ok(newTags.length > 1);
+  engine.recordDwell(art);
+
+  const keys = persistedTagKeys(storage);
+  assert.equal(keys.length, 600);
+  // The weak (+0.25) new tags are kept, as the most recently touched, at the end.
+  assert.deepEqual(keys.slice(600 - newTags.length), newTags);
+  newTags.forEach(function (tag) { assert.equal(engine.tagScore(tag), DWELL_DELTA, tag); });
+  // The strong but least-recently touched tags went first.
+  for (let i = 0; i < newTags.length; i += 1) {
+    assert.equal(engine.tagScore(old[i][0]), 0, old[i][0] + ' evicted');
+    assert.equal(keys.indexOf(old[i][0]), -1);
+  }
+  assert.equal(engine.tagScore(old[newTags.length][0]), MAX_TAG_SCORE);
+  assert.equal(keys[0], old[newTags.length][0]);
+});
+
+test('re-touching an old tag protects it from eviction', function () {
+  const old = orderedScores('old-', 600, 1);
+  const { storage, engine } = engineWithScores(old);
+  // Touch the oldest tag (old-000) together with some brand-new tags.
+  const art = makeArtwork({ id: 'retouch', tags: ['old-000'], artist: 'Someone' });
+  const tags = engine.featureTagsFor(art);
+  const fresh = tags.filter(function (t) { return t !== 'old-000'; });
+  assert.ok(fresh.length > 0);
+  engine.recordLike(art);
+
+  assert.equal(engine.tagScore('old-000'), 1 + LIKE_DELTA);
+  const keys = persistedTagKeys(storage);
+  assert.equal(keys.length, 600);
+  assert.ok(keys.indexOf('old-000') >= 600 - tags.length, 'old-000 moved to the recent end');
+  // The next-oldest tags were evicted instead.
+  for (let i = 1; i <= fresh.length; i += 1) {
+    assert.equal(engine.tagScore(old[i][0]), 0, old[i][0] + ' evicted');
+  }
+  assert.equal(engine.tagScore(old[fresh.length + 1][0]), 1);
+});
+
+test('hydrate with more than 600 tags keeps the last 600 in stored order, integer-like tags included', function () {
+  const stored = orderedScores('t', 700, 0.5);
+  // Integer-like tags late in the order must not be hoisted to the front.
+  stored[650] = ['1890', 2];
+  stored[699] = ['42', -1];
+  const { storage, engine } = engineWithScores(stored);
+  for (let i = 0; i < 100; i += 1) assert.equal(engine.tagScore(stored[i][0]), 0, stored[i][0]);
+  assert.equal(engine.tagScore('1890'), 2);
+  assert.equal(engine.tagScore('42'), -1);
+  assert.equal(engine.tagScore(stored[100][0]), 0.5);
+
+  engine.recordShown(makeArtwork({ id: 'x' }), 1000);
+  assert.deepEqual(persistedTagScores(storage), stored.slice(100));
+});
+
+test('legacy object-form tag_scores still hydrate, capped by key order', function () {
+  const obj = {};
+  for (let i = 0; i < 650; i += 1) obj['legacy-' + String(i).padStart(3, '0')] = 1;
+  const { storage, engine } = engineWithScores(obj);
+  assert.equal(engine.tagScore('legacy-049'), 0);
+  assert.equal(engine.tagScore('legacy-050'), 1);
+  engine.recordShown(makeArtwork({ id: 'x' }), 1000);
+  const keys = persistedTagKeys(storage);
+  assert.equal(keys.length, 600);
+  assert.equal(keys[0], 'legacy-050');
+  assert.equal(keys[599], 'legacy-649');
+});
+
+test('integer-like tags keep their recency across a persist and re-hydrate', function () {
+  const { storage, engine } = engineWithScores(orderedScores('k', 595, 1));
+  const art = makeArtwork({ id: 'year', tags: ['1890'], artist: 'Painter Y' });
+  const touched = engine.featureTagsFor(art);
+  engine.recordDwell(art);
+  // Re-hydrate from storage: '1890' must still be among the most recent, not the oldest.
+  const engine2 = createTasteEngine(storage, createSequenceRng([0.5]));
+  engine2.recordShown(makeArtwork({ id: 'y' }), 1000);
+  const keys = persistedTagKeys(storage);
+  assert.deepEqual(keys.slice(keys.length - touched.length), touched);
+  // Push past the cap: the oldest k-tags are evicted, '1890' survives.
+  engine2.recordDwell(makeArtwork({
+    id: 'more', tags: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'], artist: 'Other',
+  }));
+  assert.equal(engine2.tagScore('1890'), DWELL_DELTA);
+  assert.equal(engine2.tagScore('k000'), 0);
+  assert.equal(persistedTagKeys(storage).length, 600);
+});
+
+test('tag_scores at exactly the cap are left untouched', function () {
+  const scores = orderedScores('t', 600, 0.3);
+  const { storage, engine } = engineWithScores(scores);
+  engine.recordShown(makeArtwork({ id: 'x' }), 1000);
+  assert.deepEqual(persistedTagScores(storage), scores);
 });

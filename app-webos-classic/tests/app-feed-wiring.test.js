@@ -392,3 +392,58 @@ test('reset taste profile restores a fully hidden feed after a restart', functio
   // Reset clears favorites, so the snapshot is cleared too.
   assert.equal(storage.getItem('commons_frame.favorites_snapshot.v1'), null);
 });
+
+test('favorites only present in the legacy cached catalog survive the upgrade into the snapshot', function () {
+  const legacyFav = makeArtwork('legacy-fav', { institution_slug: 'loc' });
+  const legacyOther = makeArtwork('legacy-other', { institution_slug: 'loc' });
+  const snapFav = makeArtwork('snap-fav', { institution_slug: 'loc' });
+  const storage = createMemoryStorage({
+    'commons_frame.frame_settings.v1': JSON.stringify({ active_feed_id: 'favorites' }),
+    'commons_frame.taste_profile.v1': JSON.stringify({ favorite_ids: ['snap-fav', 'legacy-fav'] }),
+    'commons_frame.favorites_snapshot.v1': JSON.stringify([snapFav]),
+    'commons_frame.cached_catalog.v1': JSON.stringify({
+      version: 1,
+      generated_at: '2026-01-01T00:00:00Z',
+      artworks: [legacyOther, legacyFav],
+    }),
+    'commons_frame.cached_catalog_sha.v1': 'deadbeef',
+  });
+  const app = bootApp({ storage: storage, base: '' });
+
+  assert.equal(storage.getItem('commons_frame.cached_catalog.v1'), null);
+  assert.equal(storage.getItem('commons_frame.cached_catalog_sha.v1'), null);
+  const snap = JSON.parse(storage.getItem('commons_frame.favorites_snapshot.v1'));
+  const ids = snap.map(function (a) { return a.id; });
+  assert.deepEqual(ids.slice().sort(), ['legacy-fav', 'snap-fav']);
+  assert.ok(ids.indexOf('legacy-other') === -1);
+  const rescued = snap.find(function (a) { return a.id === 'legacy-fav'; });
+  assert.equal(rescued.image_url, legacyFav.image_url);
+  assert.equal(rescued.title, legacyFav.title);
+
+  // The favorites feed plays only favorites, now including the rescued one.
+  const favSrcs = new Set([legacyFav.image_url, snapFav.image_url]);
+  assert.ok(favSrcs.has(app.displayedSrc()), 'expected a favorite, got ' + app.displayedSrc());
+  const seen = new Set([app.displayedSrc()]);
+  for (let i = 0; i < 6; i += 1) {
+    app.loadCurrentImage();
+    app.sendKey(39, 'ArrowRight');
+    seen.add(app.displayedSrc());
+  }
+  assert.ok(seen.has(legacyFav.image_url), 'rescued favorite plays in the favorites feed');
+  assert.ok(!seen.has(legacyOther.image_url));
+});
+
+test('a malformed legacy cache entry does not block rescuing the other favorites', function () {
+  const good = makeArtwork('legacy-good', { institution_slug: 'loc' });
+  const broken = makeArtwork('legacy-broken', { license: 'All rights reserved' });
+  const storage = createMemoryStorage({
+    'commons_frame.frame_settings.v1': JSON.stringify({ active_feed_id: 'favorites' }),
+    'commons_frame.taste_profile.v1': JSON.stringify({ favorite_ids: ['legacy-good', 'legacy-broken'] }),
+    'commons_frame.cached_catalog.v1': JSON.stringify({ version: 1, artworks: [broken, good] }),
+  });
+  const app = bootApp({ storage: storage, base: '' });
+  assert.equal(storage.getItem('commons_frame.cached_catalog.v1'), null);
+  const snap = JSON.parse(storage.getItem('commons_frame.favorites_snapshot.v1'));
+  assert.deepEqual(snap.map(function (a) { return a.id; }), ['legacy-good']);
+  assert.equal(app.displayedSrc(), good.image_url);
+});

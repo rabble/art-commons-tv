@@ -346,6 +346,34 @@
     safeStorageRemove(storage, CACHE_SHA_KEY);
   }
 
+  // Non-destructive read of the legacy cached catalog for the upgrade path: validates each
+  // artwork on its own so one bad entry cannot drop the rest. Returns [] when absent/corrupt.
+  function readLegacyCachedArtworks(storage, cdnBaseUrl) {
+    var raw = safeStorageGet(storage, CACHE_KEY);
+    if (typeof raw !== 'string' || raw.trim().length === 0) {
+      return [];
+    }
+    var parsed = null;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      return [];
+    }
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.artworks)) {
+      return [];
+    }
+    var out = [];
+    var ids = new Set();
+    for (var i = 0; i < parsed.artworks.length; i += 1) {
+      var valid = validateArtwork(parsed.artworks[i], cdnBaseUrl);
+      if (valid && !ids.has(valid.id)) {
+        ids.add(valid.id);
+        out.push(valid);
+      }
+    }
+    return out;
+  }
+
   function readCachedCatalog(storage, cdnBaseUrl) {
     var raw = safeStorageGet(storage, CACHE_KEY);
     if (typeof raw !== 'string' || raw.trim().length === 0) {
@@ -367,21 +395,46 @@
     }
   }
 
+  function readResponseJson(resp) {
+    if (!resp) {
+      throw new Error('Empty response');
+    }
+    if (typeof resp.ok === 'boolean' && !resp.ok) {
+      throw new Error('HTTP error ' + resp.status);
+    }
+    if (typeof resp.status === 'number' && (resp.status < 200 || resp.status >= 300)) {
+      throw new Error('HTTP status ' + resp.status);
+    }
+    if (typeof resp.text === 'function') {
+      return resp.text().then(function (bodyText) {
+        return JSON.parse(bodyText);
+      });
+    }
+    if (typeof resp.json === 'function') {
+      return resp.json();
+    }
+    throw new Error('Unsupported response object');
+  }
+
+  // The timeout covers headers AND body: a stalled body read aborts and rejects too.
+  // Settles exactly once; a body that arrives after the timeout is ignored.
   function fetchJsonWithTimeout(fetchImpl, url, timeoutMs) {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
-    var timerId = null;
 
-    var fetchPromise = new Promise(function (resolve, reject) {
-      try {
-        var opts = controller ? { signal: controller.signal } : undefined;
-        Promise.resolve(fetchImpl(url, opts)).then(resolve, reject);
-      } catch (err) {
-        reject(err);
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timerId = null;
+
+      function finish(settle, value) {
+        if (settled) return;
+        settled = true;
+        if (timerId !== null) clearTimeout(timerId);
+        settle(value);
       }
-    });
 
-    var timeoutPromise = new Promise(function (_, reject) {
       timerId = setTimeout(function () {
+        timerId = null;
+        if (settled) return;
         if (controller) {
           try {
             controller.abort();
@@ -389,37 +442,26 @@
             // Ignore abort errors
           }
         }
-        reject(new Error('Request timed out'));
+        finish(reject, new Error('Request timed out'));
       }, timeoutMs);
-    });
 
-    return Promise.race([fetchPromise, timeoutPromise]).then(
-      function (resp) {
-        if (timerId !== null) clearTimeout(timerId);
-        if (!resp) {
-          throw new Error('Empty response');
-        }
-        if (typeof resp.ok === 'boolean' && !resp.ok) {
-          throw new Error('HTTP error ' + resp.status);
-        }
-        if (typeof resp.status === 'number' && (resp.status < 200 || resp.status >= 300)) {
-          throw new Error('HTTP status ' + resp.status);
-        }
-        if (typeof resp.text === 'function') {
-          return resp.text().then(function (bodyText) {
-            return JSON.parse(bodyText);
-          });
-        }
-        if (typeof resp.json === 'function') {
-          return resp.json();
-        }
-        throw new Error('Unsupported response object');
-      },
-      function (err) {
-        if (timerId !== null) clearTimeout(timerId);
-        throw err;
+      var request;
+      try {
+        var opts = controller ? { signal: controller.signal } : undefined;
+        request = Promise.resolve(fetchImpl(url, opts));
+      } catch (err) {
+        finish(reject, err);
+        return;
       }
-    );
+      request.then(readResponseJson).then(
+        function (payload) {
+          finish(resolve, payload);
+        },
+        function (err) {
+          finish(reject, err);
+        }
+      );
+    });
   }
 
   function resolveStarterCatalog(starterCatalog) {
@@ -522,6 +564,7 @@
     loadInitialCatalog: loadInitialCatalog,
     loadCatalog: loadCatalog,
     clearLegacyCache: clearLegacyCache,
+    readLegacyCachedArtworks: readLegacyCachedArtworks,
     fetchJsonWithTimeout: fetchJsonWithTimeout,
   };
 });

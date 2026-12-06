@@ -23,6 +23,10 @@
   var SAME_ARTIST_PENALTY = -0.75;
   var DIFFERENT_ARTIST_BONUS = 0.25;
   var MAX_RECENT_SEEN = 2000;
+  // tag_scores keeps only the MAX_TAG_SCORES most recently touched tags (least-recently-touched
+  // evicted first). Persisted as an ordered [[tag, score], ...] array, oldest first, because a
+  // JSON object would hoist integer-like tags (e.g. "1890") to the front and lose the order.
+  var MAX_TAG_SCORES = 600;
 
   function clamp(value, minVal, maxVal) {
     if (value < minVal) return minVal;
@@ -205,23 +209,30 @@
         });
       }
 
-      if (
-        profile.tag_scores &&
-        typeof profile.tag_scores === 'object' &&
-        !Array.isArray(profile.tag_scores)
-      ) {
-        Object.keys(profile.tag_scores).forEach(function (key) {
-          var val = profile.tag_scores[key];
-          if (
-            typeof key === 'string' &&
-            key.length > 0 &&
-            typeof val === 'number' &&
-            isFinite(val)
-          ) {
-            tagScores.set(key, clamp(val, MIN_TAG_SCORE, MAX_TAG_SCORE));
+      var rawScores = profile.tag_scores;
+      if (Array.isArray(rawScores)) {
+        rawScores.forEach(function (pair) {
+          if (Array.isArray(pair) && pair.length === 2) {
+            setTagScore(pair[0], pair[1]);
           }
         });
+      } else if (rawScores && typeof rawScores === 'object') {
+        // Legacy object form: best-effort order is the object's key order.
+        Object.keys(rawScores).forEach(function (key) {
+          setTagScore(key, rawScores[key]);
+        });
       }
+      trimTagScores();
+    }
+
+    // Every tag score write goes through here: delete-then-set moves the tag to the end of the
+    // Map, so Map insertion order is least- to most-recently touched.
+    function setTagScore(key, val) {
+      if (typeof key !== 'string' || key.length === 0 || typeof val !== 'number' || !isFinite(val)) {
+        return;
+      }
+      tagScores.delete(key);
+      tagScores.set(key, clamp(val, MIN_TAG_SCORE, MAX_TAG_SCORE));
     }
 
     function serializeProfile() {
@@ -229,15 +240,15 @@
       recentSeenMicros.forEach(function (val, key) {
         seenObj[key] = val;
       });
-      var scoresObj = {};
+      var scoresList = [];
       tagScores.forEach(function (val, key) {
-        scoresObj[key] = val;
+        scoresList.push([key, val]);
       });
       return {
         favorite_ids: Array.from(favoriteIds),
         hidden_ids: Array.from(hiddenIds),
         recent_seen_micros: seenObj,
-        tag_scores: scoresObj,
+        tag_scores: scoresList,
       };
     }
 
@@ -263,8 +274,25 @@
       }
     }
 
+    // Evict the least-recently-touched tags (front of the Map) beyond MAX_TAG_SCORES.
+    function trimTagScores() {
+      var excess = tagScores.size - MAX_TAG_SCORES;
+      if (excess <= 0) {
+        return;
+      }
+      var oldest = [];
+      var keys = tagScores.keys();
+      for (var i = 0; i < excess; i += 1) {
+        oldest.push(keys.next().value);
+      }
+      for (var j = 0; j < oldest.length; j += 1) {
+        tagScores.delete(oldest[j]);
+      }
+    }
+
     function persist() {
       trimRecentSeen();
+      trimTagScores();
       if (!storage || typeof storage.setItem !== 'function') {
         return;
       }
@@ -316,7 +344,7 @@
       for (var i = 0; i < tags.length; i += 1) {
         var tag = tags[i];
         var current = tagScores.has(tag) ? tagScores.get(tag) : 0.0;
-        tagScores.set(tag, clamp(current + delta, MIN_TAG_SCORE, MAX_TAG_SCORE));
+        setTagScore(tag, current + delta);
       }
     }
 
@@ -596,6 +624,7 @@
     SAME_ARTIST_PENALTY: SAME_ARTIST_PENALTY,
     DIFFERENT_ARTIST_BONUS: DIFFERENT_ARTIST_BONUS,
     MAX_RECENT_SEEN: MAX_RECENT_SEEN,
+    MAX_TAG_SCORES: MAX_TAG_SCORES,
     parseSelectedCategories: parseSelectedCategories,
     toggleCategoryFeedId: toggleCategoryFeedId,
     createTasteEngine: createTasteEngine,

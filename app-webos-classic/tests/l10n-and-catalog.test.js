@@ -1107,8 +1107,8 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
   assert.notEqual(replacementSrc, erroredSrc);
   const tasteStored = JSON.parse(mockStorage.getItem('commons_frame.taste_profile.v1'));
   // Ensure no negative skip tag scores were recorded from image onerror
-  Object.keys(tasteStored.tag_scores || {}).forEach(function (k) {
-    assert.ok(tasteStored.tag_scores[k] >= 0, 'Unexpected penalty on ' + k);
+  (tasteStored.tag_scores || []).forEach(function (pair) {
+    assert.ok(pair[1] >= 0, 'Unexpected penalty on ' + pair[0]);
   });
 
   // All remaining artworks failing terminates cleanly in empty-state with new offline copy & Retry
@@ -1361,7 +1361,8 @@ test('app.js defers recordShown until onload and guards 1-item manual skip', fun
     fn({ keyCode: 39, which: 39, key: 'ArrowRight', preventDefault: function () {} });
   });
   stored = JSON.parse(mockStorage.getItem('commons_frame.taste_profile.v1'));
-  assert.equal(stored.tag_scores['solo_classic_tag'] || 0, 0);
+  assert.ok(Array.isArray(stored.tag_scores));
+  assert.equal(new Map(stored.tag_scores).get('solo_classic_tag') || 0, 0);
 });
 
 test('app.js supports multi-category toggling in shelf, preserves focus, and clears to for_you', function () {

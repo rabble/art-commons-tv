@@ -609,3 +609,130 @@ test('a real /api/feed page from the pipeline + wrangler dev passes per-item val
   assert.equal(page.artworks.length, fixture.artworks.length);
   assert.equal(page.nextCursor, fixture.next_cursor);
 });
+
+// Resolves to 'pending' if `promise` has not settled after a few macrotask turns, so a
+// regression that never settles fails the assertion instead of hanging the suite.
+function settleState(promise) {
+  let state = 'pending';
+  promise.then(
+    function (v) { state = { value: v }; },
+    function (e) { state = { error: e }; }
+  );
+  return new Promise(function (resolve) {
+    let turns = 0;
+    (function spin() {
+      if (state !== 'pending' || turns >= 5) return resolve(state);
+      turns += 1;
+      setImmediate(spin);
+    })();
+  });
+}
+
+function stalledBodyResponse() {
+  return {
+    ok: true,
+    status: 200,
+    text: function () { return new Promise(function () {}); },
+  };
+}
+
+test('fetchJsonWithTimeout times out a response whose body never arrives and aborts it', async function (t) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let signal = null;
+  const p = Catalog.fetchJsonWithTimeout(function (url, opts) {
+    signal = opts && opts.signal;
+    return Promise.resolve(stalledBodyResponse());
+  }, BASE + '/api/feed', 250);
+  assert.equal(await settleState(p), 'pending');
+  t.mock.timers.tick(250);
+  const state = await settleState(p);
+  assert.notEqual(state, 'pending', 'stalled body must reject after timeoutMs');
+  assert.ok(state.error instanceof Error);
+  assert.match(state.error.message, /timed out/);
+  assert.ok(signal && signal.aborted, 'request is aborted on timeout');
+});
+
+test('fetchJsonWithTimeout settles once: a body arriving after the timeout is ignored', async function (t) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const body = deferred();
+  const p = Catalog.fetchJsonWithTimeout(function () {
+    return Promise.resolve({ ok: true, status: 200, text: function () { return body.promise; } });
+  }, BASE + '/api/feed', 100);
+  // Headers arrived; the body is still in flight when the timeout fires.
+  assert.equal(await settleState(p), 'pending');
+  t.mock.timers.tick(100);
+  body.resolve(JSON.stringify({ artworks: [] }));
+  const state = await settleState(p);
+  assert.ok(state.error && /timed out/.test(state.error.message));
+});
+
+test('fetchJsonWithTimeout clears its timer after a body is read, parsed, or fails', async function (t) {
+  const armed = [];
+  const cleared = new Set();
+  const realSetTimeout = globalThis.setTimeout;
+  const realClearTimeout = globalThis.clearTimeout;
+  t.mock.method(globalThis, 'setTimeout', function (fn, ms) {
+    const id = realSetTimeout(fn, ms);
+    if (ms === 4321) armed.push(id);
+    return id;
+  });
+  t.mock.method(globalThis, 'clearTimeout', function (id) {
+    cleared.add(id);
+    return realClearTimeout(id);
+  });
+  const ok = await Catalog.fetchJsonWithTimeout(function () {
+    return Promise.resolve(jsonResponse({ a: 1 }));
+  }, BASE + '/x', 4321);
+  assert.deepEqual(ok, { a: 1 });
+  const bad = await settleState(Catalog.fetchJsonWithTimeout(function () {
+    return Promise.resolve(jsonResponse('<html>nope</html>'));
+  }, BASE + '/x', 4321));
+  assert.ok(bad.error instanceof SyntaxError);
+  const http = await settleState(Catalog.fetchJsonWithTimeout(function () {
+    return Promise.resolve(jsonResponse({}, 503));
+  }, BASE + '/x', 4321));
+  assert.match(http.error.message, /503/);
+  const offline = await settleState(Catalog.fetchJsonWithTimeout(function () {
+    return Promise.reject(new Error('offline'));
+  }, BASE + '/x', 4321));
+  assert.match(offline.error.message, /offline/);
+  assert.equal(armed.length, 4);
+  armed.forEach(function (id) { assert.ok(cleared.has(id), 'timeout timer was cleared'); });
+});
+
+test('a stalled /api/feed body times out, backs off, and the controller can fetch again', async function (t) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let calls = 0;
+  let stall = true;
+  const signals = [];
+  const retryTimers = [];
+  const ctx = makeController(function (url, opts) {
+    calls += 1;
+    signals.push(opts && opts.signal);
+    if (stall) return Promise.resolve(stalledBodyResponse());
+    return Promise.resolve(jsonResponse(feedBody(makeIds('ok', 60), 9)));
+  }, {
+    setTimer: function (fn, ms) { retryTimers.push({ fn: fn, ms: ms }); return retryTimers.length; },
+  });
+  const first = ctx.controller.maybeTopUp();
+  assert.equal(await settleState(first), 'pending');
+  t.mock.timers.tick(Feed.FEED_TIMEOUT_MS);
+  const state = await settleState(first);
+  assert.notEqual(state, 'pending', 'in-flight request must settle after FEED_TIMEOUT_MS');
+  assert.equal(state.value, false);
+  assert.ok(signals[0] && signals[0].aborted);
+  assert.deepEqual(retryTimers.map(function (r) { return r.ms; }), [61000]);
+
+  // Inside the failure backoff window: no new fetch.
+  ctx.nowMs += 30000;
+  assert.equal(await ctx.controller.maybeTopUp({ force: true }), false);
+  assert.equal(calls, 1);
+
+  // After the 60 s backoff the armed retry fires and the controller is no longer stuck in-flight.
+  ctx.nowMs += 31000;
+  stall = false;
+  retryTimers[0].fn();
+  assert.equal(calls, 2);
+  assert.equal(await ctx.controller.idle(), true);
+  assert.equal(ctx.pool.length, 60);
+});

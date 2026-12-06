@@ -1021,8 +1021,27 @@
     FeedModule.writeFavoritesSnapshot(storageRef, list);
   }
 
-  // Boot: pool = starter catalog + favorites snapshot. Backfills favorites already in the starter.
-  function initFavoritesPool() {
+  // Upgrade path: pull favorites out of the legacy full-catalog cache, then drop the cache.
+  // The blob is cleared before the snapshot is written so its size can't make that write fail.
+  function takeLegacyFavorites(cdnBaseUrl) {
+    var rescued = [];
+    if (typeof CatalogModule.readLegacyCachedArtworks === 'function') {
+      var favIds = new Set(tasteEngine.getFavoriteIds());
+      if (favIds.size > 0) {
+        rescued = CatalogModule.readLegacyCachedArtworks(storageRef, cdnBaseUrl).filter(function (art) {
+          return favIds.has(art.id) && !tasteEngine.isHidden(art.id);
+        });
+      }
+    }
+    if (typeof CatalogModule.clearLegacyCache === 'function') {
+      CatalogModule.clearLegacyCache(storageRef);
+    }
+    return rescued;
+  }
+
+  // Boot: pool = starter catalog + favorites snapshot. Backfills favorites found in the starter
+  // or in the legacy cache (legacyFavorites) that the snapshot is missing.
+  function initFavoritesPool(legacyFavorites) {
     if (!FeedModule || !state.catalog) return;
     var favIds = new Set(tasteEngine.getFavoriteIds());
     var stored = FeedModule.readFavoritesSnapshot(storageRef);
@@ -1032,6 +1051,18 @@
     var snapshotIds = new Set(snapshot.map(function (art) { return art.id; }));
     var backfill = state.catalog.artworks.filter(function (art) {
       return favIds.has(art.id) && !snapshotIds.has(art.id);
+    });
+    var backfillIds = new Set(backfill.map(function (art) { return art.id; }));
+    (Array.isArray(legacyFavorites) ? legacyFavorites : []).forEach(function (art) {
+      if (
+        favIds.has(art.id) &&
+        !tasteEngine.isHidden(art.id) &&
+        !snapshotIds.has(art.id) &&
+        !backfillIds.has(art.id)
+      ) {
+        backfillIds.add(art.id);
+        backfill.push(art);
+      }
     });
     snapshot = backfill.concat(snapshot);
     if (snapshot.length > FeedModule.SNAPSHOT_CAP) {
@@ -2224,18 +2255,16 @@
       ? window.COMMONS_CDN_BASE_URL
       : 'https://media.artcommonstv.rabblelabs.com';
 
-    // Drop the legacy full-catalog cache, then boot with zero network wait from the
-    // bundled starter catalog plus the favorites snapshot.
-    if (typeof CatalogModule.clearLegacyCache === 'function') {
-      CatalogModule.clearLegacyCache(storageRef);
-    }
+    // Rescue favorites from the legacy full-catalog cache and drop it, then boot with zero
+    // network wait from the bundled starter catalog plus the favorites snapshot.
+    var legacyFavorites = takeLegacyFavorites(cdnBaseUrl);
     state.catalog = CatalogModule.loadInitialCatalog({
       cdnBaseUrl: cdnBaseUrl,
       storage: storageRef,
       starterCatalog: STARTER_CATALOG,
     });
     state.starterArtworks = state.catalog.artworks.slice();
-    initFavoritesPool();
+    initFavoritesPool(legacyFavorites);
     selectInitialForActiveFeed();
 
     // Rolling pool: /api/manifest + /api/feed pages, topped up after each display and feed switch.
