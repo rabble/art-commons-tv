@@ -3,18 +3,34 @@
  *
  * - media.artcommonstv.rabblelabs.com -> Public R2 CDN for WebP artworks & catalog JSON (CORS enabled)
  * - artcommonstv.rabblelabs.com       -> Live Art Commons TV web gallery & bilingual privacy policy
+ * - /api/* on both hosts               -> D1-backed catalog API (manifest, feed pages, artwork lookup)
  */
+
+import { CORS_HEADERS, handleApiRequest } from './api.js';
 
 const MEDIA_HOSTS = new Set([
   'media.artcommonstv.rabblelabs.com',
 ]);
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, If-None-Match',
-  'Access-Control-Max-Age': '86400',
-};
+function edgeCache(request) {
+  if (request.method !== 'GET' || typeof caches === 'undefined' || !caches.default) return null;
+  return caches.default;
+}
+
+/** Serve from the colo's Cache API when possible; store cacheable 200s for later requests. */
+async function withEdgeCache(request, ctx, produce) {
+  const cache = edgeCache(request);
+  if (cache) {
+    const hit = await cache.match(request);
+    if (hit) return hit;
+  }
+  const response = await produce();
+  const cacheControl = response.headers.get('Cache-Control') || '';
+  if (cache && response.status === 200 && cacheControl.startsWith('public') && ctx && ctx.waitUntil) {
+    ctx.waitUntil(cache.put(request, response.clone()));
+  }
+  return response;
+}
 
 function cacheControlForKey(key) {
   if (key.startsWith('art/')) {
@@ -82,10 +98,14 @@ async function handleMediaRequest(request, env, url) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // /api/* must be routed before the media-host branch, which 404s keys outside art/ and catalog/.
+    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+      return withEdgeCache(request, ctx, () => handleApiRequest(request, env, url));
+    }
     if (MEDIA_HOSTS.has(url.hostname) || url.pathname.startsWith('/art/') || url.pathname.startsWith('/catalog/')) {
-      return handleMediaRequest(request, env, url);
+      return withEdgeCache(request, ctx, () => handleMediaRequest(request, env, url));
     }
     if (url.pathname === '/app') {
       url.pathname = '/app/';

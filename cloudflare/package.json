@@ -1,0 +1,8 @@
+{
+  "name": "art-commons-tv-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}
