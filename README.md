@@ -135,18 +135,20 @@ Every step is resumable. Progress is checkpointed in `pipeline/.cache/pipeline.s
 ```bash
 cd pipeline
 # 1. Discover candidates (CSV dumps cached under pipeline/.cache/bulk-sources)
-uv run commons-pipeline harvest --sources all --max-per-source 20000
+# (loc is omitted: loc.gov answers automated clients with a Cloudflare 403 challenge)
+uv run commons-pipeline harvest --sources nga,met,cma,aic,rijksmuseum,nps --max-per-source 20000
 # 2. Download → curate → transcode display/thumb WebP (originals pruned as you go)
 uv run commons-pipeline bulk-build --workers 8 --per-host 3
 # 3. Bring the already-published 205-work catalog into the state DB
 uv run commons-pipeline import-catalog --catalog https://media.artcommonstv.rabblelabs.com/catalog/artworks-v1.json
 # 4. Upload WebPs to R2 (S3 API if R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY are set,
 #    otherwise concurrent `wrangler r2 object put`); --prune-uploaded keeps local disk small
-uv run --group r2 commons-pipeline publish-r2 --uploader auto --workers 16 --prune-uploaded
+uv run --extra r2 commons-pipeline publish-r2 --uploader auto --workers 16 --prune-uploaded
 # 5. Seed D1 in resumable 500-work SQL chunks, then recompute catalog_meta counts
 uv run commons-pipeline sync-d1 --mode remote --wrangler "npx --yes wrangler@latest"
-# 6. Refresh the backward-compatible v1 catalog (~500 works) for un-updated clients
+# 6. Refresh the backward-compatible v1 catalog (~500 works) for un-updated clients, then upload it
 uv run commons-pipeline export-v1 --size 500 --cdn-base-url https://media.artcommonstv.rabblelabs.com
+uv run --extra r2 commons-pipeline publish-r2 --with-catalog
 ```
 
 **One-time Cloudflare setup (before the first remote sync):**
@@ -168,8 +170,9 @@ cd .. && ./scripts/deploy-cloudflare.sh                       # Worker with /api
 
 Notes:
 - Use `wrangler@latest`. The globally installed wrangler 4.50 on Node 26 applies `d1 execute --file` and then exits 1 anyway, and `sync-d1` treats that as a failed chunk.
-- **Known source gaps (Dec 2026).**
-  - The Art Institute of Chicago's IIIF image server (`www.artic.edu/iiif`) and the Library of Congress (`loc.gov`) both answer automated clients with a Cloudflare bot challenge (HTTP 403). Their works are harvested, but bulk-build records them as `failed`.
+- **Known source quirks (Dec 2026).**
+  - The Library of Congress (`loc.gov`) answers automated clients with a Cloudflare bot challenge (HTTP 403), so it is left out of bulk runs.
+  - The Art Institute of Chicago's IIIF server needs the `AIC-User-Agent` header and serves at most 1686px wide. The pipeline handles both.
   - Rijksmuseum harvesting runs at about 1 work/s, because each work needs 3–4 Linked Art lookups.
 
 ### 5. Build Installable LG `.ipk` Packages
