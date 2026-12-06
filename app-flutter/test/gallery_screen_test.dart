@@ -347,12 +347,14 @@ class _StarterCatalogBundle extends CachingAssetBundle {
   http.Client? httpClient,
   TasteProfile? initialProfile,
   List<Artwork>? favoritesSnapshot,
+  String? legacyCatalogJson,
 }) {
   final effectiveCatalog = catalog ?? _buildMixedCatalog();
   final store = InMemoryTasteStore(
     initialSettings: initialSettings,
     initialProfile: initialProfile,
     initialFavoritesSnapshot: favoritesSnapshot,
+    initialCatalogJson: legacyCatalogJson,
   );
   final repo = CatalogRepository(
     cdnBaseUrl: cdnBaseUrl,
@@ -2161,6 +2163,177 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       final snapshot = await h2.store.loadFavoritesSnapshot();
       expect(snapshot.map((a) => a.id), equals(<String>[current]));
+    });
+
+    testWidgets('a favorite only in the legacy cached catalog survives boot',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final legacyOwl = _makeArtwork(
+        id: 'legacy-owl',
+        title: 'Legacy Owl',
+        categories: const <String>['wildlife'],
+      );
+      final legacyJson = jsonEncode(<String, Object?>{
+        'version': 1,
+        'artworks': <Object?>[
+          legacyOwl.toJson(),
+          _makeArtwork(id: 'legacy-not-fav', title: 'Not Fav').toJson(),
+        ],
+      });
+      final h = _createHarness(
+        initialSettings: const FrameSettings(activeFeedId: 'favorites'),
+        initialProfile: const TasteProfile(
+          favoriteIds: <String>{'legacy-owl'},
+          hiddenIds: <String>{},
+          recentSeenMicros: <String, int>{},
+          tagScores: <String, double>{},
+        ),
+        legacyCatalogJson: legacyJson,
+      );
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        equals('legacy-owl'),
+      );
+      final snapshot = await h.store.loadFavoritesSnapshot();
+      expect(snapshot.map((a) => a.id), equals(<String>['legacy-owl']));
+      expect(await h.store.loadCachedCatalogJson(), isNull);
+    });
+
+    testWidgets(
+        'retries after backoff when a failed fetch leaves nothing displayed',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      var online = false;
+      var feedRequests = 0;
+      final h = _createHarness(
+        // The mixed starter catalog has no wildlife works.
+        initialSettings: const FrameSettings(activeFeedId: 'cat:wildlife'),
+        cdnBaseUrl: apiBase,
+        httpClient: MockClient((req) async {
+          if (req.url.path == '/api/manifest') return manifestResponse();
+          feedRequests++;
+          if (!online) return http.Response('offline', 503);
+          // Enough works that displaying one triggers no further top-up.
+          return feedResponse(<Object?>[
+            for (var i = 0; i < 25; i++)
+              _makeArtwork(
+                id: 'api-bird-$i',
+                title: 'Bird $i',
+                artist: 'Artist $i',
+                categories: const <String>['wildlife'],
+              ).toJson(),
+          ]);
+        }),
+      );
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+      expect(feedRequests, equals(1));
+      expect(find.byType(ArtworkFrame), findsNothing);
+
+      online = true;
+      await tester.pump(const Duration(seconds: 30));
+      expect(feedRequests, equals(1), reason: 'still backing off');
+
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(feedRequests, equals(2), reason: 'exactly one retry');
+      expect(find.byType(ArtworkFrame), findsOneWidget);
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        startsWith('api-bird-'),
+      );
+    });
+
+    testWidgets(
+        'switching offline to a feed whose starter works were evicted '
+        'restores a starter work', (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final starter = Catalog(
+        version: 1,
+        generatedAt: '2026-12-07T00:00:00Z',
+        artworks: <Artwork>[
+          for (var i = 0; i < 7; i++)
+            _makeArtwork(
+              id: 'starter-land-$i',
+              title: 'Land $i',
+              artist: 'Land Artist $i',
+            ),
+          _makeArtwork(
+            id: 'starter-renaissance',
+            title: 'Annunciation',
+            artist: 'Fra Angelico',
+            categories: const <String>['renaissance'],
+          ),
+        ],
+      );
+      var online = true;
+      final h = _createHarness(
+        catalog: starter,
+        cdnBaseUrl: apiBase,
+        httpClient: MockClient((req) async {
+          if (req.url.path == '/api/manifest') return manifestResponse();
+          if (!online) return http.Response('offline', 503);
+          // 8 starters + 320 fetched > 300: unprotected starters are evicted.
+          return feedResponse(<Object?>[
+            for (var i = 0; i < 320; i++)
+              _makeArtwork(
+                id: 'api-land-$i',
+                title: 'Api $i',
+                artist: 'Api Artist $i',
+              ).toJson(),
+          ]);
+        }),
+      );
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(ArtworkFrame), findsOneWidget);
+
+      online = false;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      tester
+          .widget<BottomShelf>(find.byType(BottomShelf))
+          .onSelectFeed('cat:renaissance');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(
+        h.store.readSettingsSync().activeFeedId,
+        equals('cat:renaissance'),
+      );
+      expect(find.byType(ArtworkFrame), findsOneWidget);
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        equals('starter-renaissance'),
+      );
     });
   });
 }

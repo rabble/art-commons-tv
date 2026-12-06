@@ -20,7 +20,8 @@ class CatalogRepository {
     AssetBundle? assetBundle,
     Duration manifestTimeout = defaultManifestTimeout,
     Duration feedTimeout = defaultFeedTimeout,
-  })  : _ownsHttpClient = httpClient == null,
+  })  : _cdnBaseUrl = cdnBaseUrl,
+        _ownsHttpClient = httpClient == null,
         _cacheStore = cacheStore ?? InMemoryTasteStore(),
         _assetBundle = assetBundle ?? rootBundle,
         _httpClient = httpClient ?? http.Client() {
@@ -38,6 +39,7 @@ class CatalogRepository {
     defaultValue: 'https://media.artcommonstv.rabblelabs.com',
   );
 
+  final String _cdnBaseUrl;
   final bool _ownsHttpClient;
   final http.Client _httpClient;
   final TasteStore _cacheStore;
@@ -49,11 +51,26 @@ class CatalogRepository {
 
   /// Returns the bundled starter catalog without touching the network, after
   /// clearing any legacy cached full catalog left by older builds.
-  Future<Catalog> loadInitial() async {
+  ///
+  /// Works in [favoriteIds] that exist only in that legacy cache are first
+  /// rescued into the favorites snapshot (oldest end) so upgrading never
+  /// loses a favorite's metadata. If that save fails the legacy cache is kept
+  /// so the next boot can retry.
+  Future<Catalog> loadInitial({
+    Set<String> favoriteIds = const <String>{},
+  }) async {
+    var clearLegacy = true;
     try {
-      await _cacheStore.clearCachedCatalog();
+      clearLegacy = await _rescueLegacyFavorites(favoriteIds);
     } catch (_) {
-      // Failing to clear stale bytes must never block boot.
+      // A corrupt legacy cache is simply dropped.
+    }
+    if (clearLegacy) {
+      try {
+        await _cacheStore.clearCachedCatalog();
+      } catch (_) {
+        // Failing to clear stale bytes must never block boot.
+      }
     }
 
     final starterRaw = await _assetBundle.loadString(starterAssetPath);
@@ -65,6 +82,44 @@ class CatalogRepository {
       Map<String, dynamic>.from(decoded),
       source: CatalogSource.bundled,
     );
+  }
+
+  /// Merges favorited works from the legacy cached catalog into the stored
+  /// favorites snapshot. Returns `false` only when rescued favorites could
+  /// not be persisted (so the legacy cache must not be cleared yet).
+  Future<bool> _rescueLegacyFavorites(Set<String> favoriteIds) async {
+    if (favoriteIds.isEmpty) return true;
+    final raw = await _cacheStore.loadCachedCatalogJson();
+    if (raw == null || raw.trim().isEmpty) return true;
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map || decoded['artworks'] is! List) return true;
+
+    final snapshot = await _cacheStore.loadFavoritesSnapshot();
+    final known = {for (final art in snapshot) art.id};
+    final rescued = <Artwork>[];
+    for (final item in decoded['artworks'] as List) {
+      if (item is! Map) continue;
+      final id = item['id'];
+      if (id is! String || !favoriteIds.contains(id) || known.contains(id)) {
+        continue;
+      }
+      try {
+        final art = Artwork.fromJson(
+          Map<String, dynamic>.from(item),
+          cdnBaseUrl: _cdnBaseUrl,
+        );
+        if (known.add(art.id)) rescued.add(art);
+      } catch (_) {
+        // Drop individual corrupt entries; keep the rest.
+      }
+    }
+    if (rescued.isEmpty) return true;
+    try {
+      await _cacheStore.saveFavoritesSnapshot(<Artwork>[...rescued, ...snapshot]);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Loads the persisted favorites snapshot; never throws.

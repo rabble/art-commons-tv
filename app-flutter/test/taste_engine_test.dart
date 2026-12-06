@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:commons_frame/l10n/generated/app_localizations.dart';
@@ -797,6 +798,93 @@ void main() {
       expect(persisted.recentSeenMicros.containsKey('fresh-2'), isTrue);
       expect(engine.hasSeen('old-500'), isFalse);
       expect(engine.recentSeen.length, equals(2000));
+    });
+
+    test('tag scores keep the last 600 in stored order on load', () {
+      expect(TasteEngine.maxTagScores, equals(600));
+      String pad(int i) => i.toString().padLeft(3, '0');
+      // Round-trip through JSON so the stored (insertion) order is what
+      // jsonDecode yields, as with SharedPreferences.
+      final raw = jsonEncode(<String, Object?>{
+        'tag_scores': <String, double>{
+          for (var i = 0; i < 700; i++) 'k-${pad(i)}': i.isEven ? 5.0 : -0.25,
+        },
+      });
+      final profile =
+          TasteProfile.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      final engine = TasteEngine(
+        store: InMemoryTasteStore(initialProfile: profile),
+      );
+
+      expect(
+        engine.tagScores.keys.toList(),
+        equals([for (var i = 100; i < 700; i++) 'k-${pad(i)}']),
+      );
+    });
+
+    test('a new tag survives a persist when 600 strong tags exist; the '
+        'least-recently-touched tags are evicted', () async {
+      String pad(int i) => i.toString().padLeft(3, '0');
+      final store = InMemoryTasteStore(
+        initialProfile: TasteProfile(
+          favoriteIds: const {},
+          hiddenIds: const {},
+          recentSeenMicros: const {},
+          tagScores: {for (var i = 0; i < 600; i++) 'strong-${pad(i)}': 5.0},
+        ),
+      );
+      final engine = TasteEngine(store: store);
+
+      // One dwell writes 5 brand-new feature keys at +0.25.
+      engine.recordDwell(_makeArtwork(id: 'fresh', tags: const ['fresh']));
+      await engine.flush();
+
+      const newKeys = [
+        'fresh',
+        'cat:landscapes',
+        'inst:met',
+        'mood:warm',
+        'artist:artist one',
+      ];
+      final persisted = (await store.loadProfile()).tagScores;
+      expect(persisted.length, equals(600));
+      expect(engine.tagScores.length, equals(600));
+      for (final key in newKeys) {
+        expect(persisted[key], equals(0.25), reason: key);
+      }
+      for (var i = 0; i < 5; i++) {
+        expect(persisted.containsKey('strong-${pad(i)}'), isFalse);
+      }
+      expect(persisted.containsKey('strong-005'), isTrue);
+      // Persisted order is recency order: newest touches last.
+      expect(persisted.keys.skip(595).toSet(), equals(newKeys.toSet()));
+    });
+
+    test('re-touching an old tag protects it from eviction', () async {
+      String pad(int i) => i.toString().padLeft(3, '0');
+      final store = InMemoryTasteStore(
+        initialProfile: TasteProfile(
+          favoriteIds: const {},
+          hiddenIds: const {},
+          recentSeenMicros: const {},
+          tagScores: {for (var i = 0; i < 600; i++) 'k-${pad(i)}': 1.0},
+        ),
+      );
+      final engine = TasteEngine(store: store);
+
+      // 'k-000' is the oldest key; touching it moves it to the newest end.
+      // The other 4 feature keys are new, so 4 old keys are evicted.
+      engine.recordDwell(_makeArtwork(id: 'retouch', tags: const ['k-000']));
+      await engine.flush();
+
+      final persisted = (await store.loadProfile()).tagScores;
+      expect(persisted.length, equals(600));
+      expect(persisted['k-000'], equals(1.25));
+      for (var i = 1; i <= 4; i++) {
+        expect(persisted.containsKey('k-${pad(i)}'), isFalse);
+      }
+      expect(persisted.containsKey('k-005'), isTrue);
+      expect(engine.tagScore('k-000'), equals(1.25));
     });
   });
 }

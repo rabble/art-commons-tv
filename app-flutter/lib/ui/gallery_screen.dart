@@ -63,6 +63,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
   Catalog? _catalog;
   FeedController? _feedController;
   List<Artwork> _favoritesSnapshot = const <Artwork>[];
+
+  /// Bundled starter works: the offline fallback re-added to the pool when
+  /// the active feed has nothing eligible (they may have been evicted).
+  List<Artwork> _starterArtworks = const <Artwork>[];
   Artwork? _currentArtwork;
   Artwork? _pendingArtwork;
   int _transitionIndex = -1;
@@ -144,7 +148,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   Future<void> _bootGallery() async {
     final repo = widget.catalogRepository;
-    final initial = await repo.loadInitial();
+    final initial =
+        await repo.loadInitial(favoriteIds: widget.tasteEngine.favoriteIds);
     final snapshot = await repo.loadFavoritesSnapshot();
     if (!mounted) return;
 
@@ -163,6 +168,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       hasSeen: engine.hasSeen,
     );
 
+    _starterArtworks = initial.artworks;
     setState(() {
       _catalog = Catalog(
         version: initial.version,
@@ -245,14 +251,64 @@ class _GalleryScreenState extends State<GalleryScreen> {
     }
   }
 
-  void _selectInitialForActiveFeed({bool topUp = true}) {
+  /// Re-adds non-hidden starter works matching the active feed that are no
+  /// longer in the pool (evicted, or dropped while hidden). Returns `true`
+  /// when the pool changed. Mirrors Classic `restoreStarterForActiveFeed`.
+  bool _restoreStarterForActiveFeed() {
     final catalog = _catalog;
-    if (catalog == null) return;
-
-    final next = widget.tasteEngine.nextArtwork(
+    if (catalog == null || _starterArtworks.isEmpty) return false;
+    final engine = widget.tasteEngine;
+    final feedId = widget.settings.activeFeedId;
+    final inPool = {for (final art in catalog.artworks) art.id};
+    final matching = _starterArtworks
+        .where(
+          (art) =>
+              !inPool.contains(art.id) &&
+              !engine.isHidden(art.id) &&
+              _matchesFeed(art, feedId),
+        )
+        .toList(growable: false);
+    if (matching.isEmpty) return false;
+    final pool = mergeIntoPool(
       catalog.artworks,
-      feedId: widget.settings.activeFeedId,
+      matching,
+      isProtected: _isPoolProtected,
+      isHidden: engine.isHidden,
+      hasSeen: engine.hasSeen,
     );
+    // Callers immediately select/display, which rebuilds.
+    _catalog = Catalog(
+      version: catalog.version,
+      generatedAt: catalog.generatedAt,
+      artworks: List<Artwork>.unmodifiable(pool),
+      source: catalog.source,
+    );
+    return true;
+  }
+
+  /// Picks the next work for the active feed from the pool, falling back to
+  /// restored starter works so the screen never blanks while offline.
+  Artwork? _nextFromPool({Artwork? current}) {
+    final catalog = _catalog;
+    if (catalog == null) return null;
+    final feedId = widget.settings.activeFeedId;
+    final engine = widget.tasteEngine;
+    var next =
+        engine.nextArtwork(catalog.artworks, feedId: feedId, current: current);
+    if (next == null && _restoreStarterForActiveFeed()) {
+      next = engine.nextArtwork(
+        _catalog!.artworks,
+        feedId: feedId,
+        current: current,
+      );
+    }
+    return next;
+  }
+
+  void _selectInitialForActiveFeed({bool topUp = true}) {
+    if (_catalog == null) return;
+
+    final next = _nextFromPool();
     _applySelectedArtwork(next, pushCurrentToHistory: false);
     if (topUp) _maybeTopUp();
   }
@@ -560,8 +616,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   void _goNext({required bool manual}) {
-    final catalog = _catalog;
-    if (catalog == null) return;
+    if (_catalog == null) return;
     final current = _currentArtwork;
 
     if (manual) {
@@ -579,11 +634,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       }
     }
 
-    next ??= widget.tasteEngine.nextArtwork(
-      catalog.artworks,
-      feedId: widget.settings.activeFeedId,
-      current: current,
-    );
+    next ??= _nextFromPool(current: current);
 
     if (manual &&
         current != null &&
@@ -660,14 +711,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _restoreCanvasFocus();
     _showToast(l10n.toastHidden, icon: Icons.visibility_off_outlined);
 
-    final catalog = _catalog;
-    if (catalog == null) return;
+    if (_catalog == null) return;
 
-    final next = widget.tasteEngine.nextArtwork(
-      catalog.artworks,
-      feedId: widget.settings.activeFeedId,
-      current: current,
-    );
+    final next = _nextFromPool(current: current);
     _applySelectedArtwork(next, pushCurrentToHistory: false);
   }
 

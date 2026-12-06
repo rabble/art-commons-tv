@@ -17,6 +17,10 @@ const int favoritesSnapshotCap = 500;
 /// Minimum wait before retrying `/api/feed` after a failed request.
 const Duration feedRetryBackoff = Duration(seconds: 60);
 
+/// Ceiling for the doubling failure backoff (matches the Classic client), so a
+/// fleet of TVs never hammers an unavailable API.
+const Duration feedMaxRetryBackoff = Duration(minutes: 15);
+
 /// Whether [art] belongs to [feedId] (`for_you`, `favorites`, `new_to_you`,
 /// `cat:`, `cats:`, `inst:`). Hidden filtering is the caller's job.
 bool artworkMatchesFeed(
@@ -119,6 +123,11 @@ List<Artwork> reconcileFavoritesSnapshot(
 /// failure, resets the cursor when the feed id changes, and never touches the
 /// pool on failure (so playback continues offline). A page that adds no new
 /// works pauses top-ups for that feed for [retryBackoff].
+///
+/// Each failure arms a single retry timer (never more than one pending) that
+/// ends the backoff and tops up whichever feed is active when it fires, so an
+/// empty screen with no display events still recovers once the network is
+/// back. Success and [dispose] cancel it.
 class FeedController {
   FeedController({
     required FeedApiClient client,
@@ -128,6 +137,7 @@ class FeedController {
     required void Function(List<Artwork> pool) setPool,
     required bool Function(String id) isProtected,
     DateTime Function()? now,
+    Timer Function(Duration duration, void Function() callback)? createTimer,
     this.pageSize = feedPageSize,
     this.maxSize = maxPoolSize,
     this.lowWater = lowWaterMark,
@@ -138,7 +148,8 @@ class FeedController {
         _getPool = getPool,
         _setPool = setPool,
         _isProtected = isProtected,
-        _now = now ?? DateTime.now;
+        _now = now ?? DateTime.now,
+        _createTimer = createTimer ?? Timer.new;
 
   final FeedApiClient _client;
   final TasteEngine _engine;
@@ -147,6 +158,8 @@ class FeedController {
   final void Function(List<Artwork> pool) _setPool;
   final bool Function(String id) _isProtected;
   final DateTime Function() _now;
+  final Timer Function(Duration duration, void Function() callback)
+      _createTimer;
 
   final int pageSize;
   final int maxSize;
@@ -156,6 +169,15 @@ class FeedController {
   bool _inFlight = false;
   bool _disposed = false;
   DateTime? _retryAfter;
+  Timer? _retryTimer;
+  int _consecutiveFailures = 0;
+
+  /// 60 s, doubling per consecutive failure, capped at [feedMaxRetryBackoff].
+  Duration get _currentBackoff {
+    final doublings = _consecutiveFailures <= 1 ? 0 : _consecutiveFailures - 1;
+    final scaled = retryBackoff * (1 << (doublings > 8 ? 8 : doublings));
+    return scaled > feedMaxRetryBackoff ? feedMaxRetryBackoff : scaled;
+  }
   String? _idleFeedId;
   DateTime? _idleUntil;
   String? _cursorFeedId;
@@ -163,6 +185,9 @@ class FeedController {
   FeedManifest? _manifest;
 
   bool get isFetching => _inFlight;
+
+  /// Whether a post-failure retry timer is pending.
+  bool get hasPendingRetry => _retryTimer?.isActive ?? false;
   FeedManifest? get manifest => _manifest;
 
   /// Fetches `/api/manifest` and keeps it in memory; failures are ignored.
@@ -236,10 +261,14 @@ class FeedController {
     if (_disposed) return false;
 
     if (page == null) {
-      _retryAfter = _now().add(retryBackoff);
+      _consecutiveFailures += 1;
+      _retryAfter = _now().add(_currentBackoff);
+      _armRetryTimer();
       return false;
     }
+    _consecutiveFailures = 0;
     _retryAfter = null;
+    _cancelRetryTimer();
 
     if (_getFeedId() != feedId) {
       // The user switched feeds mid-flight: drop the stale page and fetch for
@@ -270,8 +299,29 @@ class FeedController {
     return true;
   }
 
-  /// Stops applying results; in-flight requests are ignored on completion.
+  void _armRetryTimer() {
+    if (_disposed || hasPendingRetry) return;
+    _retryTimer = _createTimer(_currentBackoff, _onRetryTimer);
+  }
+
+  void _cancelRetryTimer() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+  }
+
+  void _onRetryTimer() {
+    _retryTimer = null;
+    if (_disposed) return;
+    // The backoff has elapsed by definition; clearing it here keeps the retry
+    // independent of wall-clock drift (and of fake time in tests).
+    _retryAfter = null;
+    unawaited(maybeTopUp());
+  }
+
+  /// Stops applying results and cancels any pending retry; in-flight
+  /// requests are ignored on completion.
   void dispose() {
     _disposed = true;
+    _cancelRetryTimer();
   }
 }

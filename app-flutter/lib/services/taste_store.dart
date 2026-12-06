@@ -115,8 +115,8 @@ abstract interface class TasteStore {
   Future<List<Artwork>> loadFavoritesSnapshot();
   Future<void> saveFavoritesSnapshot(List<Artwork> artworks);
 
-  /// Legacy full-catalog cache (pre-100k builds). Only read to verify it is
-  /// gone; new builds never write it.
+  /// Legacy full-catalog cache (pre-100k builds). Read once at boot to rescue
+  /// favorites into the snapshot, then cleared; new builds never write it.
   Future<String?> loadCachedCatalogJson();
   Future<void> clearCachedCatalog();
 }

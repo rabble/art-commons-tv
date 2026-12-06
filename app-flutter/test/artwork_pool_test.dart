@@ -68,6 +68,29 @@ http.Response _page(List<String> ids, {int nextCursor = 100}) {
   );
 }
 
+class _FakeTimer implements Timer {
+  _FakeTimer(this.duration, this._callback);
+
+  final Duration duration;
+  final void Function() _callback;
+  bool _active = true;
+
+  void fire() {
+    if (!_active) return;
+    _active = false;
+    _callback();
+  }
+
+  @override
+  bool get isActive => _active;
+
+  @override
+  int get tick => 0;
+
+  @override
+  void cancel() => _active = false;
+}
+
 class _Clock {
   DateTime value = DateTime.utc(2026, 12, 7, 12);
   DateTime call() => value;
@@ -247,8 +270,10 @@ void main() {
     late _Clock clock;
     late List<Uri> requests;
     late int poolChanges;
+    late List<_FakeTimer> timers;
 
     setUp(() {
+      timers = <_FakeTimer>[];
       engine = TasteEngine(store: InMemoryTasteStore());
       pool = _arts('start', 5);
       feedId = 'for_you';
@@ -261,7 +286,7 @@ void main() {
       Future<http.Response> Function(http.Request req) handler, {
       bool Function(String id)? isProtected,
     }) {
-      return FeedController(
+      final controller = FeedController(
         client: FeedApiClient(
           baseUrl: _base,
           httpClient: MockClient((req) {
@@ -278,7 +303,14 @@ void main() {
         },
         isProtected: isProtected ?? (_) => false,
         now: clock.call,
+        createTimer: (duration, callback) {
+          final timer = _FakeTimer(duration, callback);
+          timers.add(timer);
+          return timer;
+        },
       );
+      addTearDown(controller.dispose);
+      return controller;
     }
 
     test('constants match the shared contract', () {
@@ -378,6 +410,114 @@ void main() {
       expect(await controller.maybeTopUp(), isTrue);
       expect(requests.length, equals(2));
       expect(pool.any((a) => a.id == 'recovered'), isTrue);
+    });
+
+    test('a failure arms exactly one retry timer that tops up when it fires',
+        () async {
+      var fail = true;
+      final controller = buildController((_) async {
+        if (fail) return http.Response('offline', 503);
+        return _page(const ['recovered']);
+      });
+
+      expect(await controller.maybeTopUp(), isFalse);
+      expect(timers.length, equals(1));
+      expect(timers.single.duration, equals(feedRetryBackoff));
+
+      // Attempts skipped during the backoff never stack more timers.
+      expect(await controller.maybeTopUp(), isFalse);
+      expect(await controller.fetchNextPage(), isFalse);
+      expect(requests.length, equals(1));
+      expect(timers.length, equals(1));
+
+      // Firing ends the backoff even if the injected clock did not move
+      // (widget tests advance fake timers, not wall-clock time).
+      fail = false;
+      timers.single.fire();
+      await pumpEventQueue();
+      expect(requests.length, equals(2));
+      expect(pool.any((a) => a.id == 'recovered'), isTrue);
+      expect(timers.length, equals(1), reason: 'success arms no new timer');
+    });
+
+    test('a repeat failure from the retry re-arms a single timer', () async {
+      final controller =
+          buildController((_) async => http.Response('offline', 503));
+      await controller.maybeTopUp();
+      timers.single.fire();
+      await pumpEventQueue();
+      expect(requests.length, equals(2));
+      expect(timers.length, equals(2));
+      expect(timers.where((t) => t.isActive).length, equals(1));
+      expect(controller.hasPendingRetry, isTrue);
+    });
+
+    test('consecutive failures double the backoff up to 15 minutes, success resets',
+        () async {
+      var fail = true;
+      final controller = buildController((_) async {
+        if (fail) return http.Response('offline', 503);
+        return _page(const ['back-1']);
+      });
+      await controller.maybeTopUp();
+      for (var i = 0; i < 6; i++) {
+        timers.last.fire();
+        await pumpEventQueue();
+      }
+      expect(
+        timers.map((t) => t.duration.inSeconds).toList(),
+        equals([60, 120, 240, 480, 900, 900, 900]),
+      );
+
+      fail = false;
+      timers.last.fire();
+      await pumpEventQueue();
+      fail = true;
+      clock.advance(const Duration(minutes: 20));
+      await controller.fetchNextPage();
+      expect(timers.last.duration, equals(feedRetryBackoff));
+    });
+
+    test('success and dispose cancel the pending retry timer', () async {
+      var fail = true;
+      final controller = buildController((_) async {
+        if (fail) return http.Response('offline', 503);
+        return _page(const ['ok-1']);
+      });
+      await controller.maybeTopUp();
+      expect(timers.single.isActive, isTrue);
+
+      fail = false;
+      clock.advance(const Duration(seconds: 61));
+      expect(await controller.maybeTopUp(), isTrue);
+      expect(timers.single.isActive, isFalse);
+      expect(controller.hasPendingRetry, isFalse);
+
+      final other =
+          buildController((_) async => http.Response('offline', 503));
+      await other.maybeTopUp();
+      expect(timers.last.isActive, isTrue);
+      other.dispose();
+      expect(timers.last.isActive, isFalse);
+    });
+
+    test('the retry fetches for the feed that is active when it fires',
+        () async {
+      var fail = true;
+      final controller = buildController((_) async {
+        if (fail) return http.Response('offline', 503);
+        return _page(const ['ukiyo-1']);
+      });
+      await controller.maybeTopUp();
+      feedId = 'cat:ukiyo_e';
+      // A switch during the backoff cannot fetch yet, nor stack a timer.
+      expect(await controller.maybeTopUp(), isFalse);
+      expect(timers.length, equals(1));
+
+      fail = false;
+      timers.single.fire();
+      await pumpEventQueue();
+      expect(requests.last.queryParameters['feed'], equals('cat:ukiyo_e'));
     });
 
     test('a network exception also backs off without throwing', () async {

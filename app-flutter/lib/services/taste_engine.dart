@@ -34,6 +34,12 @@ class TasteEngine {
   /// persisted profile stays bounded while cycling a 100k catalog for months.
   static const int maxRecentSeen = 2000;
 
+  /// Most-recently-touched `tag_scores` entries kept so free-form tag and
+  /// artist keys cannot grow the persisted profile without bound. The map's
+  /// insertion order is its recency order (every write re-inserts the key),
+  /// and that order survives jsonEncode/jsonDecode. Mirrors Classic.
+  static const int maxTagScores = 600;
+
   final TasteStore _store;
   final Random _random;
 
@@ -270,11 +276,13 @@ class TasteEngine {
     _tagScores
       ..clear()
       ..addAll(profile.tagScores);
+    _trimTagScores();
   }
 
   void _adjustTags(Artwork art, double delta) {
     for (final tag in featureTagsFor(art)) {
-      final current = _tagScores[tag] ?? 0.0;
+      // Remove + re-insert moves the key to the newest end (LRU order).
+      final current = _tagScores.remove(tag) ?? 0.0;
       _tagScores[tag] = (current + delta).clamp(minTagScore, maxTagScore);
     }
   }
@@ -296,8 +304,19 @@ class TasteEngine {
     }
   }
 
+  /// Drops the least-recently-touched (first-inserted) tag scores beyond
+  /// [maxTagScores].
+  void _trimTagScores() {
+    final excess = _tagScores.length - maxTagScores;
+    if (excess <= 0) return;
+    for (final key in _tagScores.keys.take(excess).toList(growable: false)) {
+      _tagScores.remove(key);
+    }
+  }
+
   void _schedulePersist() {
     _trimRecentSeen();
+    _trimTagScores();
     final snapshot = TasteProfile(
       favoriteIds: Set<String>.unmodifiable(_favoriteIds),
       hiddenIds: Set<String>.unmodifiable(_hiddenIds),
