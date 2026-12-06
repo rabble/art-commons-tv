@@ -24,6 +24,7 @@ class CatalogRepository {
   static const String starterAssetPath = 'assets/catalog/starter-catalog.json';
   static const String defaultCdnBaseUrl = String.fromEnvironment(
     'COMMONS_CDN_BASE_URL',
+    defaultValue: 'https://media.artcommonstv.rabblelabs.com',
   );
   static const Duration defaultTimeout = Duration(seconds: 3);
 

@@ -9,8 +9,9 @@ Art Commons TV transforms any LG Smart TV into a quiet, living museum wall. Laun
 ## Why Art Commons TV
 
 1. **Flagship Showcase for LG `flutter-webos` (webOS 26 Re:New+):** Built in collaboration with LG R&D to demonstrate LG's official open-source [`lg-flutter-webos`](https://github.com/lg-flutter-webos/flutter-webos) native runtime with crisp 10-foot D-pad focus ergonomics, Magic Remote pointer controls, and native Display/Luna integration.
-2. **A Sustainable Gift to the Commons:** Open-source (`Apache-2.0`) and hosted for pennies a month off static **Bunny Storage + Bunny CDN** (`~$1/mo`), serving pre-sized WebP art and a static JSON catalog while crediting public institutions with scannable museum QR codes.
-3. **Two Dedicated LG TV Clients, One Shared Commons:**
+2. **A Sustainable Gift to the Commons:** Open-source (`Apache-2.0`) and hosted for pennies a month off static **Cloudflare R2 + Workers** (`https://media.artcommonstv.rabblelabs.com`, zero egress fees — with optional Bunny CDN support), serving pre-sized WebP art and a static JSON catalog while crediting public institutions with scannable museum QR codes.
+3. **Live Web Showcase & Two Dedicated LG TV Clients:**
+   - **Website & Live Web Gallery:** [https://artcommonstv.rabblelabs.com](https://artcommonstv.rabblelabs.com) · Web App: [https://artcommonstv.rabblelabs.com/app](https://artcommonstv.rabblelabs.com/app) · Privacy Policy: [https://artcommonstv.rabblelabs.com/privacy-policy](https://artcommonstv.rabblelabs.com/privacy-policy)
    - **`app-flutter/` (`org.commonsframe.tv`)** — Flagship native `flutter-webos` app for **webOS 26 Re:New+** (with macOS/desktop preview).
    - **`app-webos-classic/` (`org.commonsframe.tv.classic`)** — Featherweight vanilla ES2019 HTML/CSS/JS webOS app (`type: "web"`) engineered for smooth performance on **webOS 6–25** TVs without CanvasKit/WebGL memory overhead.
 
@@ -34,7 +35,7 @@ Every artwork in Art Commons TV is verified **CC0 1.0** or **Public Domain**, re
 
 ## Key Features
 
-- **Launch Straight Into Art:** Boots immediately from a bundled 20-artwork starter catalog or local cache, then refreshes asynchronously from Bunny CDN (`catalog/manifest.json`) with a 3-second timeout.
+- **Launch Straight Into Art:** Boots immediately from a bundled 205-artwork curated CC0 catalog or local cache, then refreshes asynchronously from `https://media.artcommonstv.rabblelabs.com/catalog/manifest.json` with a 3-second timeout and 3-artwork lookahead preloading.
 - **16 Curated Visual Categories + 3 Smart Feeds:** `For You` (on-device taste weighted), `Favorites`, `New to You`, plus 16 categories from *Landscapes*, *National Parks & Wild Nature*, and *Night & Nocturnes* to *Japanese Woodblock Prints (Ukiyo-e)* and *Dutch & Flemish Masters*.
 - **Localized Landscape Location Pill:** Displays verified depicted places (e.g., *Yosemite Valley, California* / *요세미티 밸리, 캘리포니아*) enriched via Wikidata, alternating corners with micro pixel offsets.
 - **OLED Burn-In Safety by Default:** 90-second default auto-rotation, 1.2-second crossfades, OLED-safe Dark Gallery Mat (dominant-hue dark tint clamped below 10% HSL lightness), bounded decoded image caches, and configurable Keep-Awake.

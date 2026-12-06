@@ -994,6 +994,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
       },
     },
     close: function () {},
+    COMMONS_CDN_BASE_URL: '',
   };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
@@ -1327,6 +1328,7 @@ test('app.js defers recordShown until onload and guards 1-item manual skip', fun
     setInterval: function (fn, ms) { return ++timerSeq; },
     clearInterval: function () {},
     close: function () {},
+    COMMONS_CDN_BASE_URL: '',
   };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
@@ -1524,6 +1526,7 @@ test('app.js supports multi-category toggling in shelf, preserves focus, and cle
     setInterval: function () { return ++timerSeq; },
     clearInterval: function () {},
     close: function () {},
+    COMMONS_CDN_BASE_URL: '',
   };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
@@ -1853,6 +1856,7 @@ test('app.js deterministic upcomingQueue preloads exact next artworks before Arr
     setInterval: function () { return ++timerSeq; },
     clearInterval: function () {},
     close: function () {},
+    COMMONS_CDN_BASE_URL: '',
   };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;

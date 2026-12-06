@@ -1,0 +1,96 @@
+/**
+ * Art Commons TV Cloudflare Worker
+ *
+ * - media.artcommonstv.rabblelabs.com -> Public R2 CDN for WebP artworks & catalog JSON (CORS enabled)
+ * - artcommonstv.rabblelabs.com       -> Live Art Commons TV web gallery & bilingual privacy policy
+ */
+
+const MEDIA_HOSTS = new Set([
+  'media.artcommonstv.rabblelabs.com',
+]);
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, If-None-Match',
+  'Access-Control-Max-Age': '86400',
+};
+
+function cacheControlForKey(key) {
+  if (key.startsWith('art/')) {
+    return 'public, max-age=31536000, immutable';
+  }
+  if (key.startsWith('catalog/')) {
+    return 'public, max-age=300';
+  }
+  return 'public, max-age=3600';
+}
+
+function contentTypeForKey(key) {
+  if (key.endsWith('.webp')) return 'image/webp';
+  if (key.endsWith('.json')) return 'application/json; charset=utf-8';
+  if (key.endsWith('.html')) return 'text/html; charset=utf-8';
+  if (key.endsWith('.png')) return 'image/png';
+  if (key.endsWith('.jpg') || key.endsWith('.jpeg')) return 'image/jpeg';
+  return 'application/octet-stream';
+}
+
+async function handleMediaRequest(request, env, url) {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new Response('Method Not Allowed', { status: 405, headers: CORS_HEADERS });
+  }
+
+  let key = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+  if (!key) {
+    key = 'catalog/manifest.json';
+  }
+  if (key.includes('..') || (!key.startsWith('art/') && !key.startsWith('catalog/'))) {
+    return new Response('Not Found', { status: 404, headers: CORS_HEADERS });
+  }
+
+  const object =
+    request.method === 'HEAD'
+      ? await env.MEDIA_BUCKET.head(key)
+      : await env.MEDIA_BUCKET.get(key);
+
+  if (!object) {
+    return new Response('Not Found', { status: 404, headers: CORS_HEADERS });
+  }
+
+  const headers = new Headers(CORS_HEADERS);
+  object.writeHttpMetadata(headers);
+  if (!headers.has('Content-Type')) {
+    headers.set('Content-Type', contentTypeForKey(key));
+  }
+  headers.set('Cache-Control', cacheControlForKey(key));
+  if (object.httpEtag) {
+    headers.set('ETag', object.httpEtag);
+  }
+
+  const ifNoneMatch = request.headers.get('If-None-Match');
+  if (ifNoneMatch && object.httpEtag && ifNoneMatch === object.httpEtag) {
+    return new Response(null, { status: 304, headers });
+  }
+
+  return new Response(request.method === 'HEAD' ? null : object.body, {
+    status: 200,
+    headers,
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (MEDIA_HOSTS.has(url.hostname) || url.pathname.startsWith('/art/') || url.pathname.startsWith('/catalog/')) {
+      return handleMediaRequest(request, env, url);
+    }
+    if (url.pathname === '/app') {
+      url.pathname = '/app/';
+      return Response.redirect(url.toString(), 301);
+    }
+    return env.ASSETS.fetch(request);
+  },
+};

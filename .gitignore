@@ -31,6 +31,8 @@ node_modules/
 # Build & packaging outputs
 dist/
 *.ipk
+cloudflare/public/
+cloudflare/.wrangler/
 
 # OS & editor junk
 .DS_Store

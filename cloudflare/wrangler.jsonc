@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "art-commons-tv",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "art-commons-tv-media"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "artcommonstv.rabblelabs.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "media.artcommonstv.rabblelabs.com",
+      "custom_domain": true
+    }
+  ]
+}

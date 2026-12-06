@@ -53,11 +53,9 @@
 
 ## 2. Pre-Submission Operator Checklist (Before Clicking Submit in Seller Lounge)
 
-- [ ] Publish curated catalog + WebP assets to Bunny Storage/CDN via `commons-pipeline build` and `commons-pipeline publish`.
-- [ ] Upload `docs/lg-store/privacy-policy.html` to Bunny CDN or GitHub Pages and enter the live HTTPS URL in LG Seller Lounge.
-- [ ] Pass the production CDN base URL at build time:
-  - Flagship Flutter: `--dart-define=COMMONS_CDN_BASE_URL=https://<your-pull-zone>.b-cdn.net`
-  - Classic webOS: set `window.COMMONS_CDN_BASE_URL = "https://<your-pull-zone>.b-cdn.net"` before `js/app.js` loads in `app-webos-classic/index.html`.
+- [x] Publish curated 205-artwork catalog + WebP assets to Cloudflare R2 (`https://media.artcommonstv.rabblelabs.com/catalog/manifest.json`).
+- [x] Host bilingual `docs/lg-store/privacy-policy.html` at `https://artcommonstv.rabblelabs.com/privacy-policy` for LG Seller Lounge submission.
+- [x] Configure production CDN base URL (`https://media.artcommonstv.rabblelabs.com`) as the default in both Flagship Flutter (`CatalogRepository.defaultCdnBaseUrl`) and Classic webOS (`app-webos-classic/js/app.js`).
 - [ ] Build the release `.ipk` inside the LG DevContainer (`./scripts/build-flutter-webos-ipk.sh`) and Classic `.ipk` (`./scripts/build-classic-ipk.sh`).
 - [ ] Capture 4–6 `1920×1080` store screenshots directly on LG TV / webOS Simulator (bare widescreen landscape with location pill, portrait painting in Dark Gallery Mat, Museum Placard with QR code, Bottom Shelf in `en` and `ko`).
 - [ ] Verify multi-hour soak test on physical LG OLED hardware (confirm screensaver suppression, thermal/memory stability, and hardware `Back` / `Info` key codes).

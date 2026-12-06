@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Art Commons TV — Free Public Domain Art for LG TVs</title>
+  <meta name="description" content="A free, ad-free, nonprofit gallery for LG Smart TVs showcasing CC0 and Public Domain fine art and landscapes from world museums. Built with Flutter for webOS.">
+  <style>
+    :root {
+      --bg: #0c0c0f;
+      --surface: #15151a;
+      --surface-soft: #1b1b22;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-gold: rgba(212, 175, 114, 0.45);
+      --text: #f3efe6;
+      --text-muted: #aba69b;
+      --gold: #d4af72;
+      --gold-soft: rgba(212, 175, 114, 0.14);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", Roboto, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 15px;
+      border: 1px solid var(--border);
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--gold);
+      color: #141210;
+      border-color: var(--gold);
+    }
+
+    .btn-primary:hover {
+      background: #e1be85;
+      border-color: #e1be85;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-soft);
+      border-color: var(--border-gold);
+    }
+
+    .btn-sm {
+      padding: 8px 16px;
+      font-size: 14px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 56px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 1px solid var(--border-gold);
+      color: var(--gold);
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: clamp(36px, 5vw, 54px);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin: 0 0 20px;
+      font-weight: 700;
+    }
+
+    .hero p {
+      font-size: 18px;
+      color: var(--text-muted);
+      margin: 0 0 32px;
+      max-width: 540px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .hero-meta span::before {
+      content: "· ";
+      color: var(--gold);
+    }
+
+    .hero-meta span:first-child::before { content: ""; }
+
+    /* Mock TV Frame */
+    .tv-frame {
+      position: relative;
+      background: #141210;
+      border-radius: 18px;
+      padding: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+    }
+
+    .tv-screen {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0d0d10;
+    }
+
+    .tv-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .tv-pill {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(14, 14, 18, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+      color: var(--text);
+      backdrop-filter: blur(8px);
+    }
+
+    .tv-pill svg {
+      width: 13px;
+      height: 13px;
+      color: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .tv-caption {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Sections */
+    section {
+      padding: 56px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    h2 {
+      font-size: 28px;
+      letter-spacing: -0.02em;
+      margin: 0 0 12px;
+    }
+
+    .section-lead {
+      color: var(--text-muted);
+      max-width: 680px;
+      margin: 0 0 32px;
+      font-size: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      color: var(--text);
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--gold-soft);
+      color: var(--gold);
+      border: 1px solid var(--border-gold);
+      margin-bottom: 12px;
+    }
+
+    /* Preview Strip */
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .preview-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .preview-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-gold);
+    }
+
+    .preview-thumb {
+      aspect-ratio: 4 / 3;
+      background: #101014;
+      overflow: hidden;
+    }
+
+    .preview-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .preview-info {
+      padding: 12px 14px;
+    }
+
+    .preview-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preview-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    /* Footer */
+    footer {
+      padding: 36px 0 56px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding: 48px 0 36px; }
+      .grid-3 { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .preview-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 520px) {
+      .nav-links .hide-mobile { display: none; }
+      .preview-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="nav">
+      <a class="brand" href="/">
+        <img src="/app/assets/icon.png" alt="Art Commons TV icon">
+        <span>Art Commons TV</span>
+      </a>
+      <nav class="nav-links">
+        <a class="hide-mobile" href="#features">Features</a>
+        <a class="hide-mobile" href="#webos">LG webOS</a>
+        <a class="hide-mobile" href="#commons">The Commons</a>
+        <a href="/privacy-policy">Privacy</a>
+        <a class="btn btn-primary btn-sm" href="/app/">Open Web Gallery</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" style="border-top:none;">
+        <div>
+          <div class="eyebrow">Nonprofit · Zero Ads · 100% Public Domain</div>
+          <h1>Museum art on your LG TV—without the subscription.</h1>
+          <p>
+            Art Commons TV turns your LG Smart TV or browser into a calm, living art frame powered by open-access museum collections and public-domain landscapes. Built with LG’s new official Flutter support for webOS.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="/app/">Launch Web Gallery &rarr;</a>
+            <a class="btn btn-secondary" href="#webos">LG webOS TV Editions</a>
+          </div>
+          <div class="hero-meta">
+            <span>200+ curated CC0 works</span>
+            <span>16 mixable categories</span>
+            <span>English &amp; 한국어</span>
+            <span>Zero tracking</span>
+          </div>
+        </div>
+
+        <a class="tv-frame" href="/app/" aria-label="Launch Art Commons TV web gallery">
+          <div class="tv-screen">
+            <img
+              src="https://media.artcommonstv.rabblelabs.com/art/loc-grand-canyon-panorama/display.webp"
+              alt="Grand Canyon National Park landscape on Art Commons TV"
+              onerror="this.src='https://media.artcommonstv.rabblelabs.com/art/nps-crater-lake-milky-way/display.webp'"
+            >
+            <div class="tv-pill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              <span>Grand Canyon National Park, Arizona</span>
+            </div>
+          </div>
+          <div class="tv-caption">
+            <span>Click to preview live in full-screen web mode</span>
+            <span>Arrow keys · Enter · Esc</span>
+          </div>
+        </a>
+      </section>
+
+      <section id="preview">
+        <h2>Straight from the Cultural Commons</h2>
+        <p class="section-lead">
+          Every work is verified CC0 1.0 or Public Domain, pre-processed into crisp 1080p WebP assets, and served with museum attribution and a scannable QR code to the holding institution.
+        </p>
+        <div class="preview-grid" id="preview-grid">
+          <a class="preview-card" href="/app/">
+            <div class="preview-thumb"><img src="https://media.artcommonstv.rabblelabs.com/art/aic-77333/thumb.webp" alt="Under the Wave off Kanagawa" loading="lazy"></div>
+            <div class="preview-info">
+              <div class="preview-title">Under the Wave off Kanagawa</div>
+              <div class="preview-sub">Katsushika Hokusai · Mount Fuji, Japan</div>
+            </div>
+          </a>
+          <a class="preview-card" href="/app/">
+            <div class="preview-thumb"><img src="https://media.artcommonstv.rabblelabs.com/art/met-436535/thumb.webp" alt="Wheat Field with Cypresses" loading="lazy"></div>
+            <div class="preview-info">
+              <div class="preview-title">Wheat Field with Cypresses</div>
+              <div class="preview-sub">Vincent van Gogh · The Met</div>
+            </div>
+          </a>
+          <a class="preview-card" href="/app/">
+            <div class="preview-thumb"><img src="https://media.artcommonstv.rabblelabs.com/art/cma-148810/thumb.webp" alt="Water Lilies (Agapanthus)" loading="lazy"></div>
+            <div class="preview-info">
+              <div class="preview-title">Water Lilies (Agapanthus)</div>
+              <div class="preview-sub">Claude Monet · Giverny, France</div>
+            </div>
+          </a>
+          <a class="preview-card" href="/app/">
+            <div class="preview-thumb"><img src="https://media.artcommonstv.rabblelabs.com/art/rijks-sk-a-2344/thumb.webp" alt="The Milkmaid" loading="lazy"></div>
+            <div class="preview-info">
+              <div class="preview-title">The Milkmaid</div>
+              <div class="preview-sub">Johannes Vermeer · Rijksmuseum</div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <section id="features">
+        <h2>Designed for OLED TVs and Calm Living Rooms</h2>
+        <p class="section-lead">
+          No ads, no login walls, no subscription upsells—just quiet art that respects your screen and your remote.
+        </p>
+        <div class="grid-3">
+          <div class="card">
+            <h3>OLED Burn-In Protection</h3>
+            <p>Rotates artworks every 90 seconds by default (configurable from 1 to 15 minutes), wraps non-16:9 paintings in an adaptive low-luminance Dark Gallery Mat, and alternates the landscape location pill between corners.</p>
+          </div>
+          <div class="card">
+            <h3>Where in the World?</h3>
+            <p>Whenever a landscape painting or national park photograph appears, a quiet corner pill names the real place depicted—localized in English and Korean—while pressing OK opens the full museum placard and QR link.</p>
+          </div>
+          <div class="card">
+            <h3>Multi-Category Mixing &amp; Local Taste</h3>
+            <p>Mix any combination of 16 visual categories right from your remote. Likes, skips, hides, and dwell time adapt your feed strictly on-device with zero servers, zero accounts, and zero telemetry.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="webos">
+        <h2>Built for LG Smart TVs</h2>
+        <p class="section-lead">
+          Two purpose-built webOS editions sharing one open-access catalog and identical 10-foot remote ergonomics (5-way D-pad + LG Magic Remote).
+        </p>
+        <div class="grid-2">
+          <div class="card">
+            <div class="badge">Flagship · webOS 26 Re:New+</div>
+            <h3>Native Flutter for webOS (`flutter-webos`)</h3>
+            <p>Built in collaboration with LG’s Flutter webOS initiative to celebrate open-license technology on LG TVs. Features silky 1.2s decode-before-swap crossfades, 3-artwork lookahead preloading, native Display/Locale hooks, and full English/Korean localization.</p>
+          </div>
+          <div class="card">
+            <div class="badge">Classic · webOS 6–25 &amp; Web</div>
+            <h3>Featherweight Classic webOS Edition</h3>
+            <p>Zero-framework ES2019 HTML/CSS/JS engineered to run effortlessly on older LG TVs (Chromium 79–87) with tiny RAM usage, double-buffered crossfades, self-contained SVG QR codes, and instant browser preview at <a href="/app/" style="color:var(--gold);text-decoration:underline;">/app</a>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="commons">
+        <h2>Celebrating Public Museums &amp; Open Archives</h2>
+        <p class="section-lead">
+          Art Commons TV exists to honor the institutions that share humanity’s visual heritage freely under CC0 and Public Domain dedications.
+        </p>
+        <div class="pill-list">
+          <span class="pill">The Metropolitan Museum of Art</span>
+          <span class="pill">Art Institute of Chicago</span>
+          <span class="pill">Cleveland Museum of Art</span>
+          <span class="pill">National Gallery of Art</span>
+          <span class="pill">Rijksmuseum</span>
+          <span class="pill">U.S. National Park Service</span>
+          <span class="pill">Library of Congress</span>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div>Art Commons TV · Nonprofit &amp; Open Source (Apache-2.0) · Zero ads, zero tracking.</div>
+      <div style="display:flex;gap:18px;">
+        <a href="/app/">Web Gallery</a>
+        <a href="/privacy-policy">Privacy Policy (EN / KO)</a>
+        <a href="https://media.artcommonstv.rabblelabs.com/catalog/manifest.json">Open Catalog JSON</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

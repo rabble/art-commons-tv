@@ -2077,7 +2077,7 @@
 
     var cdnBaseUrl = typeof window.COMMONS_CDN_BASE_URL === 'string'
       ? window.COMMONS_CDN_BASE_URL
-      : '';
+      : 'https://media.artcommonstv.rabblelabs.com';
 
     // Immediate zero-network boot from cache or bundled starter catalog
     state.catalog = CatalogModule.loadInitialCatalog({
