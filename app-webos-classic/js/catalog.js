@@ -340,6 +340,12 @@
     }
   }
 
+  // The rolling /api/feed pool replaced the full-catalog cache; drop the legacy blob on boot.
+  function clearLegacyCache(storage) {
+    safeStorageRemove(storage, CACHE_KEY);
+    safeStorageRemove(storage, CACHE_SHA_KEY);
+  }
+
   function readCachedCatalog(storage, cdnBaseUrl) {
     var raw = safeStorageGet(storage, CACHE_KEY);
     if (typeof raw !== 'string' || raw.trim().length === 0) {
@@ -515,5 +521,7 @@
     validateCatalog: validateCatalog,
     loadInitialCatalog: loadInitialCatalog,
     loadCatalog: loadCatalog,
+    clearLegacyCache: clearLegacyCache,
+    fetchJsonWithTimeout: fetchJsonWithTimeout,
   };
 });

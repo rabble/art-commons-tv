@@ -1,0 +1,394 @@
+'use strict';
+
+// Boots the real app.js in a vm sandbox with a mock DOM to check the rolling-pool wiring:
+// legacy cache removal, offline boot from the starter catalog, favorites snapshot pooling,
+// and background /api/feed top-up.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const starterCatalog = require('../js/starter-catalog.generated.js');
+
+const JS_DIR = path.resolve(__dirname, '../js');
+const BASE = 'https://media.example.test';
+
+function createMemoryStorage(initial) {
+  const store = Object.assign({}, initial || {});
+  return {
+    store: store,
+    getItem: function (key) {
+      return Object.prototype.hasOwnProperty.call(store, key) ? store[key] : null;
+    },
+    setItem: function (key, value) {
+      store[key] = String(value);
+    },
+    removeItem: function (key) {
+      delete store[key];
+    },
+  };
+}
+
+function makeArtwork(id, overrides) {
+  return Object.assign(
+    {
+      id: id,
+      title: 'Title ' + id,
+      artist: 'Artist ' + id,
+      year: '1870',
+      medium: 'Oil on canvas',
+      source_institution: 'Test Institution',
+      institution_slug: 'nga',
+      license: 'CC0 1.0',
+      attribution_text: 'Attribution ' + id,
+      source_url: 'https://example.org/' + id,
+      categories: ['landscapes'],
+      tags: ['mountains'],
+      aspect_class: 'widescreen',
+      width: 1920,
+      height: 1080,
+      dominant_hex: '#6c6e47',
+      mood: 'warm',
+      depicted_location: null,
+      image_url: BASE + '/art/' + id + '/display.webp',
+      thumb_url: BASE + '/art/' + id + '/thumb.webp',
+    },
+    overrides || {}
+  );
+}
+
+function jsonResponse(body, status) {
+  const code = status || 200;
+  return {
+    ok: code >= 200 && code < 300,
+    status: code,
+    text: function () {
+      return Promise.resolve(typeof body === 'string' ? body : JSON.stringify(body));
+    },
+  };
+}
+
+function createMockEl(doc, tag, id) {
+  const el = {
+    tagName: (tag || 'div').toUpperCase(),
+    id: id || '',
+    className: '',
+    style: {},
+    attributes: {},
+    children: [],
+    listeners: {},
+    _textContent: '',
+    _innerHTML: '',
+    onload: null,
+    onerror: null,
+    src: '',
+    pause: function () {},
+    play: function () { return Promise.resolve(); },
+    setAttribute: function (k, v) { el.attributes[k] = String(v); },
+    getAttribute: function (k) { return el.attributes[k] || null; },
+    removeAttribute: function (k) {
+      delete el.attributes[k];
+      if (k === 'src') el.src = '';
+    },
+    appendChild: function (child) {
+      el.children.push(child);
+      return child;
+    },
+    removeChild: function (child) {
+      const idx = el.children.indexOf(child);
+      if (idx !== -1) el.children.splice(idx, 1);
+    },
+    addEventListener: function (evt, fn) {
+      if (!el.listeners[evt]) el.listeners[evt] = [];
+      el.listeners[evt].push(fn);
+    },
+    focus: function () { doc.activeElement = el; },
+    getBoundingClientRect: function () { return { left: 0, top: 0, width: 10, height: 10 }; },
+    querySelectorAll: function () { return []; },
+    querySelector: function () { return null; },
+  };
+  el.classList = {
+    add: function (cls) {
+      const parts = el.className.split(/\s+/).filter(Boolean);
+      if (parts.indexOf(cls) === -1) parts.push(cls);
+      el.className = parts.join(' ');
+    },
+    remove: function (cls) {
+      el.className = el.className.split(/\s+/).filter(function (c) { return c && c !== cls; }).join(' ');
+    },
+    contains: function (cls) {
+      return el.className.split(/\s+/).indexOf(cls) !== -1;
+    },
+  };
+  Object.defineProperty(el, 'firstChild', { get: function () { return el.children[0] || null; } });
+  Object.defineProperty(el, 'textContent', {
+    get: function () { return el._textContent; },
+    set: function (val) { el.children = []; el._textContent = String(val == null ? '' : val); },
+  });
+  Object.defineProperty(el, 'innerHTML', {
+    get: function () { return el._innerHTML; },
+    set: function (val) { el._innerHTML = String(val); el.children = []; },
+  });
+  return el;
+}
+
+function bootApp(options) {
+  const timers = [];
+  const ids = {};
+  const doc = {
+    title: '',
+    activeElement: null,
+    getElementById: function (id) {
+      if (!ids[id]) ids[id] = createMockEl(doc, id.indexOf('img') !== -1 ? 'img' : 'div', id);
+      return ids[id];
+    },
+    createElement: function (tag) { return createMockEl(doc, tag, ''); },
+    listeners: {},
+    addEventListener: function (evt, fn) {
+      if (!doc.listeners[evt]) doc.listeners[evt] = [];
+      doc.listeners[evt].push(fn);
+    },
+  };
+  const deterministicMath = Object.create(Math);
+  deterministicMath.random = function () { return 0.9; };
+  const sandbox = {
+    console: console,
+    Math: deterministicMath,
+    navigator: { language: 'en-US' },
+    document: doc,
+    localStorage: options.storage,
+    Image: function () { return { decoding: '', src: '' }; },
+    setTimeout: function (fn, ms) {
+      timers.push({ fn: fn, ms: ms });
+      return timers.length;
+    },
+    clearTimeout: function () {},
+    setInterval: function () { return 0; },
+    clearInterval: function () {},
+    close: function () {},
+    COMMONS_CDN_BASE_URL: options.base,
+  };
+  if (options.fetch) sandbox.fetch = options.fetch;
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  [
+    'webOSTV.js',
+    'l10n.generated.js',
+    'starter-catalog.generated.js',
+    'taste-engine.js',
+    'catalog.js',
+    'feed-client.js',
+    'qr.js',
+    'app.js',
+  ].forEach(function (file) {
+    vm.runInNewContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), sandbox, { filename: file });
+  });
+  function findByFocusId(node, focusId) {
+    if (!node) return null;
+    if (node.attributes && node.attributes['data-focus-id'] === focusId) return node;
+    for (let i = 0; i < node.children.length; i += 1) {
+      const found = findByFocusId(node.children[i], focusId);
+      if (found) return found;
+    }
+    return null;
+  }
+  return {
+    timers: timers,
+    sendKey: function (keyCode, keyName) {
+      (doc.listeners.keydown || []).forEach(function (fn) {
+        fn({ keyCode: keyCode, which: keyCode, key: keyName, preventDefault: function () {} });
+      });
+    },
+    clickEmptyStateAction: function (focusId) {
+      const btn = findByFocusId(ids['empty-state'], focusId);
+      assert.ok(btn, 'empty-state action ' + focusId + ' missing');
+      (btn.listeners.click || []).forEach(function (fn) { fn({ stopPropagation: function () {} }); });
+    },
+    // Fire onload for the image currently being displayed (records it as seen).
+    loadCurrentImage: function () {
+      ['frame-img-a', 'frame-img-b'].forEach(function (id) {
+        const img = ids[id];
+        if (img.src && typeof img.onload === 'function') img.onload();
+      });
+    },
+    displayedSrc: function () {
+      return ids['frame-img-a'].src || ids['frame-img-b'].src || '';
+    },
+    emptyStateVisible: function () {
+      return ids['empty-state'].className.indexOf('is-hidden') === -1;
+    },
+  };
+}
+
+function flush() {
+  return new Promise(function (resolve) { setImmediate(resolve); }).then(function () {
+    return new Promise(function (resolve) { setImmediate(resolve); });
+  });
+}
+
+test('boot drops the legacy cache and plays the starter catalog when the API is unreachable', async function () {
+  const cachedOnly = makeArtwork('cached-only');
+  const storage = createMemoryStorage({
+    'commons_frame.cached_catalog.v1': JSON.stringify({ version: 1, artworks: [cachedOnly] }),
+    'commons_frame.cached_catalog_sha.v1': 'deadbeef',
+  });
+  const urls = [];
+  const app = bootApp({
+    storage: storage,
+    base: BASE,
+    fetch: function (url) {
+      urls.push(url);
+      return Promise.reject(new TypeError('Failed to fetch'));
+    },
+  });
+
+  assert.equal(storage.getItem('commons_frame.cached_catalog.v1'), null);
+  assert.equal(storage.getItem('commons_frame.cached_catalog_sha.v1'), null);
+  const starterUrls = new Set(starterCatalog.artworks.map(function (a) { return a.image_url; }));
+  assert.ok(starterUrls.has(app.displayedSrc()), 'boots from starter, got ' + app.displayedSrc());
+
+  await flush();
+  assert.ok(urls.indexOf(BASE + '/api/manifest') !== -1);
+  assert.ok(urls.indexOf(BASE + '/api/feed?feed=for_you&limit=60') !== -1);
+  // Network failure never blanks the screen, and exactly one >= 60 s retry is armed.
+  assert.ok(starterUrls.has(app.displayedSrc()));
+  assert.equal(app.emptyStateVisible(), false);
+  const retries = app.timers.filter(function (t) { return t.ms === 61000; });
+  assert.equal(retries.length, 1);
+});
+
+test('boot pools the favorites snapshot so offline favorites still play', function () {
+  const snap = makeArtwork('snap-1', { institution_slug: 'loc' });
+  const storage = createMemoryStorage({
+    'commons_frame.frame_settings.v1': JSON.stringify({ active_feed_id: 'favorites' }),
+    'commons_frame.taste_profile.v1': JSON.stringify({ favorite_ids: ['snap-1'] }),
+    'commons_frame.favorites_snapshot.v1': JSON.stringify([snap]),
+  });
+  const app = bootApp({ storage: storage, base: '' });
+  assert.equal(app.displayedSrc(), snap.image_url);
+});
+
+test('a fetched feed page is merged into the pool and fills an empty feed', async function () {
+  const storage = createMemoryStorage({
+    'commons_frame.frame_settings.v1': JSON.stringify({ active_feed_id: 'inst:zz-test' }),
+  });
+  const urls = [];
+  const page = [];
+  for (let i = 0; i < 60; i += 1) page.push(makeArtwork('api-' + i, { institution_slug: 'zz-test' }));
+  page[5] = Object.assign({}, page[5], { license: 'All rights reserved' });
+  const app = bootApp({
+    storage: storage,
+    base: BASE,
+    fetch: function (url) {
+      urls.push(url);
+      if (url.indexOf('/api/manifest') !== -1) {
+        return Promise.resolve(jsonResponse({
+          api_version: 2, version: 2, generated_at: '', total_count: 90000,
+          counts_by_category: {}, counts_by_institution: {},
+        }));
+      }
+      return Promise.resolve(jsonResponse({
+        version: 2, total_count: 90000, feed: 'inst:zz-test', seed: 1, next_cursor: 77, artworks: page,
+      }));
+    },
+  });
+  assert.equal(app.displayedSrc(), '');
+  assert.equal(app.emptyStateVisible(), true);
+
+  await flush();
+  assert.ok(urls.indexOf(BASE + '/api/feed?feed=inst%3Azz-test&limit=60') !== -1);
+  const src = app.displayedSrc();
+  assert.ok(/\/art\/api-\d+\/display\.webp$/.test(src), 'displays fetched art, got ' + src);
+  assert.notEqual(src, page[5].image_url);
+  assert.equal(app.emptyStateVisible(), false);
+  // 58 eligible works remain (>= low-water mark), so displaying did not trigger another fetch.
+  assert.equal(urls.filter(function (u) { return u.indexOf('/api/feed') !== -1; }).length, 1);
+});
+
+function starterIds(predicate) {
+  return starterCatalog.artworks.filter(predicate).map(function (a) { return a.id; });
+}
+
+test('favoriting and unfavoriting the current work keeps the favorites snapshot in sync', function () {
+  const storage = createMemoryStorage();
+  const app = bootApp({ storage: storage, base: '' });
+  const src = app.displayedSrc();
+  const current = starterCatalog.artworks.find(function (a) { return a.image_url === src; });
+  assert.ok(current);
+  app.sendKey(38, 'ArrowUp');
+  const snap = JSON.parse(storage.getItem('commons_frame.favorites_snapshot.v1'));
+  assert.deepEqual(snap.map(function (a) { return a.id; }), [current.id]);
+  assert.equal(snap[0].image_url, current.image_url);
+  app.sendKey(38, 'ArrowUp');
+  assert.equal(storage.getItem('commons_frame.favorites_snapshot.v1'), null);
+});
+
+test('displaying below the low-water mark fetches the next page with next_cursor', async function () {
+  const storage = createMemoryStorage({
+    'commons_frame.frame_settings.v1': JSON.stringify({ active_feed_id: 'inst:zz-test' }),
+  });
+  const urls = [];
+  const app = bootApp({
+    storage: storage,
+    base: BASE,
+    fetch: function (url) {
+      urls.push(url);
+      if (url.indexOf('/api/manifest') !== -1) return Promise.reject(new Error('manifest down'));
+      const n = urls.filter(function (u) { return u.indexOf('/api/feed') !== -1; }).length;
+      const arts = [];
+      for (let i = 0; i < 20; i += 1) arts.push(makeArtwork('p' + n + '-' + i, { institution_slug: 'zz-test' }));
+      return Promise.resolve(jsonResponse({
+        version: 2, total_count: 500, feed: 'inst:zz-test', seed: 1, next_cursor: 77 * n, artworks: arts,
+      }));
+    },
+  });
+  await flush();
+  const feedUrls = function () { return urls.filter(function (u) { return u.indexOf('/api/feed') !== -1; }); };
+  assert.equal(feedUrls().length, 1);
+  // First fetched work displayed; once it loads it is seen, the next display drops to 19 eligible.
+  app.loadCurrentImage();
+  app.sendKey(39, 'ArrowRight');
+  await flush();
+  assert.deepEqual(feedUrls(), [
+    BASE + '/api/feed?feed=inst%3Azz-test&limit=60',
+    BASE + '/api/feed?feed=inst%3Azz-test&limit=60&cursor=77',
+  ]);
+});
+
+test('starter works evicted by a large favorites snapshot come back for a feed with no pool matches', function () {
+  const seascapes = starterIds(function (a) { return a.categories.indexOf('seascapes') !== -1; });
+  assert.ok(seascapes.length > 0);
+  const favs = [];
+  for (let i = 0; i < 400; i += 1) favs.push(makeArtwork('fav-' + i, { categories: ['landscapes'] }));
+  const storage = createMemoryStorage({
+    'commons_frame.frame_settings.v1': JSON.stringify({ active_feed_id: 'cat:seascapes' }),
+    'commons_frame.taste_profile.v1': JSON.stringify({ favorite_ids: favs.map(function (a) { return a.id; }) }),
+    'commons_frame.favorites_snapshot.v1': JSON.stringify(favs),
+  });
+  const app = bootApp({ storage: storage, base: '' });
+  const src = app.displayedSrc();
+  const shown = starterCatalog.artworks.find(function (a) { return a.image_url === src; });
+  assert.ok(shown && seascapes.indexOf(shown.id) !== -1, 'expected a starter seascape, got ' + src);
+  assert.equal(app.emptyStateVisible(), false);
+});
+
+test('reset taste profile restores a fully hidden feed after a restart', function () {
+  const nps = starterIds(function (a) { return a.institution_slug === 'nps'; });
+  assert.ok(nps.length > 0);
+  const storage = createMemoryStorage({
+    'commons_frame.frame_settings.v1': JSON.stringify({ active_feed_id: 'inst:nps' }),
+    'commons_frame.taste_profile.v1': JSON.stringify({ hidden_ids: nps, favorite_ids: ['snap-x'] }),
+    'commons_frame.favorites_snapshot.v1': JSON.stringify([makeArtwork('snap-x', { institution_slug: 'loc' })]),
+  });
+  const app = bootApp({ storage: storage, base: '' });
+  assert.equal(app.displayedSrc(), '');
+  assert.equal(app.emptyStateVisible(), true);
+  app.clickEmptyStateAction('empty-reset');
+  const src = app.displayedSrc();
+  const shown = starterCatalog.artworks.find(function (a) { return a.image_url === src; });
+  assert.ok(shown && shown.institution_slug === 'nps', 'expected an nps work, got ' + src);
+  // Reset clears favorites, so the snapshot is cleared too.
+  assert.equal(storage.getItem('commons_frame.favorites_snapshot.v1'), null);
+});

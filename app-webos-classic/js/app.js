@@ -44,6 +44,7 @@
   var STARTER_CATALOG = window.COMMONS_STARTER_CATALOG;
   var TasteEngineModule = window.CommonsTasteEngine;
   var CatalogModule = window.CommonsCatalog;
+  var FeedModule = window.CommonsFeed || null;
   var QrModule = window.CommonsQR;
 
   var KEY_LEFT = 37;
@@ -114,6 +115,10 @@
     },
     upcomingQueue: [],
     preloadCache: {},
+    feedController: null,
+    manifest: null,
+    favoritesSnapshot: [],
+    starterArtworks: [],
   };
 
   var tasteEngine = TasteEngineModule.createTasteEngine(storageRef);
@@ -816,6 +821,7 @@
     renderHoverControls();
     armTimersForCurrent();
     fillUpcomingQueue();
+    maybeTopUpPool();
 
     var targetSlot = state.activeSlot === 0 ? 1 : 0;
     var nextLayer = targetSlot === 0 ? layerA : layerB;
@@ -878,6 +884,7 @@
       renderLocationPill();
       renderHoverControls();
       renderEmptyState();
+      maybeTopUpPool();
       return;
     }
     displayArtwork(next, options);
@@ -958,12 +965,152 @@
     return false;
   }
 
-  function selectInitialForActiveFeed() {
+  // Works that must never be evicted from the rolling pool.
+  function isProtectedArtworkId(id) {
+    if (state.currentArtwork && state.currentArtwork.id === id) return true;
+    if (tasteEngine.isFavorite(id)) return true;
+    var i;
+    for (i = 0; i < state.upcomingQueue.length; i += 1) {
+      if (state.upcomingQueue[i].id === id) return true;
+    }
+    for (i = 0; i < state.history.length; i += 1) {
+      if (state.history[i].id === id) return true;
+    }
+    return false;
+  }
+
+  function maybeTopUpPool() {
+    if (state.feedController) {
+      state.feedController.maybeTopUp();
+    }
+  }
+
+  // Called by the feed controller after a fetched page was merged into state.catalog.artworks.
+  function handlePoolChanged() {
     if (!state.catalog) return;
-    state.allImagesFailed = false;
+    if (state.currentArtwork) {
+      fillUpcomingQueue();
+      return;
+    }
     var next = tasteEngine.nextArtwork(state.catalog.artworks, {
       feedId: state.settings.activeFeedId,
     });
+    if (next) {
+      state.allImagesFailed = false;
+      state.failedArtworkIdsInStreak.clear();
+      state.consecutiveImageErrors = 0;
+      applySelectedArtwork(next, { pushCurrentToHistory: false });
+    }
+  }
+
+  // Keep the favorites snapshot (full artwork objects, newest last) in step with the taste engine.
+  function syncFavoritesSnapshot(changedArt) {
+    if (!FeedModule) return;
+    var favIds = new Set(tasteEngine.getFavoriteIds());
+    var changedId = changedArt && typeof changedArt.id === 'string' ? changedArt.id : null;
+    var list = state.favoritesSnapshot.filter(function (art) {
+      return favIds.has(art.id) && art.id !== changedId;
+    });
+    if (changedId !== null && favIds.has(changedId)) {
+      list.push(changedArt);
+    }
+    if (list.length > FeedModule.SNAPSHOT_CAP) {
+      list = list.slice(list.length - FeedModule.SNAPSHOT_CAP);
+    }
+    state.favoritesSnapshot = list;
+    FeedModule.writeFavoritesSnapshot(storageRef, list);
+  }
+
+  // Boot: pool = starter catalog + favorites snapshot. Backfills favorites already in the starter.
+  function initFavoritesPool() {
+    if (!FeedModule || !state.catalog) return;
+    var favIds = new Set(tasteEngine.getFavoriteIds());
+    var stored = FeedModule.readFavoritesSnapshot(storageRef);
+    var snapshot = stored.filter(function (art) {
+      return favIds.has(art.id) && !tasteEngine.isHidden(art.id);
+    });
+    var snapshotIds = new Set(snapshot.map(function (art) { return art.id; }));
+    var backfill = state.catalog.artworks.filter(function (art) {
+      return favIds.has(art.id) && !snapshotIds.has(art.id);
+    });
+    snapshot = backfill.concat(snapshot);
+    if (snapshot.length > FeedModule.SNAPSHOT_CAP) {
+      snapshot = snapshot.slice(snapshot.length - FeedModule.SNAPSHOT_CAP);
+    }
+    state.favoritesSnapshot = snapshot;
+    if (backfill.length > 0 || snapshot.length !== stored.length) {
+      FeedModule.writeFavoritesSnapshot(storageRef, snapshot);
+    }
+    state.catalog.artworks = FeedModule.mergeIntoPool(state.catalog.artworks, snapshot, {
+      isProtected: isProtectedArtworkId,
+      isHidden: tasteEngine.isHidden,
+      hasSeen: tasteEngine.hasSeen,
+      maxSize: FeedModule.MAX_POOL_SIZE,
+    });
+  }
+
+  function startFeedController(baseUrl) {
+    if (!FeedModule) return;
+    var fetchImpl = typeof window.fetch === 'function'
+      ? function (url, opts) { return window.fetch(url, opts); }
+      : null;
+    state.feedController = FeedModule.createFeedController({
+      fetchImpl: fetchImpl,
+      base: baseUrl,
+      getFeedId: function () { return state.settings.activeFeedId; },
+      getPool: function () { return state.catalog ? state.catalog.artworks : []; },
+      setPool: function (pool) {
+        if (state.catalog) {
+          state.catalog.artworks = pool;
+        }
+      },
+      engine: tasteEngine,
+      isProtected: isProtectedArtworkId,
+      matchesFeed: matchesFeed,
+      now: function () { return Date.now(); },
+      setTimer: function (fn, ms) { return setTimeout(fn, ms); },
+      onPoolChanged: handlePoolChanged,
+    });
+    // Background manifest (3s) + first page (5s); failures leave the starter pool playing.
+    state.feedController.start().then(function (manifest) {
+      if (manifest) {
+        state.manifest = manifest;
+      }
+    });
+  }
+
+  // The starter catalog stays the offline fallback even after its works were evicted from the
+  // rolling pool (or dropped while hidden): re-add starter works matching the active feed.
+  function restoreStarterForActiveFeed() {
+    if (!FeedModule || !state.catalog || state.starterArtworks.length === 0) return false;
+    var feedId = state.settings.activeFeedId;
+    var inPool = new Set(state.catalog.artworks.map(function (art) { return art.id; }));
+    var matching = state.starterArtworks.filter(function (art) {
+      return !inPool.has(art.id) && !tasteEngine.isHidden(art.id) && matchesFeed(art, feedId);
+    });
+    if (matching.length === 0) return false;
+    state.catalog.artworks = FeedModule.mergeIntoPool(state.catalog.artworks, matching, {
+      isProtected: isProtectedArtworkId,
+      isHidden: tasteEngine.isHidden,
+      hasSeen: tasteEngine.hasSeen,
+      maxSize: FeedModule.MAX_POOL_SIZE,
+    });
+    return true;
+  }
+
+  function nextFromPool(current) {
+    var options = { feedId: state.settings.activeFeedId, current: current || null };
+    var next = tasteEngine.nextArtwork(state.catalog.artworks, options);
+    if (!next && restoreStarterForActiveFeed()) {
+      next = tasteEngine.nextArtwork(state.catalog.artworks, options);
+    }
+    return next;
+  }
+
+  function selectInitialForActiveFeed() {
+    if (!state.catalog) return;
+    state.allImagesFailed = false;
+    var next = nextFromPool(null);
     applySelectedArtwork(next, { pushCurrentToHistory: false });
   }
 
@@ -987,10 +1134,7 @@
     }
 
     if (!next) {
-      next = tasteEngine.nextArtwork(state.catalog.artworks, {
-        feedId: state.settings.activeFeedId,
-        current: current,
-      });
+      next = nextFromPool(current);
     }
 
     if (
@@ -1031,6 +1175,7 @@
     var current = state.currentArtwork;
     if (!current) return;
     var isNowFav = tasteEngine.toggleFavorite(current);
+    syncFavoritesSnapshot(current);
     showToast(
       isNowFav ? t('toast_favorited') : t('toast_unfavorited'),
       isNowFav ? 'heartFilled' : 'heart'
@@ -1050,6 +1195,7 @@
     var current = state.currentArtwork;
     if (!current) return;
     tasteEngine.recordHide(current);
+    syncFavoritesSnapshot(current);
     state.history = state.history.filter(function (item) {
       return item.id !== current.id;
     });
@@ -1060,10 +1206,7 @@
     showToast(t('toast_hidden'), 'eyeOff');
 
     if (!state.catalog) return;
-    var next = tasteEngine.nextArtwork(state.catalog.artworks, {
-      feedId: state.settings.activeFeedId,
-      current: current,
-    });
+    var next = nextFromPool(current);
     applySelectedArtwork(next, { pushCurrentToHistory: false });
   }
 
@@ -1091,6 +1234,7 @@
       updateSettings({ activeFeedId: feedId });
     }
     selectInitialForActiveFeed();
+    maybeTopUpPool();
     if (state.showShelf) {
       renderShelf(preserveFocusId || defaultShelfFocusId());
     } else {
@@ -1100,6 +1244,7 @@
 
   function handleResetTasteProfile() {
     tasteEngine.resetTasteProfile();
+    syncFavoritesSnapshot(null);
     clearUpcomingQueue();
     state.history = [];
     state.failedArtworkIdsInStreak.clear();
@@ -2079,32 +2224,22 @@
       ? window.COMMONS_CDN_BASE_URL
       : 'https://media.artcommonstv.rabblelabs.com';
 
-    // Immediate zero-network boot from cache or bundled starter catalog
+    // Drop the legacy full-catalog cache, then boot with zero network wait from the
+    // bundled starter catalog plus the favorites snapshot.
+    if (typeof CatalogModule.clearLegacyCache === 'function') {
+      CatalogModule.clearLegacyCache(storageRef);
+    }
     state.catalog = CatalogModule.loadInitialCatalog({
       cdnBaseUrl: cdnBaseUrl,
       storage: storageRef,
       starterCatalog: STARTER_CATALOG,
     });
+    state.starterArtworks = state.catalog.artworks.slice();
+    initFavoritesPool();
     selectInitialForActiveFeed();
 
-    // Background Bunny CDN refresh (3s timeout, never throws)
-    if (cdnBaseUrl.trim().length > 0) {
-      CatalogModule.loadCatalog({
-        cdnBaseUrl: cdnBaseUrl,
-        storage: storageRef,
-        starterCatalog: STARTER_CATALOG,
-      }).then(function (refreshed) {
-        if (refreshed && refreshed.source === 'cdn') {
-          state.catalog = refreshed;
-          clearUpcomingQueue();
-          if (!state.currentArtwork) {
-            selectInitialForActiveFeed();
-          } else {
-            fillUpcomingQueue();
-          }
-        }
-      });
-    }
+    // Rolling pool: /api/manifest + /api/feed pages, topped up after each display and feed switch.
+    startFeedController(cdnBaseUrl);
   }
 
   boot();

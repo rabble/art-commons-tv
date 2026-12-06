@@ -480,3 +480,59 @@ test('nextArtwork filters cats: union pool with affinity, diversity, exploration
     null
   );
 });
+
+test('recentSeenMicros is capped at the 2000 newest entries on hydrate and persist', function () {
+  const engineModule = require('../js/taste-engine.js');
+  assert.equal(engineModule.MAX_RECENT_SEEN, 2000);
+
+  // Hydrate: 2100 stored entries -> keep newest 2000 (drop seen-0..seen-99)
+  const seenObj = {};
+  for (let i = 0; i < 2100; i += 1) {
+    seenObj['seen-' + i] = 1000000 + i;
+  }
+  const storage = createMemoryStorage({
+    'commons_frame.taste_profile.v1': JSON.stringify({
+      favorite_ids: [],
+      hidden_ids: [],
+      recent_seen_micros: seenObj,
+      tag_scores: {},
+    }),
+  });
+  const engine = createTasteEngine(storage, createSequenceRng([0.5]));
+  assert.equal(engine.hasSeen('seen-0'), false);
+  assert.equal(engine.hasSeen('seen-99'), false);
+  assert.equal(engine.hasSeen('seen-100'), true);
+  assert.equal(engine.hasSeen('seen-2099'), true);
+
+  // Persist: re-showing an old entry refreshes it, so it survives the next eviction
+  engine.recordShown(makeArtwork({ id: 'seen-100' }), 5000000);
+  engine.recordShown(makeArtwork({ id: 'brand-new' }), 5000001);
+  assert.equal(engine.hasSeen('seen-100'), true);
+  assert.equal(engine.hasSeen('brand-new'), true);
+  assert.equal(engine.hasSeen('seen-101'), false);
+  const persisted = JSON.parse(storage.getItem('commons_frame.taste_profile.v1'));
+  assert.equal(Object.keys(persisted.recent_seen_micros).length, 2000);
+  assert.ok(Object.prototype.hasOwnProperty.call(persisted.recent_seen_micros, 'seen-100'));
+  assert.ok(!Object.prototype.hasOwnProperty.call(persisted.recent_seen_micros, 'seen-101'));
+});
+
+test('recentSeenMicros cap keeps a re-shown work across 2000 later shows', function () {
+  const storage = createMemoryStorage();
+  const engine = createTasteEngine(storage, createSequenceRng([0.5]));
+  let t = 1000;
+  engine.recordShown(makeArtwork({ id: 'A' }), t++);
+  for (let i = 0; i < 2000; i += 1) {
+    engine.recordShown(makeArtwork({ id: 'other-' + i }), t++);
+  }
+  // A was evicted as the oldest once the 2001st entry arrived
+  assert.equal(engine.hasSeen('A'), false);
+  engine.recordShown(makeArtwork({ id: 'A' }), t++);
+  engine.recordShown(makeArtwork({ id: 'one-more' }), t++);
+  assert.equal(engine.hasSeen('A'), true);
+  assert.equal(engine.hasSeen('one-more'), true);
+  assert.equal(engine.hasSeen('other-0'), false);
+  assert.equal(engine.hasSeen('other-1'), false);
+  assert.equal(engine.hasSeen('other-2'), true);
+  const persisted = JSON.parse(storage.getItem('commons_frame.taste_profile.v1'));
+  assert.equal(Object.keys(persisted.recent_seen_micros).length, 2000);
+});

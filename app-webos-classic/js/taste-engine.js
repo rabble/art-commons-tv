@@ -22,6 +22,7 @@
   var EXPLORATION_RATE = 0.20;
   var SAME_ARTIST_PENALTY = -0.75;
   var DIFFERENT_ARTIST_BONUS = 0.25;
+  var MAX_RECENT_SEEN = 2000;
 
   function clamp(value, minVal, maxVal) {
     if (value < minVal) return minVal;
@@ -191,6 +192,9 @@
         entries.sort(function (a, b) {
           return a[1] - b[1];
         });
+        if (entries.length > MAX_RECENT_SEEN) {
+          entries = entries.slice(entries.length - MAX_RECENT_SEEN);
+        }
         entries.forEach(function (pair) {
           recentSeenMicros.set(pair[0], pair[1]);
           seqCounter += 1;
@@ -237,7 +241,30 @@
       };
     }
 
+    // Evict the oldest seen entries (lowest micros, then lowest seq) beyond MAX_RECENT_SEEN.
+    function trimRecentSeen() {
+      var excess = recentSeenMicros.size - MAX_RECENT_SEEN;
+      if (excess <= 0) {
+        return;
+      }
+      var entries = [];
+      recentSeenMicros.forEach(function (micros, id) {
+        entries.push([id, micros, seenSeq.has(id) ? seenSeq.get(id) : 0]);
+      });
+      entries.sort(function (a, b) {
+        if (a[1] !== b[1]) {
+          return a[1] - b[1];
+        }
+        return a[2] - b[2];
+      });
+      for (var i = 0; i < excess; i += 1) {
+        recentSeenMicros.delete(entries[i][0]);
+        seenSeq.delete(entries[i][0]);
+      }
+    }
+
     function persist() {
+      trimRecentSeen();
       if (!storage || typeof storage.setItem !== 'function') {
         return;
       }
@@ -568,6 +595,7 @@
     EXPLORATION_RATE: EXPLORATION_RATE,
     SAME_ARTIST_PENALTY: SAME_ARTIST_PENALTY,
     DIFFERENT_ARTIST_BONUS: DIFFERENT_ARTIST_BONUS,
+    MAX_RECENT_SEEN: MAX_RECENT_SEEN,
     parseSelectedCategories: parseSelectedCategories,
     toggleCategoryFeedId: toggleCategoryFeedId,
     createTasteEngine: createTasteEngine,
