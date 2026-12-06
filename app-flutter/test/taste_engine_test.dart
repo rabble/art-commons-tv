@@ -755,6 +755,49 @@ void main() {
         isNull,
       );
     });
+
+    test('recent seen is capped at the 2000 newest entries on load and persist',
+        () async {
+      expect(TasteEngine.maxRecentSeen, equals(2000));
+      final base = DateTime.utc(2026, 1, 1).microsecondsSinceEpoch;
+
+      // Hydrating an oversized persisted profile keeps the newest 2000.
+      final oversized = <String, int>{
+        for (var i = 0; i < 2500; i++) 'old-$i': base + i,
+      };
+      final store = InMemoryTasteStore(
+        initialProfile: TasteProfile(
+          favoriteIds: const {},
+          hiddenIds: const {},
+          recentSeenMicros: oversized,
+          tagScores: const {},
+        ),
+      );
+      final engine = TasteEngine(store: store);
+      expect(engine.recentSeen.length, equals(2000));
+      expect(engine.hasSeen('old-499'), isFalse);
+      expect(engine.hasSeen('old-500'), isTrue);
+      expect(engine.hasSeen('old-2499'), isTrue);
+
+      // Recording more shows evicts the oldest and persists a capped map.
+      engine.recordShown(
+        _makeArtwork(id: 'fresh-1'),
+        now: DateTime.fromMicrosecondsSinceEpoch(base + 10000, isUtc: true),
+      );
+      engine.recordShown(
+        _makeArtwork(id: 'fresh-2'),
+        now: DateTime.fromMicrosecondsSinceEpoch(base + 10001, isUtc: true),
+      );
+      await engine.flush();
+      final persisted = await store.loadProfile();
+      expect(persisted.recentSeenMicros.length, equals(2000));
+      expect(persisted.recentSeenMicros.containsKey('old-500'), isFalse);
+      expect(persisted.recentSeenMicros.containsKey('old-501'), isFalse);
+      expect(persisted.recentSeenMicros.containsKey('old-502'), isTrue);
+      expect(persisted.recentSeenMicros.containsKey('fresh-2'), isTrue);
+      expect(engine.hasSeen('old-500'), isFalse);
+      expect(engine.recentSeen.length, equals(2000));
+    });
   });
 }
 

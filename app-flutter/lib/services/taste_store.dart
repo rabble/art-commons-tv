@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:commons_frame/models/artwork.dart';
 import 'package:commons_frame/models/frame_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -86,8 +87,20 @@ class TasteProfile {
   }
 }
 
-/// Persistence abstraction for on-device taste state, settings, and cached
-/// CDN catalogs.
+/// Most-recent favorites persisted in the favorites snapshot.
+const int favoritesSnapshotStoreCap = 500;
+
+List<Artwork> _capSnapshot(List<Artwork> artworks) {
+  if (artworks.length <= favoritesSnapshotStoreCap) {
+    return List<Artwork>.unmodifiable(artworks);
+  }
+  return List<Artwork>.unmodifiable(
+    artworks.sublist(artworks.length - favoritesSnapshotStoreCap),
+  );
+}
+
+/// Persistence abstraction for on-device taste state, settings, the favorites
+/// snapshot, and clearing the legacy cached CDN catalog.
 abstract interface class TasteStore {
   TasteProfile readProfileSync();
   Future<TasteProfile> loadProfile();
@@ -97,9 +110,14 @@ abstract interface class TasteStore {
   Future<FrameSettings> loadSettings();
   Future<void> saveSettings(FrameSettings settings);
 
+  /// Full [Artwork] records for favorited ids (most recent last, capped at
+  /// [favoritesSnapshotStoreCap]) so favorites survive rolling-pool eviction.
+  Future<List<Artwork>> loadFavoritesSnapshot();
+  Future<void> saveFavoritesSnapshot(List<Artwork> artworks);
+
+  /// Legacy full-catalog cache (pre-100k builds). Only read to verify it is
+  /// gone; new builds never write it.
   Future<String?> loadCachedCatalogJson();
-  Future<String?> loadCachedCatalogSha();
-  Future<void> saveCachedCatalogJson(String json, {String? manifestSha256});
   Future<void> clearCachedCatalog();
 }
 
@@ -109,16 +127,17 @@ class InMemoryTasteStore implements TasteStore {
     TasteProfile? initialProfile,
     FrameSettings? initialSettings,
     String? initialCatalogJson,
-    String? initialCatalogSha,
+    List<Artwork>? initialFavoritesSnapshot,
   })  : _profile = initialProfile ?? TasteProfile.empty(),
         _settings = initialSettings ?? const FrameSettings(),
         _cachedCatalogJson = initialCatalogJson,
-        _cachedCatalogSha = initialCatalogSha;
+        _favoritesSnapshot =
+            _capSnapshot(initialFavoritesSnapshot ?? const <Artwork>[]);
 
   TasteProfile _profile;
   FrameSettings _settings;
   String? _cachedCatalogJson;
-  String? _cachedCatalogSha;
+  List<Artwork> _favoritesSnapshot;
 
   @override
   TasteProfile readProfileSync() => _profile;
@@ -143,24 +162,19 @@ class InMemoryTasteStore implements TasteStore {
   }
 
   @override
-  Future<String?> loadCachedCatalogJson() async => _cachedCatalogJson;
+  Future<List<Artwork>> loadFavoritesSnapshot() async => _favoritesSnapshot;
 
   @override
-  Future<String?> loadCachedCatalogSha() async => _cachedCatalogSha;
-
-  @override
-  Future<void> saveCachedCatalogJson(
-    String json, {
-    String? manifestSha256,
-  }) async {
-    _cachedCatalogJson = json;
-    _cachedCatalogSha = manifestSha256;
+  Future<void> saveFavoritesSnapshot(List<Artwork> artworks) async {
+    _favoritesSnapshot = _capSnapshot(artworks);
   }
+
+  @override
+  Future<String?> loadCachedCatalogJson() async => _cachedCatalogJson;
 
   @override
   Future<void> clearCachedCatalog() async {
     _cachedCatalogJson = null;
-    _cachedCatalogSha = null;
   }
 }
 
@@ -172,6 +186,8 @@ class SharedPreferencesTasteStore implements TasteStore {
   static const String _settingsKey = 'commons_frame.frame_settings.v1';
   static const String _catalogKey = 'commons_frame.cached_catalog.v1';
   static const String _catalogShaKey = 'commons_frame.cached_catalog_sha.v1';
+  static const String favoritesSnapshotKey =
+      'commons_frame.favorites_snapshot.v1';
 
   final SharedPreferences _prefs;
 
@@ -233,31 +249,47 @@ class SharedPreferencesTasteStore implements TasteStore {
   }
 
   @override
+  Future<List<Artwork>> loadFavoritesSnapshot() async {
+    final raw = _prefs.getString(favoritesSnapshotKey);
+    if (raw == null || raw.isEmpty) return const <Artwork>[];
+    Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } catch (_) {
+      return const <Artwork>[];
+    }
+    if (decoded is! List) return const <Artwork>[];
+    final out = <Artwork>[];
+    final ids = <String>{};
+    for (final item in decoded) {
+      if (item is! Map) continue;
+      try {
+        final art = Artwork.fromJson(Map<String, dynamic>.from(item));
+        if (ids.add(art.id)) out.add(art);
+      } catch (_) {
+        // Drop individual corrupt entries; keep the rest.
+      }
+    }
+    return _capSnapshot(out);
+  }
+
+  @override
+  Future<void> saveFavoritesSnapshot(List<Artwork> artworks) async {
+    final capped = _capSnapshot(artworks);
+    await _prefs.setString(
+      favoritesSnapshotKey,
+      jsonEncode(capped.map((a) => a.toJson()).toList(growable: false)),
+    );
+  }
+
+  @override
   Future<String?> loadCachedCatalogJson() async {
     return _prefs.getString(_catalogKey);
   }
 
   @override
-  Future<String?> loadCachedCatalogSha() async {
-    return _prefs.getString(_catalogShaKey);
-  }
-
-  @override
-  Future<void> saveCachedCatalogJson(
-    String json, {
-    String? manifestSha256,
-  }) async {
-    await _prefs.setString(_catalogKey, json);
-    if (manifestSha256 != null && manifestSha256.isNotEmpty) {
-      await _prefs.setString(_catalogShaKey, manifestSha256);
-    } else {
-      await _prefs.remove(_catalogShaKey);
-    }
-  }
-
-  @override
   Future<void> clearCachedCatalog() async {
-    await _prefs.remove(_catalogKey);
-    await _prefs.remove(_catalogShaKey);
+    if (_prefs.containsKey(_catalogKey)) await _prefs.remove(_catalogKey);
+    if (_prefs.containsKey(_catalogShaKey)) await _prefs.remove(_catalogShaKey);
   }
 }

@@ -1,55 +1,59 @@
 import 'dart:convert';
 
+import 'package:commons_frame/models/artwork.dart';
 import 'package:commons_frame/models/catalog.dart';
+import 'package:commons_frame/services/feed_api_client.dart';
 import 'package:commons_frame/services/taste_store.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
-/// Loads the initial artwork catalog immediately from local cache or bundled
-/// starter asset, and refreshes asynchronously from Bunny CDN without throwing.
+/// Boots the gallery instantly from the bundled starter catalog and exposes
+/// the D1-backed `/api/feed` client used to top up the rolling pool.
+///
+/// The full remote catalog is no longer fetched or cached (spec §7.7); any
+/// legacy cached copy is cleared on [loadInitial].
 class CatalogRepository {
   CatalogRepository({
     String cdnBaseUrl = defaultCdnBaseUrl,
     http.Client? httpClient,
     TasteStore? cacheStore,
     AssetBundle? assetBundle,
-    Duration timeout = defaultTimeout,
-  })  : _cdnBaseUrl = cdnBaseUrl.trim().replaceAll(RegExp(r'/+$'), ''),
-        _ownsHttpClient = httpClient == null,
-        _httpClient = httpClient ?? http.Client(),
+    Duration manifestTimeout = defaultManifestTimeout,
+    Duration feedTimeout = defaultFeedTimeout,
+  })  : _ownsHttpClient = httpClient == null,
         _cacheStore = cacheStore ?? InMemoryTasteStore(),
         _assetBundle = assetBundle ?? rootBundle,
-        _timeout = timeout;
+        _httpClient = httpClient ?? http.Client() {
+    feedApi = FeedApiClient(
+      baseUrl: cdnBaseUrl,
+      httpClient: _httpClient,
+      manifestTimeout: manifestTimeout,
+      feedTimeout: feedTimeout,
+    );
+  }
 
   static const String starterAssetPath = 'assets/catalog/starter-catalog.json';
   static const String defaultCdnBaseUrl = String.fromEnvironment(
     'COMMONS_CDN_BASE_URL',
     defaultValue: 'https://media.artcommonstv.rabblelabs.com',
   );
-  static const Duration defaultTimeout = Duration(seconds: 3);
 
-  final String _cdnBaseUrl;
   final bool _ownsHttpClient;
   final http.Client _httpClient;
   final TasteStore _cacheStore;
   final AssetBundle _assetBundle;
-  final Duration _timeout;
 
-  /// Returns a valid catalog immediately without waiting on the network:
-  /// prefers a previously validated cached CDN copy and falls back cleanly
-  /// to the bundled starter catalog.
+  /// `/api/manifest` + `/api/feed` client bound to the CDN base. Disabled
+  /// (never fetches) when the base URL is empty.
+  late final FeedApiClient feedApi;
+
+  /// Returns the bundled starter catalog without touching the network, after
+  /// clearing any legacy cached full catalog left by older builds.
   Future<Catalog> loadInitial() async {
-    final cachedJson = await _cacheStore.loadCachedCatalogJson();
-    if (cachedJson != null && cachedJson.trim().isNotEmpty) {
-      final cachedCatalog = _tryParseCatalog(
-        cachedJson,
-        source: CatalogSource.cache,
-        cdnBaseUrl: _cdnBaseUrl,
-      );
-      if (cachedCatalog != null) {
-        return cachedCatalog;
-      }
+    try {
       await _cacheStore.clearCachedCatalog();
+    } catch (_) {
+      // Failing to clear stale bytes must never block boot.
     }
 
     final starterRaw = await _assetBundle.loadString(starterAssetPath);
@@ -63,105 +67,28 @@ class CatalogRepository {
     );
   }
 
-  /// Attempts to fetch `catalog/manifest.json` and the referenced catalog from
-  /// Bunny CDN within [_timeout] (3s default). Returns `null` on missing CDN
-  /// config, unchanged SHA-256 cache hit, network errors, timeouts, non-200
-  /// status codes, or invalid JSON—never throwing.
-  Future<Catalog?> refreshFromCdn() async {
-    if (_cdnBaseUrl.isEmpty) {
-      return null;
-    }
-
+  /// Loads the persisted favorites snapshot; never throws.
+  Future<List<Artwork>> loadFavoritesSnapshot() async {
     try {
-      return await _fetchFromCdn(_cdnBaseUrl).timeout(_timeout);
+      return await _cacheStore.loadFavoritesSnapshot();
     } catch (_) {
-      return null;
+      return const <Artwork>[];
     }
   }
 
-  Future<Catalog?> _fetchFromCdn(String base) async {
-    final manifestUri = Uri.parse('$base/catalog/manifest.json');
-    final manifestResp = await _httpClient.get(manifestUri);
-    if (manifestResp.statusCode != 200) {
-      return null;
+  /// Persists the favorites snapshot (capped by the store); never throws.
+  Future<void> saveFavoritesSnapshot(List<Artwork> artworks) async {
+    try {
+      await _cacheStore.saveFavoritesSnapshot(artworks);
+    } catch (_) {
+      // Persistence failures leave the in-memory pool untouched.
     }
-
-    final manifestDecoded = jsonDecode(utf8.decode(manifestResp.bodyBytes));
-    if (manifestDecoded is! Map) {
-      return null;
-    }
-    final manifest = CatalogManifest.fromJson(
-      Map<String, dynamic>.from(manifestDecoded),
-      cdnBaseUrl: base,
-    );
-
-    if (manifest.sha256 != null) {
-      final cachedSha = await _cacheStore.loadCachedCatalogSha();
-      if (cachedSha == manifest.sha256) {
-        final cachedJson = await _cacheStore.loadCachedCatalogJson();
-        if (cachedJson != null &&
-            _tryParseCatalog(
-                  cachedJson,
-                  source: CatalogSource.cache,
-                  cdnBaseUrl: _cdnBaseUrl,
-                ) !=
-                null) {
-          return null;
-        }
-      }
-    }
-
-    final catalogUri = Uri.tryParse(manifest.catalogUrl);
-    if (catalogUri == null ||
-        !(catalogUri.scheme == 'https' || catalogUri.scheme == 'http') ||
-        catalogUri.host.isEmpty) {
-      return null;
-    }
-
-    final catalogResp = await _httpClient.get(catalogUri);
-    if (catalogResp.statusCode != 200) {
-      return null;
-    }
-
-    final catalogBody = utf8.decode(catalogResp.bodyBytes);
-    final catalog = _tryParseCatalog(
-      catalogBody,
-      source: CatalogSource.cdn,
-      cdnBaseUrl: _cdnBaseUrl,
-    );
-    if (catalog == null) {
-      return null;
-    }
-
-    await _cacheStore.saveCachedCatalogJson(
-      jsonEncode(catalog.toJson()),
-      manifestSha256: manifest.sha256,
-    );
-    return catalog;
   }
 
   /// Releases the underlying HTTP client when owned by this repository.
   void dispose() {
     if (_ownsHttpClient) {
       _httpClient.close();
-    }
-  }
-
-  Catalog? _tryParseCatalog(
-    String rawJson, {
-    required CatalogSource source,
-    required String cdnBaseUrl,
-  }) {
-    try {
-      final decoded = jsonDecode(rawJson);
-      if (decoded is! Map) return null;
-      return Catalog.fromJson(
-        Map<String, dynamic>.from(decoded),
-        source: source,
-        cdnBaseUrl: cdnBaseUrl,
-      );
-    } catch (_) {
-      return null;
     }
   }
 }

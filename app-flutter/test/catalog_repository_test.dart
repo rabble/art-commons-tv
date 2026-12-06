@@ -67,270 +67,77 @@ void main() {
       expect(allInstitutions.length, equals(7));
     });
 
-    test('test_catalog_repository_falls_back_on_network_error_or_corrupt_json',
-        () async {
-      // Case 1: HTTP 500 on manifest
-      final repo500 = CatalogRepository(
-        cdnBaseUrl: 'https://commons.b-cdn.net',
-        cacheStore: InMemoryTasteStore(),
-        httpClient: MockClient((_) async => http.Response('Server Error', 500)),
-      );
-      final starterFrom500 = await repo500.loadInitial();
-      expect(starterFrom500.source, equals(CatalogSource.bundled));
-      expect(await repo500.refreshFromCdn(), isNull);
-
-      // Case 2: Corrupt non-JSON body
-      final repoCorrupt = CatalogRepository(
-        cdnBaseUrl: 'https://commons.b-cdn.net',
-        cacheStore: InMemoryTasteStore(),
-        httpClient: MockClient((req) async {
-          if (req.url.path.endsWith('manifest.json')) {
-            return http.Response(
-              jsonEncode({
-                'version': 2,
-                'catalog_url':
-                    'https://commons.b-cdn.net/catalog/artworks-v2.json',
-                'generated_at': '2026-12-05T00:00:00Z',
-                'artwork_count': 1,
-              }),
-              200,
-            );
-          }
-          return http.Response('{not valid json!!!', 200);
-        }),
-      );
-      expect(await repoCorrupt.refreshFromCdn(), isNull);
-      expect((await repoCorrupt.loadInitial()).source,
-          equals(CatalogSource.bundled));
-
-      // Case 3: Empty artworks array fails validation
-      final repoEmpty = CatalogRepository(
-        cdnBaseUrl: 'https://commons.b-cdn.net',
-        cacheStore: InMemoryTasteStore(),
-        httpClient: MockClient((req) async {
-          if (req.url.path.endsWith('manifest.json')) {
-            return http.Response(
-              jsonEncode({
-                'version': 2,
-                'catalog_url':
-                    'https://commons.b-cdn.net/catalog/artworks-v2.json',
-                'generated_at': '2026-12-05T00:00:00Z',
-                'artwork_count': 0,
-              }),
-              200,
-            );
-          }
-          return http.Response(
-            jsonEncode({'version': 2, 'artworks': []}),
-            200,
-          );
-        }),
-      );
-      expect(await repoEmpty.refreshFromCdn(), isNull);
-
-      // Case 4: Network exception never throws
-      final repoSocketErr = CatalogRepository(
-        cdnBaseUrl: 'https://commons.b-cdn.net',
-        cacheStore: InMemoryTasteStore(),
-        httpClient: MockClient(
-            (_) => Future<http.Response>.error(Exception('DNS failed'))),
-      );
-      expect(await repoSocketErr.refreshFromCdn(), isNull);
-
-      // Case 5: Timeout never throws
-      final repoTimeout = CatalogRepository(
-        cdnBaseUrl: 'https://commons.b-cdn.net',
-        cacheStore: InMemoryTasteStore(),
-        timeout: const Duration(milliseconds: 25),
-        httpClient: MockClient((_) async {
-          await Future<void>.delayed(const Duration(milliseconds: 200));
-          return http.Response('{}', 200);
-        }),
-      );
-      expect(await repoTimeout.refreshFromCdn(), isNull);
-    });
 
     test(
-        'refreshFromCdn validates UTF-8 JSON, resolves relative URLs, caches copy, and recovers from corrupt cache',
+        'loadInitial ignores and clears the legacy cached full catalog (spec 7.7)',
         () async {
-      final store = InMemoryTasteStore();
-      await store.saveCachedCatalogJson('<<<corrupt cached json>>>');
-
-      final client = MockClient((req) async {
-        if (req.url.toString() ==
-            'https://commons.b-cdn.net/catalog/manifest.json') {
-          return http.Response.bytes(
-            utf8.encode(
-              jsonEncode({
-                'version': 2,
-                'catalog_path': 'catalog/artworks-v2.json',
-                'generated_at': '2026-12-05T01:00:00Z',
-                'artwork_count': 2,
-                'sha256': 'a' * 64,
-              }),
-            ),
-            200,
-          );
-        }
-        if (req.url.toString() ==
-            'https://commons.b-cdn.net/catalog/artworks-v2.json') {
-          return http.Response.bytes(
-            utf8.encode(
-              jsonEncode({
-                'version': 2,
-                'generated_at': '2026-12-05T01:00:00Z',
-                'artworks': [
-                  _sampleArtworkJson(
-                    id: 'cdn-rel',
-                    imageUrl: 'art/cdn-rel/display.webp',
-                    thumbUrl: '/art/cdn-rel/thumb.webp',
-                  ),
-                  _sampleArtworkJson(
-                    id: 'cdn-abs',
-                    imageUrl: 'https://other-host.example.org/full.jpg',
-                    thumbUrl: 'https://other-host.example.org/thumb.jpg',
-                  ),
-                ],
-              }),
-            ),
-            200,
-          );
-        }
-        return http.Response('Not Found', 404);
+      final legacy = jsonEncode({
+        'version': 2,
+        'generated_at': '2026-12-05T01:00:00Z',
+        'artworks': [
+          _sampleArtworkJson(
+            id: 'legacy-cdn',
+            imageUrl: 'https://commons.b-cdn.net/art/legacy/display.webp',
+            thumbUrl: 'https://commons.b-cdn.net/art/legacy/thumb.webp',
+          ),
+        ],
       });
-
+      final store = InMemoryTasteStore(initialCatalogJson: legacy);
+      var requests = 0;
       final repo = CatalogRepository(
         cdnBaseUrl: 'https://commons.b-cdn.net',
         cacheStore: store,
-        httpClient: client,
+        httpClient: MockClient((_) async {
+          requests++;
+          return http.Response('offline', 503);
+        }),
       );
 
-      // Corrupt cache is ignored cleanly and falls back to bundled starter.
       final initial = await repo.loadInitial();
       expect(initial.source, equals(CatalogSource.bundled));
-
-      // Refresh from CDN downloads, resolves relative URLs, keeps https untouched, and preserves UTF-8.
-      final refreshed = await repo.refreshFromCdn();
-      expect(refreshed, isNotNull);
-      expect(refreshed!.source, equals(CatalogSource.cdn));
-      expect(refreshed.version, equals(2));
-      expect(refreshed.artworks[0].imageUrl,
-          equals('https://commons.b-cdn.net/art/cdn-rel/display.webp'));
-      expect(refreshed.artworks[0].thumbUrl,
-          equals('https://commons.b-cdn.net/art/cdn-rel/thumb.webp'));
-      expect(refreshed.artworks[0].localizedLocation('ko'),
-          equals('캘리포니아 요세미티 밸리'));
-      expect(refreshed.artworks[1].imageUrl,
-          equals('https://other-host.example.org/full.jpg'));
-      expect(refreshed.artworks[1].thumbUrl,
-          equals('https://other-host.example.org/thumb.jpg'));
-
-      // Next cold start loads cached CDN catalog immediately without network.
-      final nextRepo = CatalogRepository(
-        cdnBaseUrl: 'https://commons.b-cdn.net',
-        cacheStore: store,
-        httpClient: MockClient((_) async => http.Response('offline', 503)),
-      );
-      final fromCache = await nextRepo.loadInitial();
-      expect(fromCache.source, equals(CatalogSource.cache));
-      expect(fromCache.version, equals(2));
-      expect(fromCache.artworks.length, equals(2));
-      expect(fromCache.artworks[0].imageUrl,
-          equals('https://commons.b-cdn.net/art/cdn-rel/display.webp'));
-
-      nextRepo.dispose();
+      expect(initial.artworks.any((a) => a.id == 'legacy-cdn'), isFalse);
+      expect(await store.loadCachedCatalogJson(), isNull);
+      expect(requests, equals(0), reason: 'boot never waits on the network');
+      repo.dispose();
     });
 
-    test(
-        'refreshFromCdn skips download on empty cdnBaseUrl or matching manifest sha256 and rejects non-CC0 items',
+    test('exposes a feed API client bound to the CDN base and shared client',
         () async {
-      final emptyCdnRepo = CatalogRepository(
-        cdnBaseUrl: '   ',
+      Uri? requested;
+      final repo = CatalogRepository(
+        cdnBaseUrl: 'https://media.example.test/',
+        cacheStore: InMemoryTasteStore(),
+        httpClient: MockClient((req) async {
+          requested = req.url;
+          return http.Response('nope', 500);
+        }),
+      );
+      expect(repo.feedApi.isEnabled, isTrue);
+      expect(await repo.feedApi.fetchManifest(), isNull);
+      expect(requested.toString(),
+          equals('https://media.example.test/api/manifest'));
+
+      final offline = CatalogRepository(
+        cdnBaseUrl: '',
         cacheStore: InMemoryTasteStore(),
         httpClient:
             MockClient((_) => Future.error(Exception('Should not fetch'))),
       );
-      expect(await emptyCdnRepo.refreshFromCdn(), isNull);
+      expect(offline.feedApi.isEnabled, isFalse);
+      expect(await offline.feedApi.fetchFeedPage('for_you', limit: 60), isNull);
+    });
 
+    test('round-trips the favorites snapshot through the taste store',
+        () async {
       final store = InMemoryTasteStore();
-      var catalogRequests = 0;
-      final client = MockClient((req) async {
-        if (req.url.path.endsWith('manifest.json')) {
-          return http.Response(
-            jsonEncode({
-              'version': 2,
-              'catalog_url':
-                  'https://commons.b-cdn.net/catalog/artworks-v2.json',
-              'generated_at': '2026-12-05T02:00:00Z',
-              'artwork_count': 1,
-              'sha256': 'b' * 64,
-            }),
-            200,
-          );
-        }
-        catalogRequests++;
-        return http.Response.bytes(
-          utf8.encode(
-            jsonEncode({
-              'version': 2,
-              'generated_at': '2026-12-05T02:00:00Z',
-              'artworks': [
-                _sampleArtworkJson(
-                  id: 'cdn-1',
-                  imageUrl: 'art/cdn-1/display.webp',
-                  thumbUrl: 'art/cdn-1/thumb.webp',
-                ),
-              ],
-            }),
-          ),
-          200,
-        );
-      });
+      final repo = CatalogRepository(cdnBaseUrl: '', cacheStore: store);
+      final starter = await repo.loadInitial();
+      expect(await repo.loadFavoritesSnapshot(), isEmpty);
 
-      final repo = CatalogRepository(
-        cdnBaseUrl: 'https://commons.b-cdn.net',
-        cacheStore: store,
-        httpClient: client,
-      );
-      expect(await repo.refreshFromCdn(), isNotNull);
-      expect(catalogRequests, equals(1));
-
-      // Second refresh with matching sha256 skips re-downloading catalog JSON.
-      expect(await repo.refreshFromCdn(), isNull);
-      expect(catalogRequests, equals(1));
-
-      // Non-CC0 / non-PD license artwork is rejected cleanly without throwing.
-      final invalidLicenseRepo = CatalogRepository(
-        cdnBaseUrl: 'https://commons.b-cdn.net',
-        cacheStore: InMemoryTasteStore(),
-        httpClient: MockClient((req) async {
-          if (req.url.path.endsWith('manifest.json')) {
-            return http.Response(
-              jsonEncode({
-                'version': 3,
-                'catalog_url':
-                    'https://commons.b-cdn.net/catalog/artworks-v3.json',
-                'generated_at': '2026-12-05T03:00:00Z',
-                'artwork_count': 1,
-              }),
-              200,
-            );
-          }
-          final badArt = _sampleArtworkJson(
-            id: 'bad-lic',
-            imageUrl: 'https://example.org/a.webp',
-            thumbUrl: 'https://example.org/b.webp',
-          )..['license'] = 'All Rights Reserved';
-          return http.Response(
-            jsonEncode({
-              'version': 3,
-              'artworks': [badArt]
-            }),
-            200,
-          );
-        }),
-      );
-      expect(await invalidLicenseRepo.refreshFromCdn(), isNull);
+      await repo.saveFavoritesSnapshot(starter.artworks.take(2).toList());
+      final loaded = await repo.loadFavoritesSnapshot();
+      expect(loaded.map((a) => a.id),
+          equals(starter.artworks.take(2).map((a) => a.id)));
     });
   });
 }

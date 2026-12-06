@@ -30,6 +30,10 @@ class TasteEngine {
   static const double sameArtistPenalty = -0.75;
   static const double differentArtistBonus = 0.25;
 
+  /// Newest `recent_seen_micros` entries kept in memory and on disk so the
+  /// persisted profile stays bounded while cycling a 100k catalog for months.
+  static const int maxRecentSeen = 2000;
+
   final TasteStore _store;
   final Random _random;
 
@@ -244,16 +248,19 @@ class TasteEngine {
       ..addAll(profile.hiddenIds);
     _favoriteIds.removeAll(_hiddenIds);
 
-    _recentSeenMicros
-      ..clear()
-      ..addAll(profile.recentSeenMicros);
+    _recentSeenMicros.clear();
     _seenSeq.clear();
     _seqCounter = 0;
     _maxSeenMicros = 0;
 
-    final sortedEntries = _recentSeenMicros.entries.toList()
+    var sortedEntries = profile.recentSeenMicros.entries.toList()
       ..sort((a, b) => a.value.compareTo(b.value));
+    if (sortedEntries.length > maxRecentSeen) {
+      sortedEntries =
+          sortedEntries.sublist(sortedEntries.length - maxRecentSeen);
+    }
     for (final entry in sortedEntries) {
+      _recentSeenMicros[entry.key] = entry.value;
       _seenSeq[entry.key] = ++_seqCounter;
       if (entry.value > _maxSeenMicros) {
         _maxSeenMicros = entry.value;
@@ -272,7 +279,25 @@ class TasteEngine {
     }
   }
 
+  /// Evicts the oldest seen entries (by timestamp, then sequence) beyond
+  /// [maxRecentSeen].
+  void _trimRecentSeen() {
+    final excess = _recentSeenMicros.length - maxRecentSeen;
+    if (excess <= 0) return;
+    final oldest = _recentSeenMicros.keys.toList()
+      ..sort((a, b) {
+        final cmp = _recentSeenMicros[a]!.compareTo(_recentSeenMicros[b]!);
+        if (cmp != 0) return cmp;
+        return (_seenSeq[a] ?? 0).compareTo(_seenSeq[b] ?? 0);
+      });
+    for (final id in oldest.take(excess)) {
+      _recentSeenMicros.remove(id);
+      _seenSeq.remove(id);
+    }
+  }
+
   void _schedulePersist() {
+    _trimRecentSeen();
     final snapshot = TasteProfile(
       favoriteIds: Set<String>.unmodifiable(_favoriteIds),
       hiddenIds: Set<String>.unmodifiable(_hiddenIds),

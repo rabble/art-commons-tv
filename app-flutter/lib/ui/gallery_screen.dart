@@ -4,6 +4,7 @@ import 'package:commons_frame/l10n/generated/app_localizations.dart';
 import 'package:commons_frame/models/artwork.dart';
 import 'package:commons_frame/models/catalog.dart';
 import 'package:commons_frame/models/frame_settings.dart';
+import 'package:commons_frame/services/artwork_pool.dart';
 import 'package:commons_frame/services/catalog_repository.dart';
 import 'package:commons_frame/services/taste_engine.dart';
 import 'package:commons_frame/services/webos_platform.dart';
@@ -57,7 +58,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
   final Set<String> _failedArtworkIdsInStreak = <String>{};
   final Set<VoidCallback> _deferredImageCleanups = <VoidCallback>{};
 
+  /// Rolling pool: `_catalog.artworks` holds the starter catalog, favorites
+  /// snapshot, and `/api/feed` pages, bounded by [FeedController].
   Catalog? _catalog;
+  FeedController? _feedController;
+  List<Artwork> _favoritesSnapshot = const <Artwork>[];
   Artwork? _currentArtwork;
   Artwork? _pendingArtwork;
   int _transitionIndex = -1;
@@ -122,6 +127,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   @override
   void dispose() {
+    _feedController?.dispose();
+    _feedController = null;
     _cancelPendingImageLoad();
     for (final cleanup in List<VoidCallback>.of(_deferredImageCleanups)) {
       cleanup();
@@ -136,33 +143,109 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   Future<void> _bootGallery() async {
-    final initial = await widget.catalogRepository.loadInitial();
+    final repo = widget.catalogRepository;
+    final initial = await repo.loadInitial();
+    final snapshot = await repo.loadFavoritesSnapshot();
     if (!mounted) return;
 
+    final engine = widget.tasteEngine;
+    _favoritesSnapshot = reconcileFavoritesSnapshot(
+      snapshot,
+      favoriteIds: engine.favoriteIds,
+    );
+    // Boot pool = starter catalog + favorites snapshot; nothing is evicted
+    // at boot so every favorite stays playable offline.
+    final pool = mergeIntoPool(
+      initial.artworks,
+      _favoritesSnapshot,
+      isProtected: (_) => true,
+      isHidden: engine.isHidden,
+      hasSeen: engine.hasSeen,
+    );
+
     setState(() {
-      _catalog = initial;
+      _catalog = Catalog(
+        version: initial.version,
+        generatedAt: initial.generatedAt,
+        artworks: List<Artwork>.unmodifiable(pool),
+        source: initial.source,
+      );
     });
     _selectInitialForActiveFeed();
-
-    unawaited(_refreshCdnInBackground());
+    _startFeedTopUps();
   }
 
-  Future<void> _refreshCdnInBackground() async {
-    final remote = await widget.catalogRepository.refreshFromCdn();
-    if (!mounted || remote == null) return;
+  /// Starts background `/api/manifest` + first `/api/feed` page; later pages
+  /// are pulled by [_maybeTopUp] as the active feed is consumed.
+  void _startFeedTopUps() {
+    final api = widget.catalogRepository.feedApi;
+    if (!api.isEnabled) return;
+    final controller = FeedController(
+      client: api,
+      engine: widget.tasteEngine,
+      getFeedId: () => widget.settings.activeFeedId,
+      getPool: () => _catalog?.artworks ?? const <Artwork>[],
+      setPool: _applyPool,
+      isProtected: _isPoolProtected,
+    );
+    _feedController = controller;
+    unawaited(controller.loadManifest());
+    unawaited(controller.fetchNextPage());
+  }
 
-    _clearUpcomingQueue();
+  void _maybeTopUp() {
+    final controller = _feedController;
+    if (controller == null || !mounted) return;
+    unawaited(controller.maybeTopUp());
+  }
+
+  /// Current, pending, history, lookahead, and favorited works are never
+  /// evicted from the rolling pool.
+  bool _isPoolProtected(String id) {
+    return id == _currentArtwork?.id ||
+        id == _pendingArtwork?.id ||
+        widget.tasteEngine.isFavorite(id) ||
+        _upcomingQueue.any((art) => art.id == id) ||
+        _history.any((art) => art.id == id);
+  }
+
+  void _applyPool(List<Artwork> pool) {
+    final catalog = _catalog;
+    if (!mounted || catalog == null) return;
     setState(() {
-      _catalog = remote;
+      _catalog = Catalog(
+        version: catalog.version,
+        generatedAt: catalog.generatedAt,
+        artworks: List<Artwork>.unmodifiable(pool),
+        source: CatalogSource.cdn,
+      );
     });
-    if (_currentArtwork == null) {
-      _selectInitialForActiveFeed();
+    if (_currentArtwork == null &&
+        _pendingArtwork == null &&
+        !_allImagesFailed) {
+      // e.g. a category with no starter works: show the first fetched work.
+      // No top-up here, so an empty feed cannot become a request loop.
+      _selectInitialForActiveFeed(topUp: false);
     } else {
       _fillUpcomingQueue();
     }
   }
 
-  void _selectInitialForActiveFeed() {
+  void _updateFavoritesSnapshot({Artwork? touched}) {
+    final next = reconcileFavoritesSnapshot(
+      _favoritesSnapshot,
+      favoriteIds: widget.tasteEngine.favoriteIds,
+      touched: touched,
+    );
+    final changed = touched != null ||
+        next.length != _favoritesSnapshot.length;
+    _favoritesSnapshot = next;
+    if (changed) {
+      unawaited(widget.catalogRepository.saveFavoritesSnapshot(next));
+    }
+  }
+
+  void _selectInitialForActiveFeed({bool topUp = true}) {
     final catalog = _catalog;
     if (catalog == null) return;
 
@@ -171,6 +254,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
       feedId: widget.settings.activeFeedId,
     );
     _applySelectedArtwork(next, pushCurrentToHistory: false);
+    if (topUp) _maybeTopUp();
   }
 
   void _cancelPendingImageLoad() {
@@ -242,6 +326,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
     _armTimersForCurrent();
     _fillUpcomingQueue();
+    _maybeTopUp();
   }
 
   void _displayArtwork(
@@ -466,18 +551,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   bool _matchesFeed(Artwork art, String feedId) {
-    if (feedId == 'for_you') return true;
-    if (feedId == 'favorites') return widget.tasteEngine.isFavorite(art.id);
-    if (feedId == 'new_to_you') return !widget.tasteEngine.hasSeen(art.id);
-    if (feedId.startsWith('cat:') || feedId.startsWith('cats:')) {
-      final selectedCats = parseSelectedCategories(feedId);
-      return selectedCats.isNotEmpty &&
-          art.categories.any(selectedCats.contains);
-    }
-    if (feedId.startsWith('inst:')) {
-      return art.institutionSlug == feedId.substring(5);
-    }
-    return false;
+    return artworkMatchesFeed(
+      art,
+      feedId,
+      isFavorite: widget.tasteEngine.isFavorite,
+      hasSeen: widget.tasteEngine.hasSeen,
+    );
   }
 
   void _goNext({required bool manual}) {
@@ -546,6 +625,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
     widget.tasteEngine.toggleFavorite(current);
     final isNowFavorite = widget.tasteEngine.isFavorite(current.id);
+    _updateFavoritesSnapshot(touched: current);
     setState(() {});
 
     _showToast(
@@ -566,6 +646,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final l10n = AppLocalizations.of(context)!;
 
     widget.tasteEngine.recordHide(current);
+    _updateFavoritesSnapshot();
     _history.removeWhere((item) => item.id == current.id);
     _cancelPendingImageLoad();
     _clearUpcomingQueue();
@@ -692,6 +773,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   void _handleResetTasteProfile() {
     final l10n = AppLocalizations.of(context)!;
     widget.tasteEngine.resetTasteProfile();
+    _updateFavoritesSnapshot();
     _history.clear();
     _cancelPendingImageLoad();
     _clearUpcomingQueue();

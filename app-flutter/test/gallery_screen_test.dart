@@ -317,6 +317,23 @@ Catalog _buildMixedCatalog() {
   );
 }
 
+/// Serves [json] as the bundled starter catalog so widget tests boot from a
+/// deterministic catalog through the real [CatalogRepository.loadInitial].
+class _StarterCatalogBundle extends CachingAssetBundle {
+  _StarterCatalogBundle(this.json);
+
+  final String json;
+
+  @override
+  Future<ByteData> load(String key) async {
+    final bytes = Uint8List.fromList(utf8.encode(json));
+    return ByteData.view(bytes.buffer);
+  }
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) async => json;
+}
+
 ({
   InMemoryTasteStore store,
   CatalogRepository repo,
@@ -326,16 +343,23 @@ Catalog _buildMixedCatalog() {
   Catalog? catalog,
   FrameSettings initialSettings = const FrameSettings(),
   Locale? systemLocale,
+  String cdnBaseUrl = '',
+  http.Client? httpClient,
+  TasteProfile? initialProfile,
+  List<Artwork>? favoritesSnapshot,
 }) {
   final effectiveCatalog = catalog ?? _buildMixedCatalog();
   final store = InMemoryTasteStore(
     initialSettings: initialSettings,
-    initialCatalogJson: jsonEncode(effectiveCatalog.toJson()),
+    initialProfile: initialProfile,
+    initialFavoritesSnapshot: favoritesSnapshot,
   );
   final repo = CatalogRepository(
-    cdnBaseUrl: '',
+    cdnBaseUrl: cdnBaseUrl,
     cacheStore: store,
-    httpClient: MockClient((_) async => http.Response('unused', 500)),
+    assetBundle: _StarterCatalogBundle(jsonEncode(effectiveCatalog.toJson())),
+    httpClient:
+        httpClient ?? MockClient((_) async => http.Response('unused', 500)),
   );
   final engine = TasteEngine(
     store: store,
@@ -1961,6 +1985,182 @@ void main() {
         reason:
             'Exact next artwork ($secondId) must be preloaded before ArrowRight',
       );
+    });
+  });
+
+  group('Rolling pool (/api/feed top-up)', () {
+    const apiBase = 'https://api.example.test';
+
+    http.Response feedResponse(List<Object?> artworks, {int nextCursor = 5}) {
+      return http.Response.bytes(
+        utf8.encode(jsonEncode({
+          'version': 1,
+          'total_count': 100000,
+          'feed': 'x',
+          'seed': 1,
+          'next_cursor': nextCursor,
+          'artworks': artworks,
+        })),
+        200,
+      );
+    }
+
+    http.Response manifestResponse() {
+      return http.Response(
+        jsonEncode({
+          'api_version': 2,
+          'version': 1,
+          'generated_at': '2026-12-07T00:00:00Z',
+          'total_count': 100000,
+          'counts_by_category': {'wildlife': 1},
+          'counts_by_institution': {'nga': 1},
+        }),
+        200,
+      );
+    }
+
+    testWidgets('fills_an_empty_category_feed_from_the_first_api_page',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final requests = <Uri>[];
+      final heron = _makeArtwork(
+        id: 'api-heron',
+        title: 'Great Blue Heron',
+        categories: const <String>['wildlife'],
+      );
+      final h = _createHarness(
+        initialSettings: const FrameSettings(activeFeedId: 'cat:wildlife'),
+        cdnBaseUrl: apiBase,
+        httpClient: MockClient((req) async {
+          requests.add(req.url);
+          if (req.url.path == '/api/manifest') return manifestResponse();
+          return feedResponse(<Object?>[
+            heron.toJson(),
+            <String, Object?>{'id': 'broken-item'},
+          ]);
+        }),
+      );
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(ArtworkFrame), findsOneWidget);
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        equals('api-heron'),
+      );
+      final feedRequests =
+          requests.where((u) => u.path == '/api/feed').toList();
+      expect(feedRequests, isNotEmpty);
+      expect(feedRequests.first.queryParameters['feed'], equals('cat:wildlife'));
+      expect(feedRequests.first.queryParameters['limit'], equals('60'));
+      expect(
+        feedRequests.first.queryParameters.containsKey('cursor'),
+        isFalse,
+      );
+      expect(requests.where((u) => u.path == '/api/manifest').length,
+          equals(1));
+    });
+
+    testWidgets('api_outage_keeps_playing_the_local_pool_without_retry_storm',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      var feedRequests = 0;
+      final h = _createHarness(
+        cdnBaseUrl: apiBase,
+        httpClient: MockClient((req) async {
+          if (req.url.path == '/api/feed') feedRequests++;
+          return http.Response('<html>502 Bad Gateway</html>', 502);
+        }),
+      );
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+      expect(find.byType(ArtworkFrame), findsOneWidget);
+
+      final shown = <String>{
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+      };
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byType(ArtworkFrame), findsOneWidget);
+        shown.add(
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        );
+      }
+      expect(shown.length, greaterThan(1));
+      expect(feedRequests, equals(1), reason: 'failure backs off for 60 s');
+    });
+
+    testWidgets('favorites_snapshot_restores_api_favorites_and_tracks_toggles',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final apiFavorite = _makeArtwork(
+        id: 'api-fav-owl',
+        title: 'Snowy Owl',
+        categories: const <String>['wildlife'],
+      );
+      final h = _createHarness(
+        initialSettings: const FrameSettings(activeFeedId: 'favorites'),
+        initialProfile: const TasteProfile(
+          favoriteIds: <String>{'api-fav-owl'},
+          hiddenIds: <String>{},
+          recentSeenMicros: <String, int>{},
+          tagScores: <String, double>{},
+        ),
+        favoritesSnapshot: <Artwork>[apiFavorite],
+      );
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: h.engine,
+        platform: h.platform,
+      );
+
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        equals('api-fav-owl'),
+      );
+
+      // Unfavoriting removes it from the persisted snapshot.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(await h.store.loadFavoritesSnapshot(), isEmpty);
+
+      // Favoriting a starter work adds it to the snapshot.
+      final h2 = _createHarness();
+      await _pumpGallery(
+        tester,
+        repo: h2.repo,
+        store: h2.store,
+        engine: h2.engine,
+        platform: h2.platform,
+        appKey: const ValueKey<String>('second-app'),
+      );
+      final current =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final snapshot = await h2.store.loadFavoritesSnapshot();
+      expect(snapshot.map((a) => a.id), equals(<String>[current]));
     });
   });
 }
