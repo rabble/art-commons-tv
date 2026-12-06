@@ -1,0 +1,309 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Korean (`ko`).
+class AppLocalizationsKo extends AppLocalizations {
+  AppLocalizationsKo([String locale = 'ko']) : super(locale);
+
+  @override
+  String get appTitle => '커먼즈 프레임';
+
+  @override
+  String get appTagline => '당신의 벽을 위한 무료 퍼블릭 도메인 미술관';
+
+  @override
+  String get feedForYou => '추천 작품';
+
+  @override
+  String get feedFavorites => '즐겨찾기';
+
+  @override
+  String get feedNewToYou => '새로운 작품';
+
+  @override
+  String get shelfFeeds => '피드';
+
+  @override
+  String get shelfCategories => '카테고리';
+
+  @override
+  String get shelfInstitutions => '미술관 및 아카이브';
+
+  @override
+  String get shelfSettings => '액자 설정';
+
+  @override
+  String get shelfAbout => '커먼즈 소개';
+
+  @override
+  String get settingsRotation => '작품 전환 간격';
+
+  @override
+  String get interval60 => '1분';
+
+  @override
+  String get interval90 => '90초';
+
+  @override
+  String get interval120 => '2분';
+
+  @override
+  String get interval300 => '5분';
+
+  @override
+  String get interval900 => '15분';
+
+  @override
+  String get interval0 => '일시 정지';
+
+  @override
+  String get settingsMatStyle => '프레임 및 매트 스타일';
+
+  @override
+  String get matDarkGallery => '다크 갤러리 매트';
+
+  @override
+  String get matWarmLinen => '웜 리넨 매트';
+
+  @override
+  String get matFullBleed => '화면 가득 채우기';
+
+  @override
+  String get settingsLocationPill => '풍경 위치 표시';
+
+  @override
+  String get locationAlways => '풍경에 항상 표시';
+
+  @override
+  String get locationFade15s => '15초 후 서서히 숨김';
+
+  @override
+  String get locationOff => '끄기';
+
+  @override
+  String get settingsLanguage => '언어';
+
+  @override
+  String get languageAuto => '시스템 기본값';
+
+  @override
+  String get languageEn => 'English';
+
+  @override
+  String get languageKo => '한국어';
+
+  @override
+  String get settingsKeepawake => 'OLED 화면 유지';
+
+  @override
+  String get settingsKeepawakeDesc => '갤러리 감상 중 TV 화면 보호기 작동 방지';
+
+  @override
+  String get settingsResetTaste => '취향 프로필 초기화';
+
+  @override
+  String get settingsResetTasteDesc => '좋아요, 숨긴 작품 및 학습된 취향 기록 삭제';
+
+  @override
+  String get settingsResetConfirm => '초기화';
+
+  @override
+  String get placardTitle => '작품 정보';
+
+  @override
+  String get placardArtist => '작가';
+
+  @override
+  String get placardYear => '제작 연도';
+
+  @override
+  String get placardMedium => '재료 및 기법';
+
+  @override
+  String get placardLocation => '작품 속 장소';
+
+  @override
+  String get placardInstitution => '소장처';
+
+  @override
+  String get placardCc0Badge => 'CC0 퍼블릭 도메인';
+
+  @override
+  String get placardPdBadge => '퍼블릭 도메인';
+
+  @override
+  String get placardQrHint => 'QR 스캔으로 원문 소장 기록 보기';
+
+  @override
+  String get placardLike => '즐겨찾기 추가';
+
+  @override
+  String get placardLiked => '즐겨찾기됨';
+
+  @override
+  String get placardLessLikeThis => '비슷한 작품 덜 보기';
+
+  @override
+  String get placardClose => '닫기';
+
+  @override
+  String get hintOkInfo => '확인: 작품 정보';
+
+  @override
+  String get hintDownMenu => '아래: 컬렉션 및 설정';
+
+  @override
+  String get hintPrev => '이전';
+
+  @override
+  String get hintNext => '다음';
+
+  @override
+  String get toastFavorited => '즐겨찾기에 저장했습니다';
+
+  @override
+  String get toastUnfavorited => '즐겨찾기에서 제거했습니다';
+
+  @override
+  String get toastHidden => '갤러리에서 숨겼습니다';
+
+  @override
+  String get toastTasteReset => '취향 프로필을 초기화했습니다';
+
+  @override
+  String get toastOfflineFallback => '내장 커먼즈 컬렉션을 표시 중입니다';
+
+  @override
+  String get emptyFavoritesTitle => '즐겨찾기한 작품이 없습니다';
+
+  @override
+  String get emptyFavoritesBody => '작품 감상 중 리모컨 위 방향키를 누르면 즐겨찾기에 저장됩니다.';
+
+  @override
+  String get emptyAllHiddenTitle => '이 보기에 남은 작품이 없습니다';
+
+  @override
+  String get emptyAllHiddenBody =>
+      '이 컬렉션의 모든 작품을 숨겼습니다. 추천 작품으로 이동하거나 취향 프로필을 초기화하세요.';
+
+  @override
+  String get emptyNewToYouTitle => '새로운 작품을 모두 감상했습니다';
+
+  @override
+  String get emptyNewToYouBody =>
+      '이 컬렉션의 모든 작품을 이미 감상했습니다. 추천 작품으로 돌아가 명작을 다시 만나보세요.';
+
+  @override
+  String get emptyOfflineTitle => '작품을 불러올 수 없습니다';
+
+  @override
+  String get emptyOfflineBody => 'TV의 인터넷 연결을 확인하거나 다시 시도하여 이 컬렉션을 불러오세요.';
+
+  @override
+  String get emptyActionForYou => '추천 작품으로 돌아가기';
+
+  @override
+  String get emptyActionResetTaste => '취향 프로필 초기화';
+
+  @override
+  String get emptyActionRetry => '다시 시도';
+
+  @override
+  String get exitDialogTitle => '커먼즈 프레임을 종료할까요?';
+
+  @override
+  String get exitDialogMessage => '즐겨찾기와 설정은 이 TV에 안전하게 저장됩니다.';
+
+  @override
+  String get exitDialogConfirm => '종료';
+
+  @override
+  String get exitDialogCancel => '계속 감상';
+
+  @override
+  String get aboutTitle => '커먼즈 프레임 소개';
+
+  @override
+  String get aboutBody =>
+      '커먼즈 프레임은 전 세계 공공 미술관과 아카이브가 개방한 CC0 및 퍼블릭 도메인 명화와 자연 풍경 사진을 광고 없이 무료로 선보이는 오픈소스 갤러리입니다.';
+
+  @override
+  String get aboutLicenseNote =>
+      '모든 수록 작품은 검증된 CC0 1.0 또는 퍼블릭 도메인이며, 앱 소스코드는 Apache-2.0 라이선스로 공개됩니다.';
+
+  @override
+  String get aboutPrivacyNote =>
+      '서버도, 계정도, 추적도 없습니다. 모든 취향 데이터는 오직 이 TV 안에만 저장됩니다.';
+
+  @override
+  String get catLandscapes => '풍경화';
+
+  @override
+  String get catNationalParks => '국립공원과 대자연';
+
+  @override
+  String get catSeascapes => '바다와 해양 풍경';
+
+  @override
+  String get catSkiesSunsets => '하늘, 구름과 노을';
+
+  @override
+  String get catNightNocturnes => '밤과 야경';
+
+  @override
+  String get catImpressionism => '인상주의';
+
+  @override
+  String get catUkiyoE => '일본 목판화 (우키요에)';
+
+  @override
+  String get catEastAsianInk => '동아시아 수묵화와 두루마리';
+
+  @override
+  String get catDutchMasters => '네덜란드 · 플랑드르 거장';
+
+  @override
+  String get catRenaissance => '르네상스와 고전';
+
+  @override
+  String get catArchitecture => '건축과 역사 도시';
+
+  @override
+  String get catBotanical => '식물과 꽃';
+
+  @override
+  String get catWildlife => '동물과 야생';
+
+  @override
+  String get catStillLife => '정물화';
+
+  @override
+  String get catAbstractModern => '추상 · 현대 · 기하학';
+
+  @override
+  String get catPortraits => '초상화와 인물';
+
+  @override
+  String get instMet => '메트로폴리탄 미술관';
+
+  @override
+  String get instAic => '시카고 미술관';
+
+  @override
+  String get instCma => '클리블랜드 미술관';
+
+  @override
+  String get instNga => '미국 국립미술관';
+
+  @override
+  String get instRijksmuseum => '암스테르담 국립미술관';
+
+  @override
+  String get instNps => '미국 국립공원관리청';
+
+  @override
+  String get instLoc => '미국 의회도서관';
+}

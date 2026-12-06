@@ -1,0 +1,314 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Commons Frame';
+
+  @override
+  String get appTagline => 'Free Public Domain Art for Your Wall';
+
+  @override
+  String get feedForYou => 'For You';
+
+  @override
+  String get feedFavorites => 'Favorites';
+
+  @override
+  String get feedNewToYou => 'New to You';
+
+  @override
+  String get shelfFeeds => 'Feeds';
+
+  @override
+  String get shelfCategories => 'Categories';
+
+  @override
+  String get shelfInstitutions => 'Museums & Archives';
+
+  @override
+  String get shelfSettings => 'Frame Settings';
+
+  @override
+  String get shelfAbout => 'About the Commons';
+
+  @override
+  String get settingsRotation => 'Rotation Interval';
+
+  @override
+  String get interval60 => '1 minute';
+
+  @override
+  String get interval90 => '90 seconds';
+
+  @override
+  String get interval120 => '2 minutes';
+
+  @override
+  String get interval300 => '5 minutes';
+
+  @override
+  String get interval900 => '15 minutes';
+
+  @override
+  String get interval0 => 'Paused';
+
+  @override
+  String get settingsMatStyle => 'Frame & Mat Style';
+
+  @override
+  String get matDarkGallery => 'Dark Gallery Mat';
+
+  @override
+  String get matWarmLinen => 'Warm Linen Mat';
+
+  @override
+  String get matFullBleed => 'Fill Screen';
+
+  @override
+  String get settingsLocationPill => 'Landscape Location Pill';
+
+  @override
+  String get locationAlways => 'Always on landscapes';
+
+  @override
+  String get locationFade15s => 'Fade after 15s';
+
+  @override
+  String get locationOff => 'Off';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get languageAuto => 'System Default';
+
+  @override
+  String get languageEn => 'English';
+
+  @override
+  String get languageKo => '한국어';
+
+  @override
+  String get settingsKeepawake => 'OLED Keep-Awake';
+
+  @override
+  String get settingsKeepawakeDesc =>
+      'Prevent TV screensaver during gallery display';
+
+  @override
+  String get settingsResetTaste => 'Reset Taste Profile';
+
+  @override
+  String get settingsResetTasteDesc =>
+      'Clear likes, hidden works, and learned preferences';
+
+  @override
+  String get settingsResetConfirm => 'Reset Now';
+
+  @override
+  String get placardTitle => 'Artwork Info';
+
+  @override
+  String get placardArtist => 'Artist';
+
+  @override
+  String get placardYear => 'Date';
+
+  @override
+  String get placardMedium => 'Medium';
+
+  @override
+  String get placardLocation => 'Depicted Place';
+
+  @override
+  String get placardInstitution => 'Collection';
+
+  @override
+  String get placardCc0Badge => 'CC0 Public Domain';
+
+  @override
+  String get placardPdBadge => 'Public Domain';
+
+  @override
+  String get placardQrHint => 'Scan to explore original museum record';
+
+  @override
+  String get placardLike => 'Add to Favorites';
+
+  @override
+  String get placardLiked => 'In Favorites';
+
+  @override
+  String get placardLessLikeThis => 'Less like this';
+
+  @override
+  String get placardClose => 'Close';
+
+  @override
+  String get hintOkInfo => 'OK: Artwork Info';
+
+  @override
+  String get hintDownMenu => 'Down: Collections & Settings';
+
+  @override
+  String get hintPrev => 'Previous';
+
+  @override
+  String get hintNext => 'Next';
+
+  @override
+  String get toastFavorited => 'Saved to Favorites';
+
+  @override
+  String get toastUnfavorited => 'Removed from Favorites';
+
+  @override
+  String get toastHidden => 'Hidden from your gallery';
+
+  @override
+  String get toastTasteReset => 'Taste profile reset';
+
+  @override
+  String get toastOfflineFallback => 'Showing built-in Commons collection';
+
+  @override
+  String get emptyFavoritesTitle => 'No Favorites Yet';
+
+  @override
+  String get emptyFavoritesBody =>
+      'Press Up on your remote while viewing any artwork to save it to Favorites.';
+
+  @override
+  String get emptyAllHiddenTitle => 'Nothing Left in This View';
+
+  @override
+  String get emptyAllHiddenBody =>
+      'You have hidden all artworks in this collection. Switch to For You or reset your taste profile to restore them.';
+
+  @override
+  String get emptyNewToYouTitle => 'You Have Seen Everything Here';
+
+  @override
+  String get emptyNewToYouBody =>
+      'Every artwork in this collection has already appeared. Switch to For You to revisit favorites and classics.';
+
+  @override
+  String get emptyOfflineTitle => 'Unable to Load Artworks';
+
+  @override
+  String get emptyOfflineBody =>
+      'Check your TV\'s internet connection or try again to reload this collection.';
+
+  @override
+  String get emptyActionForYou => 'Back to For You';
+
+  @override
+  String get emptyActionResetTaste => 'Reset Taste Profile';
+
+  @override
+  String get emptyActionRetry => 'Retry';
+
+  @override
+  String get exitDialogTitle => 'Exit Commons Frame?';
+
+  @override
+  String get exitDialogMessage =>
+      'Your favorites and settings are saved on this TV.';
+
+  @override
+  String get exitDialogConfirm => 'Exit';
+
+  @override
+  String get exitDialogCancel => 'Keep Viewing';
+
+  @override
+  String get aboutTitle => 'About Commons Frame';
+
+  @override
+  String get aboutBody =>
+      'Commons Frame is a free, ad-free, open-source gallery showcasing CC0 and Public Domain art and landscape photography from public museums and archives worldwide.';
+
+  @override
+  String get aboutLicenseNote =>
+      'All artworks are verified CC0 1.0 or Public Domain. Source code is Apache-2.0 licensed.';
+
+  @override
+  String get aboutPrivacyNote =>
+      'Zero servers, zero accounts, zero tracking. Your preferences stay strictly on this TV.';
+
+  @override
+  String get catLandscapes => 'Landscapes';
+
+  @override
+  String get catNationalParks => 'National Parks & Wild Nature';
+
+  @override
+  String get catSeascapes => 'Seascapes & Oceans';
+
+  @override
+  String get catSkiesSunsets => 'Skies, Clouds & Sunsets';
+
+  @override
+  String get catNightNocturnes => 'Night & Nocturnes';
+
+  @override
+  String get catImpressionism => 'Impressionism';
+
+  @override
+  String get catUkiyoE => 'Japanese Woodblock Prints (Ukiyo-e)';
+
+  @override
+  String get catEastAsianInk => 'East Asian Ink & Scrolls';
+
+  @override
+  String get catDutchMasters => 'Dutch & Flemish Masters';
+
+  @override
+  String get catRenaissance => 'Renaissance & Classical';
+
+  @override
+  String get catArchitecture => 'Architecture & Historic Cities';
+
+  @override
+  String get catBotanical => 'Botanical & Floral';
+
+  @override
+  String get catWildlife => 'Animals & Wildlife';
+
+  @override
+  String get catStillLife => 'Still Life';
+
+  @override
+  String get catAbstractModern => 'Abstract, Modern & Geometric';
+
+  @override
+  String get catPortraits => 'Portraits & Figures';
+
+  @override
+  String get instMet => 'The Metropolitan Museum of Art';
+
+  @override
+  String get instAic => 'Art Institute of Chicago';
+
+  @override
+  String get instCma => 'Cleveland Museum of Art';
+
+  @override
+  String get instNga => 'National Gallery of Art';
+
+  @override
+  String get instRijksmuseum => 'Rijksmuseum';
+
+  @override
+  String get instNps => 'U.S. National Park Service';
+
+  @override
+  String get instLoc => 'Library of Congress';
+}

@@ -1,0 +1,29 @@
+name: commons_frame
+description: Commons Frame — Free Public Domain Art for Your Wall (LG webOS 26+ flagship Flutter TV app).
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  http: ^1.2.2
+  intl: any
+  path_provider: ^2.1.4
+  qr_flutter: ^4.1.0
+  shared_preferences: ^2.3.2
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  generate: true
+  uses-material-design: true
+  assets:
+    - assets/catalog/starter-catalog.json

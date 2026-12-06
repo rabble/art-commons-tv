@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Commons Frame — Privacy Policy / 개인정보 처리방침</title>
+  <style>
+    :root {
+      --bg: #0e1014;
+      --surface: #171a21;
+      --surface-soft: #1e222b;
+      --border: rgba(255, 255, 255, 0.12);
+      --gold: #d4af6a;
+      --gold-soft: rgba(212, 175, 106, 0.14);
+      --text: #f2efe9;
+      --text-secondary: #c2bdb2;
+      --text-muted: #8e8980;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+    }
+
+    .kicker {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: var(--gold-soft);
+      border: 1px solid rgba(212, 175, 106, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .meta {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin: 0;
+    }
+
+    .lang-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 22px 0 28px;
+    }
+
+    .lang-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .lang-btn:hover,
+    .lang-btn:focus-visible {
+      border-color: var(--gold);
+      color: var(--text);
+      outline: none;
+    }
+
+    .lang-btn.is-active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .summary-banner {
+      background: var(--surface);
+      border: 1px solid rgba(212, 175, 106, 0.35);
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 28px;
+    }
+
+    .summary-banner strong {
+      color: var(--gold);
+    }
+
+    .policy-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+
+    .policy-section[hidden] {
+      display: none;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 22px;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+
+    h3 {
+      margin: 22px 0 8px;
+      font-size: 16px;
+      color: var(--gold);
+    }
+
+    p {
+      margin: 0 0 12px;
+      color: var(--text-secondary);
+    }
+
+    ul {
+      margin: 6px 0 14px;
+      padding-left: 20px;
+      color: var(--text-secondary);
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    footer {
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    a {
+      color: var(--gold);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="kicker">Commons Frame Nonprofit &middot; LG webOS</div>
+      <h1>Privacy Policy / 개인정보 처리방침</h1>
+      <p class="meta">
+        Effective Date / 시행일: December 4, 2026 &middot;
+        Apps: <code>org.commonsframe.tv</code> &amp; <code>org.commonsframe.tv.classic</code>
+      </p>
+    </header>
+
+    <nav class="lang-bar" aria-label="Language selection">
+      <button type="button" class="lang-btn is-active" data-lang-mode="both" aria-pressed="true">
+        English &amp; 한국어 (Both)
+      </button>
+      <button type="button" class="lang-btn" data-lang-mode="en" aria-pressed="false">
+        English Only
+      </button>
+      <button type="button" class="lang-btn" data-lang-mode="ko" aria-pressed="false">
+        한국어만 보기
+      </button>
+    </nav>
+
+    <section class="summary-banner" aria-label="Plain language summary">
+      <p>
+        <strong>Zero Personal Data Collected:</strong> Commons Frame runs without user accounts,
+        analytics, telemetry, cookies, or advertisements. All preferences, favorites, and taste
+        weights remain strictly on your LG TV.
+      </p>
+      <p style="margin-bottom: 0;">
+        <strong>개인정보 수집 없음:</strong> 커먼즈 프레임(Commons Frame)은 회원가입, 분석 도구,
+        원격 측정(텔레메트리), 쿠키, 광고 없이 동작하며 모든 설정과 취향 기록은 사용자의 LG TV 내부에만
+        저장됩니다.
+      </p>
+    </section>
+
+    <article id="policy-en" class="policy-section" lang="en">
+      <h2>English — Commons Frame Privacy Policy</h2>
+
+      <h3>1. Scope</h3>
+      <p>
+        This Privacy Policy applies to the open-source LG Smart TV applications
+        <strong>Commons Frame</strong> (<code>org.commonsframe.tv</code>, native Flutter for
+        webOS 26+) and <strong>Commons Frame Classic</strong> (<code>org.commonsframe.tv.classic</code>,
+        webOS 6–25), published by Commons Frame Nonprofit.
+      </p>
+
+      <h3>2. Information We Do Not Collect</h3>
+      <p>Commons Frame is designed as a zero-server cultural commons gallery. We do <strong>not</strong> collect, store, sell, or share any personal information:</p>
+      <ul>
+        <li>No user accounts, names, email addresses, passwords, or phone numbers.</li>
+        <li>No advertising identifiers, device fingerprints, IP-based user profiles, or viewing histories sent off-device.</li>
+        <li>No third-party analytics SDKs, crash reporters, tracking pixels, or cookies.</li>
+        <li>No advertisements, in-app purchases, or commercial data brokers.</li>
+      </ul>
+
+      <h3>3. Data Stored Locally on Your TV</h3>
+      <p>
+        To remember your gallery preferences and personalize artwork order without a server, the
+        application stores the following data exclusively in local TV storage
+        (<code>SharedPreferences</code> on webOS 26+ or browser <code>localStorage</code> on
+        webOS 6–25):
+      </p>
+      <ul>
+        <li><code>commons_frame.frame_settings.v1</code>: Rotation interval, mat style, landscape location pill mode, active feed, language choice, and OLED keep-awake toggle.</li>
+        <li><code>commons_frame.taste_profile.v1</code>: Locally liked artwork IDs, permanently hidden artwork IDs, recent artwork timestamps, and on-device tag affinity weights.</li>
+        <li><code>commons_frame.cached_catalog.v1</code> &amp; <code>commons_frame.cached_catalog_sha.v1</code>: Cached copy of the public-domain artwork catalog for instant offline startup.</li>
+      </ul>
+      <p>
+        This local data never leaves your TV. You can erase your taste profile at any time using
+        <strong>Frame Settings &rarr; Reset Taste Profile</strong>, or remove all stored data by
+        uninstalling the application.
+      </p>
+
+      <h3>4. Network Requests (Static Public CDN Only)</h3>
+      <p>
+        The application makes outbound HTTPS <code>GET</code> requests solely to download static
+        public-domain catalog metadata (<code>catalog/manifest.json</code>,
+        <code>catalog/artworks-v1.json</code>) and pre-processed public-domain artwork WebP images
+        from our static content delivery network (CDN). Standard HTTP transport metadata (such as
+        your network IP address) may be processed transiently by CDN edge infrastructure solely to
+        deliver image bytes and is not used to identify or profile viewers.
+      </p>
+
+      <h3>5. Museum QR Codes &amp; External Links</h3>
+      <p>
+        When you open the <strong>Artwork Info</strong> placard, the app renders a QR code locally on
+        your TV encoding the originating museum or public archive webpage URL (for example, The
+        Metropolitan Museum of Art or U.S. National Park Service). Scanning a QR code with a
+        personal mobile device opens that public institution's website under their own privacy policy.
+      </p>
+
+      <h3>6. Children's Privacy</h3>
+      <p>
+        Because Commons Frame collects no personal information from any user, it does not knowingly
+        or unknowingly collect personal information from children.
+      </p>
+
+      <h3>7. Open Source &amp; Contact</h3>
+      <p>
+        Commons Frame source code is publicly auditable under the Apache License, Version 2.0.
+        Questions regarding this Privacy Policy may be sent to
+        <a href="mailto:commons@commonsframe.org">commons@commonsframe.org</a>.
+      </p>
+    </article>
+
+    <article id="policy-ko" class="policy-section" lang="ko">
+      <h2>한국어 — 커먼즈 프레임 개인정보 처리방침</h2>
+
+      <h3>1. 적용 대상</h3>
+      <p>
+        본 개인정보 처리방침은 Commons Frame Nonprofit이 제공하는 오픈소스 LG 스마트 TV
+        애플리케이션 <strong>커먼즈 프레임(Commons Frame)</strong>(<code>org.commonsframe.tv</code>,
+        webOS 26 이상 네이티브 Flutter 앱) 및 <strong>커먼즈 프레임 클래식(Commons Frame Classic)</strong>(<code>org.commonsframe.tv.classic</code>,
+        webOS 6–25 웹 앱)에 모두 적용됩니다.
+      </p>
+
+      <h3>2. 수집하지 않는 정보</h3>
+      <p>커먼즈 프레임은 별도 백엔드 서버 없이 동작하는 공공 문화유산 갤러리입니다. 당사는 어떠한 개인정보도 수집, 저장, 판매 또는 제3자에게 제공하지 않습니다.</p>
+      <ul>
+        <li>회원 계정, 이름, 이메일 주소, 비밀번호, 전화번호 등을 요구하거나 수집하지 않습니다.</li>
+        <li>광고 식별자, 기기 지문 정보, 사용자 식별 프로파일링 또는 시청 기록의 외부 전송이 없습니다.</li>
+        <li>제3자 분석(Analytics) SDK, 오류 수집 텔레메트리, 추적 픽셀, 쿠키를 사용하지 않습니다.</li>
+        <li>광고, 인앱 결제 또는 상업적 데이터 연동이 전혀 없습니다.</li>
+      </ul>
+
+      <h3>3. TV 기기 내부에만 저장되는 로컬 데이터</h3>
+      <p>
+        서버 없이 갤러리 설정과 작품 추천 순서를 유지하기 위해, 앱은 아래 데이터를 오직 사용자의
+        LG TV 로컬 저장소(webOS 26 이상: <code>SharedPreferences</code>, webOS 6–25:
+        <code>localStorage</code>)에만 저장합니다.
+      </p>
+      <ul>
+        <li><code>commons_frame.frame_settings.v1</code>: 작품 전환 간격, 매트 스타일, 풍경 위치 표시 방식, 선택한 피드, 언어 설정, OLED 화면 유지 여부.</li>
+        <li><code>commons_frame.taste_profile.v1</code>: 즐겨찾기 작품 ID, 숨긴 작품 ID, 최근 감상 기록 및 기기 내 태그 선호 점수.</li>
+        <li><code>commons_frame.cached_catalog.v1</code> 및 <code>commons_frame.cached_catalog_sha.v1</code>: 빠른 실행 및 오프라인 감상을 위한 퍼블릭 도메인 작품 카탈로그 캐시.</li>
+      </ul>
+      <p>
+        이 데이터는 TV 외부로 전송되지 않으며, <strong>액자 설정 &rarr; 취향 프로필 초기화</strong>를
+        통해 언제든 삭제하거나 앱 삭제 시 TV에서 완전히 제거할 수 있습니다.
+      </p>
+
+      <h3>4. 네트워크 통신 (정적 공용 CDN 전용)</h3>
+      <p>
+        앱이 수행하는 외부 HTTPS <code>GET</code> 요청은 정적 퍼블릭 도메인 카탈로그
+        JSON(<code>catalog/manifest.json</code>, <code>catalog/artworks-v1.json</code>)과
+        최적화된 WebP 작품 이미지를 콘텐츠 전송 네트워크(CDN)에서 불러오는 용도로만 사용됩니다.
+        이미지 전송 과정에서 CDN 엣지 서버가 표준 HTTP 전송 정보(예: 네트워크 IP 주소)를 일시적으로
+        처리할 수 있으나, 이는 파일 전송 목적에만 쓰이며 시청자 식별이나 추적에 사용되지 않습니다.
+      </p>
+
+      <h3>5. 미술관 QR 코드 및 외부 링크</h3>
+      <p>
+        <strong>작품 정보</strong> 패널을 열면 TV 화면에서 로컬로 생성된 QR 코드가 표시됩니다.
+        이 QR 코드는 원 소장 미술관 또는 공공 아카이브(예: 메트로폴리탄 미술관, 미국 국립공원관리청 등)의
+        공식 웹페이지 주소를 담고 있으며, 스마트폰으로 스캔할 경우 해당 기관의 개인정보 처리방침이
+        적용됩니다.
+      </p>
+
+      <h3>6. 아동의 개인정보 보호</h3>
+      <p>
+        커먼즈 프레임은 모든 사용자로부터 어떠한 개인정보도 수집하지 않으므로 아동의 개인정보 역시
+        수집하지 않습니다.
+      </p>
+
+      <h3>7. 오픈소스 투명성 및 문의</h3>
+      <p>
+        커먼즈 프레임의 전체 소스코드는 Apache-2.0 라이선스로 공개되어 누구나 검증할 수 있습니다.
+        개인정보 처리방침에 관한 문의는
+        <a href="mailto:commons@commonsframe.org">commons@commonsframe.org</a>로 연락해 주세요.
+      </p>
+    </article>
+
+    <footer>
+      Commons Frame Nonprofit &middot; Apache License 2.0 &middot; Public Domain &amp; CC0 1.0 Artworks
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-lang-mode]'));
+      var enSection = document.getElementById('policy-en');
+      var koSection = document.getElementById('policy-ko');
+
+      function applyMode(mode) {
+        buttons.forEach(function (btn) {
+          var active = btn.getAttribute('data-lang-mode') === mode;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        if (mode === 'en') {
+          enSection.hidden = false;
+          koSection.hidden = true;
+        } else if (mode === 'ko') {
+          enSection.hidden = true;
+          koSection.hidden = false;
+        } else {
+          enSection.hidden = false;
+          koSection.hidden = false;
+        }
+      }
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          applyMode(btn.getAttribute('data-lang-mode'));
+        });
+      });
+
+      if (window.location.hash === '#ko') {
+        applyMode('ko');
+      } else if (window.location.hash === '#en') {
+        applyMode('en');
+      }
+    })();
+  </script>
+</body>
+</html>

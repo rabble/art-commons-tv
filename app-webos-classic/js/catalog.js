@@ -1,0 +1,519 @@
+/* ES2019 UMD catalog loader, validator, locale resolver, and location resolver. */
+(function (root, factory) {
+  'use strict';
+  var api = factory();
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.CommonsCatalog = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis, function () {
+  'use strict';
+
+  var CACHE_KEY = 'commons_frame.cached_catalog.v1';
+  var CACHE_SHA_KEY = 'commons_frame.cached_catalog_sha.v1';
+  var DEFAULT_TIMEOUT_MS = 3000;
+  var VALID_LICENSES = new Set(['CC0 1.0', 'Public Domain']);
+  var VALID_ASPECT_CLASSES = new Set(['widescreen', 'standard', 'portrait']);
+  var VALID_MOODS = new Set(['warm', 'cool', 'moody', 'bright']);
+  var HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+  function hasOwn(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
+  }
+
+  function isHttpUrl(url) {
+    return typeof url === 'string' && (url.indexOf('https://') === 0 || url.indexOf('http://') === 0);
+  }
+
+  function resolveCdnUrl(rawUrl, cdnBaseUrl) {
+    if (typeof rawUrl !== 'string') return '';
+    var trimmed = rawUrl.trim();
+    if (trimmed.length === 0) return trimmed;
+    if (trimmed.indexOf('https://') === 0 || trimmed.indexOf('http://') === 0) {
+      return trimmed;
+    }
+    var base = typeof cdnBaseUrl === 'string' ? cdnBaseUrl.trim().replace(/\/+$/, '') : '';
+    if (base.length === 0) return trimmed;
+    var rel = trimmed.replace(/^\/+/, '');
+    return base + '/' + rel;
+  }
+
+  function normalizeLangTag(tag) {
+    if (typeof tag !== 'string') return '';
+    var parts = tag.trim().toLowerCase().split(/[-_]/);
+    for (var i = 0; i < parts.length; i += 1) {
+      if (parts[i].length > 0) {
+        return parts[i];
+      }
+    }
+    return '';
+  }
+
+  function resolveLocale(tag) {
+    var lang = normalizeLangTag(tag);
+    if (lang === 'ko') {
+      return 'ko';
+    }
+    return 'en';
+  }
+
+  function resolveLocation(art, langCode) {
+    if (!art || typeof art !== 'object') return null;
+    var loc = art.depicted_location || art.depictedLocation;
+    if (!loc || typeof loc !== 'object' || Array.isArray(loc)) {
+      return null;
+    }
+
+    var normalized = normalizeLangTag(langCode);
+    if (
+      normalized.length > 0 &&
+      hasOwn(loc, normalized) &&
+      typeof loc[normalized] === 'string'
+    ) {
+      var direct = loc[normalized].trim();
+      if (direct.length > 0) {
+        return direct;
+      }
+    }
+
+    if (hasOwn(loc, 'en') && typeof loc.en === 'string') {
+      var fallback = loc.en.trim();
+      if (fallback.length > 0) {
+        return fallback;
+      }
+    }
+
+    return null;
+  }
+
+  function requireNonEmptyString(obj, key) {
+    if (!hasOwn(obj, key) || typeof obj[key] !== 'string') {
+      return null;
+    }
+    var trimmed = obj[key].trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+
+  function requireStringList(obj, key) {
+    if (!hasOwn(obj, key) || !Array.isArray(obj[key]) || obj[key].length === 0) {
+      return null;
+    }
+    var out = [];
+    for (var i = 0; i < obj[key].length; i += 1) {
+      var item = obj[key][i];
+      if (typeof item !== 'string') return null;
+      var trimmed = item.trim();
+      if (trimmed.length === 0) return null;
+      out.push(trimmed);
+    }
+    return out;
+  }
+
+  function parseLocationMap(raw) {
+    if (raw === null || raw === undefined) return null;
+    if (typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+    var parsed = {};
+    var count = 0;
+    Object.keys(raw).forEach(function (k) {
+      var v = raw[k];
+      if (typeof k === 'string' && typeof v === 'string') {
+        var keyNorm = k.trim().toLowerCase();
+        var valTrim = v.trim();
+        if (keyNorm.length > 0 && valTrim.length > 0) {
+          parsed[keyNorm] = valTrim;
+          count += 1;
+        }
+      }
+    });
+    return count > 0 ? parsed : null;
+  }
+
+  function validateArtwork(raw, cdnBaseUrl) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return null;
+    }
+    var id = requireNonEmptyString(raw, 'id');
+    var title = requireNonEmptyString(raw, 'title');
+    var artist = requireNonEmptyString(raw, 'artist');
+    var year = requireNonEmptyString(raw, 'year');
+    var medium = requireNonEmptyString(raw, 'medium');
+    var sourceInstitution = requireNonEmptyString(raw, 'source_institution');
+    var institutionSlug = requireNonEmptyString(raw, 'institution_slug');
+    var license = requireNonEmptyString(raw, 'license');
+    var attributionText = requireNonEmptyString(raw, 'attribution_text');
+    var sourceUrl = requireNonEmptyString(raw, 'source_url');
+    var aspectClass = requireNonEmptyString(raw, 'aspect_class');
+    var dominantHex = requireNonEmptyString(raw, 'dominant_hex');
+    var mood = requireNonEmptyString(raw, 'mood');
+    var rawImageUrl = requireNonEmptyString(raw, 'image_url');
+    var rawThumbUrl = requireNonEmptyString(raw, 'thumb_url');
+    var categories = requireStringList(raw, 'categories');
+    var tags = requireStringList(raw, 'tags');
+
+    if (
+      !id ||
+      !title ||
+      !artist ||
+      !year ||
+      !medium ||
+      !sourceInstitution ||
+      !institutionSlug ||
+      !license ||
+      !attributionText ||
+      !sourceUrl ||
+      !aspectClass ||
+      !dominantHex ||
+      !mood ||
+      !rawImageUrl ||
+      !rawThumbUrl ||
+      !categories ||
+      !tags
+    ) {
+      return null;
+    }
+
+    if (!VALID_LICENSES.has(license)) return null;
+    if (!isHttpUrl(sourceUrl)) {
+      return null;
+    }
+    if (!VALID_ASPECT_CLASSES.has(aspectClass)) return null;
+    if (!HEX_PATTERN.test(dominantHex)) return null;
+    if (!VALID_MOODS.has(mood)) return null;
+    if (
+      typeof raw.width !== 'number' ||
+      !isFinite(raw.width) ||
+      raw.width <= 0 ||
+      Math.floor(raw.width) !== raw.width
+    ) {
+      return null;
+    }
+    if (
+      typeof raw.height !== 'number' ||
+      !isFinite(raw.height) ||
+      raw.height <= 0 ||
+      Math.floor(raw.height) !== raw.height
+    ) {
+      return null;
+    }
+
+    var depictedLocation = parseLocationMap(raw.depicted_location);
+    if (depictedLocation === undefined) return null;
+
+    var resolvedImageUrl = resolveCdnUrl(rawImageUrl, cdnBaseUrl);
+    var resolvedThumbUrl = resolveCdnUrl(rawThumbUrl, cdnBaseUrl);
+    if (!isHttpUrl(resolvedImageUrl) || !isHttpUrl(resolvedThumbUrl)) {
+      return null;
+    }
+
+    return {
+      id: id,
+      title: title,
+      artist: artist,
+      year: year,
+      medium: medium,
+      source_institution: sourceInstitution,
+      institution_slug: institutionSlug,
+      license: license,
+      attribution_text: attributionText,
+      source_url: sourceUrl,
+      categories: categories,
+      tags: tags,
+      aspect_class: aspectClass,
+      width: raw.width,
+      height: raw.height,
+      dominant_hex: dominantHex,
+      mood: mood,
+      depicted_location: depictedLocation,
+      image_url: resolvedImageUrl,
+      thumb_url: resolvedThumbUrl,
+    };
+  }
+
+  function validateCatalog(payload, cdnBaseUrl, sourceLabel) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return null;
+    }
+    if (
+      typeof payload.version !== 'number' ||
+      !isFinite(payload.version) ||
+      payload.version < 1 ||
+      Math.floor(payload.version) !== payload.version
+    ) {
+      return null;
+    }
+    if (
+      payload.generated_at !== undefined &&
+      payload.generated_at !== null &&
+      typeof payload.generated_at !== 'string'
+    ) {
+      return null;
+    }
+    if (!Array.isArray(payload.artworks) || payload.artworks.length === 0) {
+      return null;
+    }
+
+    var artworks = [];
+    for (var i = 0; i < payload.artworks.length; i += 1) {
+      var valid = validateArtwork(payload.artworks[i], cdnBaseUrl);
+      if (!valid) {
+        return null;
+      }
+      artworks.push(valid);
+    }
+
+    return {
+      version: payload.version,
+      generated_at: typeof payload.generated_at === 'string' ? payload.generated_at.trim() : '',
+      artworks: artworks,
+      source: sourceLabel || 'cdn',
+    };
+  }
+
+  function validateManifest(payload, cdnBaseUrl) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return null;
+    }
+    if (
+      typeof payload.version !== 'number' ||
+      !isFinite(payload.version) ||
+      payload.version < 1 ||
+      Math.floor(payload.version) !== payload.version
+    ) {
+      return null;
+    }
+    var rawRef = typeof payload.catalog_url === 'string'
+      ? payload.catalog_url
+      : (typeof payload.catalog_path === 'string' ? payload.catalog_path : '');
+    if (rawRef.trim().length === 0) {
+      return null;
+    }
+    var catalogUrl = resolveCdnUrl(rawRef, cdnBaseUrl);
+    if (catalogUrl.indexOf('https://') !== 0 && catalogUrl.indexOf('http://') !== 0) {
+      return null;
+    }
+    if (
+      typeof payload.artwork_count !== 'number' ||
+      !isFinite(payload.artwork_count) ||
+      payload.artwork_count < 0 ||
+      Math.floor(payload.artwork_count) !== payload.artwork_count
+    ) {
+      return null;
+    }
+    var sha = null;
+    if (typeof payload.sha256 === 'string' && payload.sha256.trim().length > 0) {
+      sha = payload.sha256.trim();
+    }
+    return {
+      version: payload.version,
+      catalog_url: catalogUrl,
+      artwork_count: payload.artwork_count,
+      sha256: sha,
+    };
+  }
+
+  function safeStorageGet(storage, key) {
+    if (!storage || typeof storage.getItem !== 'function') return null;
+    try {
+      return storage.getItem(key);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function safeStorageSet(storage, key, value) {
+    if (!storage || typeof storage.setItem !== 'function') return;
+    try {
+      storage.setItem(key, value);
+    } catch (err) {
+      // Ignore storage quota errors
+    }
+  }
+
+  function safeStorageRemove(storage, key) {
+    if (!storage || typeof storage.removeItem !== 'function') return;
+    try {
+      storage.removeItem(key);
+    } catch (err) {
+      // Ignore storage errors
+    }
+  }
+
+  function readCachedCatalog(storage, cdnBaseUrl) {
+    var raw = safeStorageGet(storage, CACHE_KEY);
+    if (typeof raw !== 'string' || raw.trim().length === 0) {
+      return null;
+    }
+    try {
+      var parsed = JSON.parse(raw);
+      var catalog = validateCatalog(parsed, cdnBaseUrl, 'cache');
+      if (!catalog) {
+        safeStorageRemove(storage, CACHE_KEY);
+        safeStorageRemove(storage, CACHE_SHA_KEY);
+        return null;
+      }
+      return catalog;
+    } catch (err) {
+      safeStorageRemove(storage, CACHE_KEY);
+      safeStorageRemove(storage, CACHE_SHA_KEY);
+      return null;
+    }
+  }
+
+  function fetchJsonWithTimeout(fetchImpl, url, timeoutMs) {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timerId = null;
+
+    var fetchPromise = new Promise(function (resolve, reject) {
+      try {
+        var opts = controller ? { signal: controller.signal } : undefined;
+        Promise.resolve(fetchImpl(url, opts)).then(resolve, reject);
+      } catch (err) {
+        reject(err);
+      }
+    });
+
+    var timeoutPromise = new Promise(function (_, reject) {
+      timerId = setTimeout(function () {
+        if (controller) {
+          try {
+            controller.abort();
+          } catch (err) {
+            // Ignore abort errors
+          }
+        }
+        reject(new Error('Request timed out'));
+      }, timeoutMs);
+    });
+
+    return Promise.race([fetchPromise, timeoutPromise]).then(
+      function (resp) {
+        if (timerId !== null) clearTimeout(timerId);
+        if (!resp) {
+          throw new Error('Empty response');
+        }
+        if (typeof resp.ok === 'boolean' && !resp.ok) {
+          throw new Error('HTTP error ' + resp.status);
+        }
+        if (typeof resp.status === 'number' && (resp.status < 200 || resp.status >= 300)) {
+          throw new Error('HTTP status ' + resp.status);
+        }
+        if (typeof resp.text === 'function') {
+          return resp.text().then(function (bodyText) {
+            return JSON.parse(bodyText);
+          });
+        }
+        if (typeof resp.json === 'function') {
+          return resp.json();
+        }
+        throw new Error('Unsupported response object');
+      },
+      function (err) {
+        if (timerId !== null) clearTimeout(timerId);
+        throw err;
+      }
+    );
+  }
+
+  function resolveStarterCatalog(starterCatalog) {
+    var source = starterCatalog;
+    if (!source && typeof window !== 'undefined' && window.COMMONS_STARTER_CATALOG) {
+      source = window.COMMONS_STARTER_CATALOG;
+    }
+    var validated = validateCatalog(source, '', 'bundled');
+    if (validated) {
+      return validated;
+    }
+    return {
+      version: 1,
+      generated_at: '',
+      artworks: [],
+      source: 'bundled',
+    };
+  }
+
+  function loadInitialCatalog(options) {
+    var opts = options || {};
+    var base = typeof opts.cdnBaseUrl === 'string'
+      ? opts.cdnBaseUrl.trim().replace(/\/+$/, '')
+      : '';
+    var cached = readCachedCatalog(opts.storage, base);
+    if (cached) {
+      return cached;
+    }
+    return resolveStarterCatalog(opts.starterCatalog);
+  }
+
+  function loadCatalog(options) {
+    var opts = options || {};
+    var base = typeof opts.cdnBaseUrl === 'string'
+      ? opts.cdnBaseUrl.trim().replace(/\/+$/, '')
+      : '';
+    var storage = opts.storage || null;
+    var timeoutMs = typeof opts.timeoutMs === 'number' && opts.timeoutMs > 0
+      ? opts.timeoutMs
+      : DEFAULT_TIMEOUT_MS;
+    var fetchImpl = opts.fetchImpl || (typeof fetch === 'function' ? fetch : null);
+    var cached = readCachedCatalog(storage, base);
+    var cachedSha = safeStorageGet(storage, CACHE_SHA_KEY);
+
+    function fallback() {
+      if (cached) {
+        return cached;
+      }
+      return resolveStarterCatalog(opts.starterCatalog);
+    }
+
+    if (base.length === 0 || typeof fetchImpl !== 'function') {
+      return Promise.resolve(fallback());
+    }
+
+    var manifestUrl = base + '/catalog/manifest.json';
+    return fetchJsonWithTimeout(fetchImpl, manifestUrl, timeoutMs)
+      .then(function (manifestJson) {
+        var manifest = validateManifest(manifestJson, base);
+        if (!manifest) {
+          return fallback();
+        }
+        if (manifest.sha256 && cachedSha === manifest.sha256 && cached) {
+          return cached;
+        }
+        return fetchJsonWithTimeout(fetchImpl, manifest.catalog_url, timeoutMs)
+          .then(function (catalogJson) {
+            var remote = validateCatalog(catalogJson, base, 'cdn');
+            if (!remote) {
+              return fallback();
+            }
+            var toStore = {
+              version: remote.version,
+              generated_at: remote.generated_at,
+              artworks: remote.artworks,
+            };
+            safeStorageSet(storage, CACHE_KEY, JSON.stringify(toStore));
+            if (manifest.sha256) {
+              safeStorageSet(storage, CACHE_SHA_KEY, manifest.sha256);
+            } else {
+              safeStorageRemove(storage, CACHE_SHA_KEY);
+            }
+            return remote;
+          });
+      })
+      .catch(function () {
+        return fallback();
+      });
+  }
+
+  return {
+    CACHE_KEY: CACHE_KEY,
+    CACHE_SHA_KEY: CACHE_SHA_KEY,
+    DEFAULT_TIMEOUT_MS: DEFAULT_TIMEOUT_MS,
+    resolveCdnUrl: resolveCdnUrl,
+    resolveLocale: resolveLocale,
+    resolveLocation: resolveLocation,
+    validateArtwork: validateArtwork,
+    validateCatalog: validateCatalog,
+    loadInitialCatalog: loadInitialCatalog,
+    loadCatalog: loadCatalog,
+  };
+});

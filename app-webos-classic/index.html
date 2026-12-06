@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Commons Frame</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="gallery-root" class="gallery-root" tabindex="0">
+    <!-- Double-buffered two-img crossfade stage -->
+    <div id="frame-stage" class="frame-stage" aria-live="polite">
+      <div id="frame-layer-a" class="frame-layer">
+        <div class="frame-mat">
+          <div class="frame-bevel">
+            <img id="frame-img-a" class="frame-img" alt="" decoding="async">
+          </div>
+        </div>
+      </div>
+      <div id="frame-layer-b" class="frame-layer">
+        <div class="frame-mat">
+          <div class="frame-bevel">
+            <img id="frame-img-b" class="frame-img" alt="" decoding="async">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty / All-Broken calm fallback view -->
+    <div id="empty-state" class="empty-state is-hidden" role="region" aria-live="polite"></div>
+
+    <!-- Landscape depicted-location pill -->
+    <div id="location-pill" class="location-pill is-hidden" aria-hidden="true"></div>
+
+    <!-- Magic Remote pointer hover controls -->
+    <div id="hover-controls" class="hover-controls" role="toolbar" aria-label="Gallery Controls"></div>
+
+    <!-- Transient feedback toast -->
+    <div id="toast-pill" class="toast-pill" role="status" aria-live="polite"></div>
+
+    <!-- Museum Placard Overlay (OK / 13) -->
+    <div id="placard-overlay" class="overlay-backdrop is-hidden" role="dialog" aria-modal="true"></div>
+
+    <!-- Bottom Collections & Settings Shelf (Down / 40) -->
+    <div id="shelf-overlay" class="overlay-backdrop shelf-backdrop is-hidden" role="dialog" aria-modal="true"></div>
+
+    <!-- LG Required Exit Confirmation Dialog (Back / 461 / 27) -->
+    <div id="exit-overlay" class="overlay-backdrop is-hidden" role="dialog" aria-modal="true"></div>
+
+    <!-- Silent OLED keepalive video element -->
+    <video id="keepalive-video" class="keepalive-video" muted loop playsinline aria-hidden="true"></video>
+  </div>
+
+  <script src="js/webOSTV.js"></script>
+  <script src="js/l10n.generated.js"></script>
+  <script src="js/starter-catalog.generated.js"></script>
+  <script src="js/taste-engine.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

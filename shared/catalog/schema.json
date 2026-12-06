@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://commonsframe.org/schemas/catalog-v1.schema.json",
+  "title": "Commons Frame Catalog & Manifest Schema",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/catalog" },
+    { "$ref": "#/$defs/manifest" }
+  ],
+  "$defs": {
+    "depicted_location": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["en"],
+          "additionalProperties": false,
+          "properties": {
+            "en": { "type": "string", "minLength": 1 },
+            "ko": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "artwork": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "artist",
+        "year",
+        "medium",
+        "source_institution",
+        "institution_slug",
+        "license",
+        "attribution_text",
+        "source_url",
+        "categories",
+        "tags",
+        "aspect_class",
+        "width",
+        "height",
+        "dominant_hex",
+        "mood",
+        "depicted_location",
+        "image_url",
+        "thumb_url"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "title": { "type": "string", "minLength": 1 },
+        "artist": { "type": "string", "minLength": 1 },
+        "year": { "type": "string", "minLength": 1 },
+        "medium": { "type": "string", "minLength": 1 },
+        "source_institution": { "type": "string", "minLength": 1 },
+        "institution_slug": {
+          "type": "string",
+          "enum": ["met", "aic", "cma", "nga", "rijksmuseum", "nps", "loc"]
+        },
+        "license": { "type": "string", "enum": ["CC0 1.0", "Public Domain"] },
+        "attribution_text": { "type": "string", "minLength": 1 },
+        "source_url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "categories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "landscapes",
+              "national_parks",
+              "seascapes",
+              "skies_sunsets",
+              "night_nocturnes",
+              "impressionism",
+              "ukiyo_e",
+              "east_asian_ink",
+              "dutch_masters",
+              "renaissance",
+              "architecture",
+              "botanical",
+              "wildlife",
+              "still_life",
+              "abstract_modern",
+              "portraits"
+            ]
+          }
+        },
+        "tags": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "aspect_class": { "type": "string", "enum": ["widescreen", "standard", "portrait"] },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "dominant_hex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "mood": { "type": "string", "enum": ["warm", "cool", "moody", "bright"] },
+        "depicted_location": { "$ref": "#/$defs/depicted_location" },
+        "image_url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "thumb_url": { "type": "string", "format": "uri", "pattern": "^https://" }
+      }
+    },
+    "catalog": {
+      "type": "object",
+      "required": ["version", "artworks"],
+      "additionalProperties": false,
+      "properties": {
+        "version": { "type": "integer", "minimum": 1 },
+        "generated_at": { "type": "string", "minLength": 1 },
+        "artworks": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/artwork" }
+        }
+      }
+    },
+    "manifest": {
+      "type": "object",
+      "required": ["version", "catalog_url", "generated_at", "artwork_count"],
+      "additionalProperties": false,
+      "properties": {
+        "version": { "type": "integer", "minimum": 1 },
+        "catalog_url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "generated_at": { "type": "string", "minLength": 1 },
+        "artwork_count": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" }
+      }
+    }
+  }
+}
