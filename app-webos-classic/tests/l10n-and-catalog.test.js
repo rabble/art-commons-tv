@@ -73,6 +73,10 @@ test('generated l10n and starter catalog contain complete en/ko and 16 categorie
   assert.equal(Object.keys(l10n.institutions.ko).length, 7);
   assert.equal(l10n.ui.en.app_title, 'Commons Frame');
   assert.equal(l10n.ui.ko.app_title, '커먼즈 프레임');
+  assert.equal(l10n.ui.en.categories_clear, 'Clear');
+  assert.equal(l10n.ui.ko.categories_clear, '모두 해제');
+  assert.equal(l10n.ui.en.categories_mix_hint, 'Select one or more to mix');
+  assert.equal(l10n.ui.ko.categories_mix_hint, '여러 카테고리를 함께 선택할 수 있습니다');
 
   assert.equal(starterCatalog.version, 1);
   assert.ok(Array.isArray(starterCatalog.artworks));
@@ -1355,4 +1359,304 @@ test('app.js defers recordShown until onload and guards 1-item manual skip', fun
   });
   stored = JSON.parse(mockStorage.getItem('commons_frame.taste_profile.v1'));
   assert.equal(stored.tag_scores['solo_classic_tag'] || 0, 0);
+});
+
+test('app.js supports multi-category toggling in shelf, preserves focus, and clears to for_you', function () {
+  const jsDir = path.resolve(__dirname, '../js');
+  function createMockEl(tag, id) {
+    const el = {
+      tagName: (tag || 'div').toUpperCase(),
+      id: id || '',
+      className: '',
+      style: {},
+      attributes: {},
+      children: [],
+      listeners: {},
+      _textContent: '',
+      _innerHTML: '',
+      scrollTop: 0,
+      onload: null,
+      onerror: null,
+      src: '',
+      muted: false,
+      loop: false,
+      srcObject: null,
+      pause: function () {},
+      play: function () { return Promise.resolve(); },
+      setAttribute: function (k, v) { el.attributes[k] = String(v); },
+      getAttribute: function (k) { return el.attributes[k] || null; },
+      removeAttribute: function (k) {
+        delete el.attributes[k];
+        if (k === 'src') el.src = '';
+      },
+      appendChild: function (child) { el.children.push(child); return child; },
+      removeChild: function (child) {
+        const idx = el.children.indexOf(child);
+        if (idx !== -1) el.children.splice(idx, 1);
+      },
+      addEventListener: function (evt, fn) {
+        if (!el.listeners[evt]) el.listeners[evt] = [];
+        el.listeners[evt].push(fn);
+      },
+      dispatchEvent: function (evt) {
+        (el.listeners[evt.type] || []).forEach(function (fn) { fn(evt); });
+      },
+      click: function () {
+        el.dispatchEvent({ type: 'click', stopPropagation: function () {} });
+      },
+      focus: function () { mockDoc.activeElement = el; },
+      getBoundingClientRect: function () { return { left: 10, top: 10, width: 100, height: 40 }; },
+      querySelectorAll: function (sel) {
+        const out = [];
+        function walk(n) {
+          n.children.forEach(function (c) {
+            if (sel === '[data-focusable="true"]' && c.attributes['data-focusable'] === 'true') out.push(c);
+            const m = sel.match(/^\[data-focus-id="([^"]+)"\]$/);
+            if (m && c.attributes['data-focus-id'] === m[1]) out.push(c);
+            if (sel.charAt(0) === '.' && (c.className || '').split(/\s+/).indexOf(sel.substring(1)) !== -1) out.push(c);
+            if (sel.charAt(0) !== '.' && sel.charAt(0) !== '[' && c.tagName.toLowerCase() === sel.toLowerCase()) out.push(c);
+            walk(c);
+          });
+        }
+        walk(el);
+        return out;
+      },
+      querySelector: function (sel) {
+        const all = el.querySelectorAll(sel);
+        return all.length > 0 ? all[0] : null;
+      },
+    };
+    el.classList = {
+      add: function (cls) {
+        const p = (el.className || '').split(/\s+/).filter(Boolean);
+        if (p.indexOf(cls) === -1) p.push(cls);
+        el.className = p.join(' ');
+      },
+      remove: function (cls) {
+        el.className = (el.className || '').split(/\s+/).filter(function (c) { return c !== cls; }).join(' ');
+      },
+      contains: function (cls) {
+        return (el.className || '').split(/\s+/).filter(Boolean).indexOf(cls) !== -1;
+      },
+    };
+    Object.defineProperty(el, 'firstChild', { get: function () { return el.children[0] || null; } });
+    Object.defineProperty(el, 'textContent', {
+      get: function () {
+        if (el.children.length === 0) return el._textContent;
+        return el.children.map(function (c) { return c.textContent; }).join('');
+      },
+      set: function (val) {
+        el.children = [];
+        el._textContent = String(val == null ? '' : val);
+      },
+    });
+    Object.defineProperty(el, 'innerHTML', {
+      get: function () { return el._innerHTML; },
+      set: function (val) {
+        el._innerHTML = String(val);
+        el.children = [];
+        if (el._innerHTML.indexOf('<svg') !== -1) {
+          const svgChild = createMockEl('svg', '');
+          svgChild._innerHTML = el._innerHTML;
+          el.children.push(svgChild);
+        }
+      },
+    });
+    return el;
+  }
+
+  const ids = {};
+  [
+    'gallery-root',
+    'frame-layer-a',
+    'frame-layer-b',
+    'frame-img-a',
+    'frame-img-b',
+    'empty-state',
+    'location-pill',
+    'hover-controls',
+    'toast-pill',
+    'placard-overlay',
+    'shelf-overlay',
+    'exit-overlay',
+    'keepalive-video',
+  ].forEach(function (id) {
+    ids[id] = createMockEl(id.indexOf('img') !== -1 ? 'img' : 'div', id);
+  });
+  const docListeners = {};
+  const mockDoc = {
+    title: '',
+    activeElement: ids['gallery-root'],
+    getElementById: function (id) { return ids[id] || null; },
+    createElement: function (tag) { return createMockEl(tag, ''); },
+    addEventListener: function (evt, fn) {
+      if (!docListeners[evt]) docListeners[evt] = [];
+      docListeners[evt].push(fn);
+    },
+  };
+  const mockStorage = createMemoryStorage();
+  const deterministicMath = Object.create(Math);
+  deterministicMath.random = function () { return 0.9; };
+  let timerSeq = 0;
+
+  const sandbox = {
+    console: console,
+    Math: deterministicMath,
+    Date: Date,
+    JSON: JSON,
+    Set: Set,
+    Map: Map,
+    Array: Array,
+    Object: Object,
+    String: String,
+    Number: Number,
+    RegExp: RegExp,
+    Error: Error,
+    Promise: Promise,
+    isFinite: isFinite,
+    parseInt: parseInt,
+    navigator: { language: 'en-US' },
+    document: mockDoc,
+    localStorage: mockStorage,
+    Image: function () { return { decoding: '', src: '' }; },
+    setTimeout: function () { return ++timerSeq; },
+    clearTimeout: function () {},
+    setInterval: function () { return ++timerSeq; },
+    clearInterval: function () {},
+    close: function () {},
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  [
+    'webOSTV.js',
+    'l10n.generated.js',
+    'starter-catalog.generated.js',
+    'taste-engine.js',
+    'catalog.js',
+    'qr.js',
+    'app.js',
+  ].forEach(function (file) {
+    vm.runInNewContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), sandbox, { filename: file });
+  });
+
+  function sendKey(keyCode, keyName) {
+    (docListeners.keydown || []).forEach(function (fn) {
+      fn({ keyCode: keyCode, which: keyCode, key: keyName || '', preventDefault: function () {} });
+    });
+  }
+
+  function hasCheckmark(btn) {
+    const svg = btn.querySelector('svg');
+    return Boolean(svg && svg._innerHTML.indexOf('20 6 9 17 4 12') !== -1);
+  }
+
+  // Open shelf
+  sendKey(40, 'ArrowDown');
+  assert.equal(ids['shelf-overlay'].classList.contains('is-hidden'), false);
+  const hintEl = ids['shelf-overlay'].querySelector('.shelf-section-hint');
+  assert.ok(hintEl !== null);
+  assert.equal(hintEl.textContent, 'Select one or more to mix');
+  assert.equal(ids['shelf-overlay'].querySelector('[data-focus-id="categories-clear"]'), null);
+
+  // 1. Toggle ukiyo_e -> shelf remains open, focus stays on toggled chip, Clear appears
+  ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:ukiyo_e"]').click();
+  assert.equal(ids['shelf-overlay'].classList.contains('is-hidden'), false);
+  assert.equal(
+    JSON.parse(mockStorage.getItem('commons_frame.frame_settings.v1')).active_feed_id,
+    'cat:ukiyo_e'
+  );
+  assert.equal(mockDoc.activeElement.getAttribute('data-focus-id'), 'feed-cat:ukiyo_e');
+  const ukiyoBtn1 = ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:ukiyo_e"]');
+  assert.equal(ukiyoBtn1.classList.contains('is-selected'), true);
+  assert.equal(hasCheckmark(ukiyoBtn1), true);
+  const clearBtn1 = ids['shelf-overlay'].querySelector('[data-focus-id="categories-clear"]');
+  assert.ok(clearBtn1 !== null);
+  assert.equal(clearBtn1.textContent, 'Clear');
+
+  // 2. Toggle landscapes -> cats:landscapes,ukiyo_e, both selected & checked, focus stays on landscapes
+  ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:landscapes"]').click();
+  assert.equal(ids['shelf-overlay'].classList.contains('is-hidden'), false);
+  assert.equal(
+    JSON.parse(mockStorage.getItem('commons_frame.frame_settings.v1')).active_feed_id,
+    'cats:landscapes,ukiyo_e'
+  );
+  assert.equal(mockDoc.activeElement.getAttribute('data-focus-id'), 'feed-cat:landscapes');
+  const ukiyoBtn2 = ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:ukiyo_e"]');
+  const landBtn2 = ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:landscapes"]');
+  assert.equal(ukiyoBtn2.classList.contains('is-selected'), true);
+  assert.equal(hasCheckmark(ukiyoBtn2), true);
+  assert.equal(landBtn2.classList.contains('is-selected'), true);
+  assert.equal(hasCheckmark(landBtn2), true);
+
+  // Canvas updated behind shelf to an artwork matching landscapes or ukiyo_e
+  const activeImgSrc = ids['frame-img-a'].src || ids['frame-img-b'].src;
+  const matchingUrls = starterCatalog.artworks
+    .filter(function (a) {
+      return a.categories.indexOf('landscapes') !== -1 || a.categories.indexOf('ukiyo_e') !== -1;
+    })
+    .map(function (a) { return a.image_url; });
+  assert.ok(matchingUrls.indexOf(activeImgSrc) !== -1);
+
+  // Closing and re-opening shelf focuses a selected category chip cleanly
+  sendKey(27, 'Escape');
+  assert.equal(ids['shelf-overlay'].classList.contains('is-hidden'), true);
+  sendKey(40, 'ArrowDown');
+  assert.equal(mockDoc.activeElement.getAttribute('data-focus-id'), 'feed-cat:landscapes');
+
+  // 3. Toggle ukiyo_e off -> reverts to cat:landscapes, focus preserved on toggled chip
+  ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:ukiyo_e"]').click();
+  assert.equal(
+    JSON.parse(mockStorage.getItem('commons_frame.frame_settings.v1')).active_feed_id,
+    'cat:landscapes'
+  );
+  assert.equal(mockDoc.activeElement.getAttribute('data-focus-id'), 'feed-cat:ukiyo_e');
+  const ukiyoBtn3 = ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:ukiyo_e"]');
+  const landBtn3 = ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:landscapes"]');
+  assert.equal(ukiyoBtn3.classList.contains('is-selected'), false);
+  assert.equal(hasCheckmark(ukiyoBtn3), false);
+  assert.equal(landBtn3.classList.contains('is-selected'), true);
+
+  // 4. Click Clear -> resets to for_you, Clear disappears, For You is selected & focused
+  ids['shelf-overlay'].querySelector('[data-focus-id="categories-clear"]').click();
+  assert.equal(ids['shelf-overlay'].classList.contains('is-hidden'), false);
+  assert.equal(
+    JSON.parse(mockStorage.getItem('commons_frame.frame_settings.v1')).active_feed_id,
+    'for_you'
+  );
+  assert.equal(ids['shelf-overlay'].querySelector('[data-focus-id="categories-clear"]'), null);
+  const forYouBtn = ids['shelf-overlay'].querySelector('[data-focus-id="feed-for_you"]');
+  assert.equal(forYouBtn.classList.contains('is-selected'), true);
+  assert.equal(mockDoc.activeElement.getAttribute('data-focus-id'), 'feed-for_you');
+
+  // 5. Hide all artworks in cats:east_asian_ink,renaissance -> calm empty-state + Back to For You
+  ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:east_asian_ink"]').click();
+  ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:renaissance"]').click();
+  assert.equal(
+    JSON.parse(mockStorage.getItem('commons_frame.frame_settings.v1')).active_feed_id,
+    'cats:east_asian_ink,renaissance'
+  );
+  sendKey(27, 'Escape');
+  // Hide every item shown in that multi-category view via placard Less like this
+  for (let i = 0; i < starterCatalog.artworks.length; i += 1) {
+    if (!ids['empty-state'].classList.contains('is-hidden')) break;
+    sendKey(13, 'Enter');
+    const hideBtn = ids['placard-overlay'].querySelector('[data-focus-id="placard-hide"]');
+    if (!hideBtn) break;
+    hideBtn.click();
+  }
+  assert.equal(ids['empty-state'].classList.contains('is-hidden'), false);
+  assert.equal(
+    ids['empty-state'].querySelector('.empty-title').textContent,
+    l10n.ui.en.empty_all_hidden_title
+  );
+  const backForYouBtn = ids['empty-state'].querySelector('[data-focus-id="empty-for-you"]');
+  assert.ok(backForYouBtn !== null);
+  assert.equal(backForYouBtn.textContent, l10n.ui.en.empty_action_for_you);
+  backForYouBtn.click();
+  assert.equal(
+    JSON.parse(mockStorage.getItem('commons_frame.frame_settings.v1')).active_feed_id,
+    'for_you'
+  );
+  assert.equal(ids['empty-state'].classList.contains('is-hidden'), true);
 });

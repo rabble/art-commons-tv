@@ -621,6 +621,7 @@ void main() {
       // Shelf UI switches immediately to Korean
       expect(find.text('추천 작품'), findsOneWidget);
       expect(find.text('카테고리'), findsOneWidget);
+      expect(find.text('여러 카테고리를 함께 선택할 수 있습니다'), findsOneWidget);
       expect(find.text('미술관 및 아카이브'), findsOneWidget);
       expect(find.text('액자 설정'), findsOneWidget);
 
@@ -1554,6 +1555,195 @@ void main() {
         h.engine.tagScore('paused_dwell_tag'),
         closeTo(TasteEngine.dwellDelta, 1e-9),
       );
+    });
+
+    testWidgets(
+        'multi_category_selection_in_bottom_shelf_mixes_feeds_and_clears',
+        (WidgetTester tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness();
+      final seededEngine = TasteEngine(
+        store: h.store,
+        random: Random(42),
+      );
+
+      await _pumpGallery(
+        tester,
+        repo: h.repo,
+        store: h.store,
+        engine: seededEngine,
+        platform: h.platform,
+      );
+
+      // Open Bottom Shelf from For You
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(BottomShelf), findsOneWidget);
+
+      // Quiet subtitle visible; Clear absent when 0 categories selected
+      expect(find.text('Select one or more to mix'), findsOneWidget);
+      expect(find.text('Clear'), findsNothing);
+      expect(find.byIcon(Icons.check), findsNothing);
+
+      Finder chipForLabel(String label) => find.ancestor(
+            of: find.text(label),
+            matching: find.byType(CommonsFocusChip),
+          );
+
+      // 1. Toggle Landscapes -> shelf stays open, activeFeedId = cat:landscapes
+      await tester.ensureVisible(find.text('Landscapes'));
+      await tester.tap(find.text('Landscapes'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(BottomShelf), findsOneWidget);
+      expect(
+        h.store.readSettingsSync().activeFeedId,
+        equals('cat:landscapes'),
+      );
+      expect(find.text('Clear'), findsOneWidget);
+      expect(
+        tester.widget<CommonsFocusChip>(chipForLabel('Landscapes')).selected,
+        isTrue,
+      );
+      expect(
+        find.descendant(
+          of: chipForLabel('Landscapes'),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+
+      // 2. Toggle Ukiyo-e -> shelf stays open, activeFeedId = cats:landscapes,ukiyo_e
+      await tester.ensureVisible(
+        find.text('Japanese Woodblock Prints (Ukiyo-e)'),
+      );
+      await tester.tap(find.text('Japanese Woodblock Prints (Ukiyo-e)'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(BottomShelf), findsOneWidget);
+      expect(
+        h.store.readSettingsSync().activeFeedId,
+        equals('cats:landscapes,ukiyo_e'),
+      );
+      expect(
+        tester.widget<CommonsFocusChip>(chipForLabel('Landscapes')).selected,
+        isTrue,
+      );
+      expect(
+        tester
+            .widget<CommonsFocusChip>(
+              chipForLabel('Japanese Woodblock Prints (Ukiyo-e)'),
+            )
+            .selected,
+        isTrue,
+      );
+      expect(
+        find.descendant(
+          of: chipForLabel('Landscapes'),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: chipForLabel('Japanese Woodblock Prints (Ukiyo-e)'),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+
+      // Canvas behind shelf immediately updates to an artwork in selected union
+      final firstMixed =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork;
+      expect(
+        firstMixed.categories
+            .any((c) => c == 'landscapes' || c == 'ukiyo_e'),
+        isTrue,
+      );
+
+      // Close shelf and cycle across artworks -> serves works from BOTH categories
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byType(BottomShelf), findsNothing);
+
+      final seenIds = <String>{firstMixed.id};
+      final seenCategories = <String>{...firstMixed.categories};
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(seconds: 13));
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        final art =
+            tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork;
+        expect(
+          art.categories.any((c) => c == 'landscapes' || c == 'ukiyo_e'),
+          isTrue,
+        );
+        seenIds.add(art.id);
+        seenCategories.addAll(art.categories);
+      }
+      expect(seenIds, containsAll(['land-yosemite', 'land-giverny', 'ukiyo-wave']));
+      expect(seenCategories, containsAll(['landscapes', 'ukiyo_e']));
+
+      // Previous navigation inside cats: feed returns to previous matching item
+      final currentBeforeLeft =
+          tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
+        isNot(equals(currentBeforeLeft)),
+      );
+
+      // 3. Re-open shelf and tap Clear -> resets to for_you without closing shelf
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(BottomShelf), findsOneWidget);
+      expect(find.text('Clear'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Clear'));
+      await tester.tap(find.text('Clear'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.byType(BottomShelf), findsOneWidget);
+      expect(h.store.readSettingsSync().activeFeedId, equals('for_you'));
+      expect(find.text('Clear'), findsNothing);
+      expect(find.byIcon(Icons.check), findsNothing);
+      expect(
+        tester.widget<CommonsFocusChip>(chipForLabel('For You')).selected,
+        isTrue,
+      );
+
+      // 4. EmptyFeedView for cats:... feed shows localized empty state + Back to For You
+      await tester.ensureVisible(find.text('East Asian Ink & Scrolls'));
+      await tester.tap(find.text('East Asian Ink & Scrolls'));
+      await tester.pump();
+      await tester.ensureVisible(find.text('Renaissance & Classical'));
+      await tester.tap(find.text('Renaissance & Classical'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        h.store.readSettingsSync().activeFeedId,
+        equals('cats:east_asian_ink,renaissance'),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Nothing Left in This View'), findsOneWidget);
+      expect(find.text('Back to For You'), findsOneWidget);
+      await tester.tap(find.text('Back to For You'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(h.store.readSettingsSync().activeFeedId, equals('for_you'));
+      expect(find.byType(ArtworkFrame), findsOneWidget);
     });
   });
 }

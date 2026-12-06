@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 
 const {
   createTasteEngine,
+  parseSelectedCategories,
+  toggleCategoryFeedId,
   LIKE_DELTA,
   DWELL_DELTA,
   SKIP_DELTA,
@@ -355,4 +357,126 @@ test('favorites, institution feeds, toggleFavorite, resetTasteProfile, and corru
   assert.equal(afterReset.hasSeen('f1'), false);
   assert.equal(afterReset.isFavorite('f1'), false);
   assert.equal(afterReset.tagScore('inst:nps'), 0.0);
+});
+
+test('parseSelectedCategories and toggleCategoryFeedId handle 0/1/2+ categories, dedup, and sorting', function () {
+  assert.deepEqual(parseSelectedCategories('for_you'), []);
+  assert.deepEqual(parseSelectedCategories('favorites'), []);
+  assert.deepEqual(parseSelectedCategories('new_to_you'), []);
+  assert.deepEqual(parseSelectedCategories('inst:met'), []);
+  assert.deepEqual(parseSelectedCategories(''), []);
+  assert.deepEqual(parseSelectedCategories(null), []);
+  assert.deepEqual(parseSelectedCategories('cat:'), []);
+  assert.deepEqual(parseSelectedCategories('cats:'), []);
+  assert.deepEqual(parseSelectedCategories('cats: , , '), []);
+  assert.deepEqual(parseSelectedCategories('cat:landscapes'), ['landscapes']);
+  assert.deepEqual(
+    parseSelectedCategories('cats: ukiyo_e , landscapes , ukiyo_e , '),
+    ['landscapes', 'ukiyo_e']
+  );
+
+  // 0 -> 1
+  assert.equal(toggleCategoryFeedId('for_you', 'ukiyo_e'), 'cat:ukiyo_e');
+  assert.equal(toggleCategoryFeedId('favorites', 'landscapes'), 'cat:landscapes');
+  assert.equal(toggleCategoryFeedId('inst:met', 'landscapes'), 'cat:landscapes');
+
+  // 1 -> 2 (sorted alphabetically)
+  assert.equal(
+    toggleCategoryFeedId('cat:ukiyo_e', 'landscapes'),
+    'cats:landscapes,ukiyo_e'
+  );
+
+  // 2 -> 3 (deduped + sorted)
+  assert.equal(
+    toggleCategoryFeedId('cats: ukiyo_e , landscapes , ukiyo_e', 'botanical'),
+    'cats:botanical,landscapes,ukiyo_e'
+  );
+
+  // 2 -> 1
+  assert.equal(
+    toggleCategoryFeedId('cats:landscapes,ukiyo_e', 'landscapes'),
+    'cat:ukiyo_e'
+  );
+
+  // 1 -> 0
+  assert.equal(toggleCategoryFeedId('cat:ukiyo_e', ' ukiyo_e '), 'for_you');
+});
+
+test('nextArtwork filters cats: union pool with affinity, diversity, exploration, and 40% cooldown', function () {
+  const land1 = makeArtwork({
+    id: 'land-1',
+    artist: 'Albert Bierstadt',
+    categories: ['landscapes'],
+    tags: ['mountains'],
+  });
+  const land2 = makeArtwork({
+    id: 'land-2',
+    artist: 'Thomas Moran',
+    categories: ['landscapes'],
+    tags: ['canyon'],
+  });
+  const ukiyo1 = makeArtwork({
+    id: 'ukiyo-1',
+    artist: 'Katsushika Hokusai',
+    categories: ['ukiyo_e'],
+    tags: ['wave'],
+  });
+  const ukiyoHidden = makeArtwork({
+    id: 'ukiyo-hidden',
+    artist: 'Utagawa Hiroshige',
+    categories: ['ukiyo_e'],
+    tags: ['bridge'],
+  });
+  const botanical = makeArtwork({
+    id: 'botanical-1',
+    artist: 'Odilon Redon',
+    categories: ['botanical'],
+    tags: ['floral'],
+  });
+  const catalog = [land1, land2, ukiyo1, ukiyoHidden, botanical];
+
+  const engine = createTasteEngine(
+    createMemoryStorage(),
+    createSequenceRng([0.95, 0.0])
+  );
+  engine.recordHide(ukiyoHidden);
+  engine.recordLike(ukiyo1);
+
+  const picked = engine.nextArtwork(catalog, {
+    feedId: 'cats:landscapes,ukiyo_e',
+    current: land1,
+  });
+  assert.ok(picked !== null);
+  assert.equal(picked.id, 'ukiyo-1');
+
+  // 40% cooldown blocks ukiyo-1 -> selects land-2
+  engine.recordShown(ukiyo1, Date.UTC(2026, 11, 6, 1, 0, 0) * 1000);
+  const afterCooldown = engine.nextArtwork(catalog, {
+    feedId: 'cats:landscapes,ukiyo_e',
+    current: land1,
+  });
+  assert.ok(afterCooldown !== null);
+  assert.equal(afterCooldown.id, 'land-2');
+
+  // Exploration roll (< 0.20) selects from eligible union pool only
+  const exploreEngine = createTasteEngine(
+    createMemoryStorage(),
+    createSequenceRng([0.1, 0.7])
+  );
+  exploreEngine.recordHide(ukiyoHidden);
+  const explored = exploreEngine.nextArtwork(catalog, {
+    feedId: 'cats:landscapes,ukiyo_e',
+    current: land1,
+  });
+  assert.ok(explored !== null);
+  assert.ok(explored.id === 'land-2' || explored.id === 'ukiyo-1');
+
+  // All hidden returns null
+  engine.recordHide(land1);
+  engine.recordHide(land2);
+  engine.recordHide(ukiyo1);
+  assert.equal(
+    engine.nextArtwork(catalog, { feedId: 'cats:landscapes,ukiyo_e' }),
+    null
+  );
 });

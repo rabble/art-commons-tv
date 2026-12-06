@@ -339,6 +339,7 @@
       left: '<polyline points="15 18 9 12 15 6"></polyline>',
       right: '<polyline points="9 18 15 12 9 6"></polyline>',
       close: '<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>',
+      check: '<polyline points="20 6 9 17 4 12"></polyline>',
       globe: '<circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>',
       eyeOff: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>',
       refresh: '<polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>',
@@ -852,10 +853,20 @@
     if (feedId === 'for_you') return true;
     if (feedId === 'favorites') return tasteEngine.isFavorite(art.id);
     if (feedId === 'new_to_you') return !tasteEngine.hasSeen(art.id);
-    if (feedId.indexOf('cat:') === 0) {
-      return Array.isArray(art.categories) && art.categories.indexOf(feedId.substring(4)) !== -1;
+    if (
+      typeof feedId === 'string' &&
+      (feedId.indexOf('cat:') === 0 || feedId.indexOf('cats:') === 0)
+    ) {
+      var selectedCats = TasteEngineModule.parseSelectedCategories(feedId);
+      if (selectedCats.length === 0 || !Array.isArray(art.categories)) return false;
+      for (var i = 0; i < selectedCats.length; i += 1) {
+        if (art.categories.indexOf(selectedCats[i]) !== -1) {
+          return true;
+        }
+      }
+      return false;
     }
-    if (feedId.indexOf('inst:') === 0) {
+    if (typeof feedId === 'string' && feedId.indexOf('inst:') === 0) {
       return art.institution_slug === feedId.substring(5);
     }
     return false;
@@ -955,7 +966,21 @@
     applySelectedArtwork(next, { pushCurrentToHistory: false });
   }
 
-  function selectFeed(feedId) {
+  function defaultShelfFocusId() {
+    var feedId = state.settings.activeFeedId;
+    if (typeof feedId === 'string' && feedId.indexOf('cats:') === 0) {
+      var selected = TasteEngineModule.parseSelectedCategories(feedId);
+      for (var i = 0; i < CATEGORY_SLUGS.length; i += 1) {
+        if (selected.indexOf(CATEGORY_SLUGS[i]) !== -1) {
+          return 'feed-cat:' + CATEGORY_SLUGS[i];
+        }
+      }
+      return 'feed-for_you';
+    }
+    return 'feed-' + feedId;
+  }
+
+  function selectFeed(feedId, preserveFocusId) {
     state.failedArtworkIdsInStreak.clear();
     state.consecutiveImageErrors = 0;
     state.allImagesFailed = false;
@@ -965,7 +990,7 @@
     }
     selectInitialForActiveFeed();
     if (state.showShelf) {
-      renderShelf('feed-' + feedId);
+      renderShelf(preserveFocusId || defaultShelfFocusId());
     } else {
       restoreCanvasFocus();
     }
@@ -1253,19 +1278,55 @@
     feedsSec.appendChild(feedsWrap);
     scroll.appendChild(feedsSec);
 
-    // 2. 16 Categories
-    var catSec = makeSection('shelf_categories');
+    // 2. 16 Categories (multi-select)
+    var selectedCategories = TasteEngineModule.parseSelectedCategories(
+      state.settings.activeFeedId
+    );
+    var catSec = document.createElement('section');
+    catSec.className = 'shelf-section';
+    var catHeaderRow = document.createElement('div');
+    catHeaderRow.className = 'shelf-section-header-row';
+    var catTitle = document.createElement('h3');
+    catTitle.className = 'shelf-section-title';
+    catTitle.textContent = t('shelf_categories');
+    catHeaderRow.appendChild(catTitle);
+    var catHint = document.createElement('span');
+    catHint.className = 'shelf-section-hint';
+    catHint.textContent = t('categories_mix_hint');
+    catHeaderRow.appendChild(catHint);
+    if (selectedCategories.length > 0) {
+      catHeaderRow.appendChild(
+        makeChip({
+          label: t('categories_clear'),
+          icon: 'close',
+          focusId: 'categories-clear',
+          onClick: function () {
+            selectFeed('for_you', 'feed-for_you');
+          },
+        })
+      );
+    }
+    catSec.appendChild(catHeaderRow);
+
     var catWrap = document.createElement('div');
     catWrap.className = 'chip-wrap';
     CATEGORY_SLUGS.forEach(function (slug) {
-      var feedId = 'cat:' + slug;
+      var isSelected = selectedCategories.indexOf(slug) !== -1;
+      var focusId = 'feed-cat:' + slug;
       catWrap.appendChild(
         makeChip({
           label: tCategory(slug),
-          selected: state.settings.activeFeedId === feedId,
-          focusId: 'feed-' + feedId,
+          icon: isSelected ? 'check' : null,
+          selected: isSelected,
+          focusId: focusId,
           onClick: function () {
-            selectFeed(feedId);
+            selectFeed(
+              TasteEngineModule.toggleCategoryFeedId(
+                state.settings.activeFeedId,
+                slug
+              ),
+              focusId
+            );
           },
         })
       );
@@ -1465,7 +1526,7 @@
     shelfOverlayEl.className = 'overlay-backdrop shelf-backdrop';
 
     scroll.scrollTop = activeScrollTop;
-    focusById(shelfOverlayEl, preserveFocusId || ('feed-' + state.settings.activeFeedId));
+    focusById(shelfOverlayEl, preserveFocusId || defaultShelfFocusId());
   }
 
   function openShelf() {
@@ -1476,7 +1537,7 @@
     state.showHoverControls = false;
     cancelGalleryTimers();
     renderHoverControls();
-    renderShelf('feed-' + state.settings.activeFeedId);
+    renderShelf(defaultShelfFocusId());
   }
 
   function closeShelf() {

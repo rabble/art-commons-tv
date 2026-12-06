@@ -1,3 +1,51 @@
+/// Parses category slugs encoded in [feedId] (`cat:<slug>` or
+/// `cats:<slug1>,<slug2>,...`), returning an unmodifiable sorted set, or an
+/// empty set for non-category feeds such as `for_you`, `favorites`,
+/// `new_to_you`, or `inst:<slug>`.
+Set<String> parseSelectedCategories(String feedId) {
+  final trimmed = feedId.trim();
+  if (trimmed.startsWith('cat:')) {
+    final slug = trimmed.substring(4).trim();
+    if (slug.isEmpty) return const <String>{};
+    return Set<String>.unmodifiable(<String>{slug});
+  }
+  if (trimmed.startsWith('cats:')) {
+    final parts = trimmed.substring(5).split(',');
+    final parsed = <String>{};
+    for (final raw in parts) {
+      final clean = raw.trim();
+      if (clean.isNotEmpty) {
+        parsed.add(clean);
+      }
+    }
+    if (parsed.isEmpty) return const <String>{};
+    final sorted = parsed.toList(growable: false)..sort();
+    return Set<String>.unmodifiable(sorted);
+  }
+  return const <String>{};
+}
+
+/// Toggles [slug] inside the category selection parsed from [currentFeedId],
+/// returning `'for_you'` when empty, `'cat:<only>'` when one category remains,
+/// or `'cats:<sorted-csv>'` when two or more categories are selected.
+String toggleCategoryFeedId(String currentFeedId, String slug) {
+  final selected = parseSelectedCategories(currentFeedId).toSet();
+  final cleanSlug = slug.trim();
+  if (cleanSlug.isNotEmpty) {
+    if (!selected.remove(cleanSlug)) {
+      selected.add(cleanSlug);
+    }
+  }
+  if (selected.isEmpty) {
+    return FrameSettings.defaultFeedId;
+  }
+  if (selected.length == 1) {
+    return 'cat:${selected.first}';
+  }
+  final sorted = selected.toList(growable: false)..sort();
+  return 'cats:${sorted.join(',')}';
+}
+
 /// Display framing and mat options for artworks.
 enum MatStyle {
   darkGallery,

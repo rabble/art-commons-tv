@@ -289,8 +289,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
     if (feedId == 'for_you') return true;
     if (feedId == 'favorites') return widget.tasteEngine.isFavorite(art.id);
     if (feedId == 'new_to_you') return !widget.tasteEngine.hasSeen(art.id);
-    if (feedId.startsWith('cat:')) {
-      return art.categories.contains(feedId.substring(4));
+    if (feedId.startsWith('cat:') || feedId.startsWith('cats:')) {
+      final selectedCats = parseSelectedCategories(feedId);
+      return selectedCats.isNotEmpty &&
+          art.categories.any(selectedCats.contains);
     }
     if (feedId.startsWith('inst:')) {
       return art.institutionSlug == feedId.substring(5);

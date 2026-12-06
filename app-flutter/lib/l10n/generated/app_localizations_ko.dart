@@ -30,6 +30,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shelfCategories => '카테고리';
 
   @override
+  String get categoriesClear => '모두 해제';
+
+  @override
+  String get categoriesMixHint => '여러 카테고리를 함께 선택할 수 있습니다';
+
+  @override
   String get shelfInstitutions => '미술관 및 아카이브';
 
   @override

@@ -140,6 +140,18 @@ abstract class AppLocalizations {
   /// **'Categories'**
   String get shelfCategories;
 
+  /// No description provided for @categoriesClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get categoriesClear;
+
+  /// No description provided for @categoriesMixHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one or more to mix'**
+  String get categoriesMixHint;
+
   /// No description provided for @shelfInstitutions.
   ///
   /// In en, this message translates to:

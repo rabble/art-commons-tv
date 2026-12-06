@@ -51,6 +51,8 @@ REQUIRED_UI_KEYS = {
     "feed_for_you",
     "feed_favorites",
     "feed_new_to_you",
+    "categories_clear",
+    "categories_mix_hint",
     "interval_60",
     "interval_90",
     "interval_120",

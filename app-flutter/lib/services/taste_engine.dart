@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:commons_frame/models/artwork.dart';
+import 'package:commons_frame/models/frame_settings.dart';
 import 'package:commons_frame/services/taste_store.dart';
 
 /// Deterministic on-device taste scoring and feed selection engine.
@@ -195,8 +196,8 @@ class TasteEngine {
   }
 
   /// Selects the next artwork from [catalog] for [feedId] (`for_you`,
-  /// `favorites`, `new_to_you`, `cat:<slug>`, `inst:<slug>`), returning `null`
-  /// cleanly if no eligible items exist.
+  /// `favorites`, `new_to_you`, `cat:<slug>`, `cats:<slug1>,<slug2>,...`,
+  /// `inst:<slug>`), returning `null` cleanly if no eligible items exist.
   Artwork? nextArtwork(
     List<Artwork> catalog, {
     required String feedId,
@@ -316,11 +317,11 @@ class TasteEngine {
           .where((a) => !_recentSeenMicros.containsKey(a.id))
           .toList(growable: false);
     }
-    if (feedId.startsWith('cat:')) {
-      final slug = feedId.substring(4);
-      if (slug.isEmpty) return const [];
+    if (feedId.startsWith('cat:') || feedId.startsWith('cats:')) {
+      final selectedCats = parseSelectedCategories(feedId);
+      if (selectedCats.isEmpty) return const [];
       return visible
-          .where((a) => a.categories.contains(slug))
+          .where((a) => a.categories.any(selectedCats.contains))
           .toList(growable: false);
     }
     if (feedId.startsWith('inst:')) {

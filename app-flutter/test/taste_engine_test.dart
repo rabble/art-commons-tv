@@ -495,6 +495,10 @@ void main() {
       expect(ko.emptyOfflineTitle, equals('작품을 불러올 수 없습니다'));
       expect(en.emptyActionRetry, equals('Retry'));
       expect(ko.emptyActionRetry, equals('다시 시도'));
+      expect(en.categoriesClear, equals('Clear'));
+      expect(ko.categoriesClear, equals('모두 해제'));
+      expect(en.categoriesMixHint, equals('Select one or more to mix'));
+      expect(ko.categoriesMixHint, equals('여러 카테고리를 함께 선택할 수 있습니다'));
     });
 
     test('Artwork.fromJson validates resolved image_url and thumb_url schemes',
@@ -610,6 +614,146 @@ void main() {
       await engine.flush();
       expect(saveAttempts, equals(2));
       expect(lastSaved?.favoriteIds, containsAll(['fail-1', 'queued-2', 'ok-3']));
+    });
+
+    test(
+        'parseSelectedCategories and toggleCategoryFeedId handle 0/1/2+ categories, dedup, and sorting',
+        () {
+      expect(parseSelectedCategories('for_you'), isEmpty);
+      expect(parseSelectedCategories('favorites'), isEmpty);
+      expect(parseSelectedCategories('new_to_you'), isEmpty);
+      expect(parseSelectedCategories('inst:met'), isEmpty);
+      expect(parseSelectedCategories(''), isEmpty);
+      expect(parseSelectedCategories('cat:'), isEmpty);
+      expect(parseSelectedCategories('cats:'), isEmpty);
+      expect(parseSelectedCategories('cats: , , '), isEmpty);
+      expect(parseSelectedCategories('cat:landscapes'), equals({'landscapes'}));
+      expect(
+        parseSelectedCategories('cats: ukiyo_e , landscapes , ukiyo_e , '),
+        equals({'landscapes', 'ukiyo_e'}),
+      );
+
+      // 0 -> 1
+      expect(
+        toggleCategoryFeedId('for_you', 'ukiyo_e'),
+        equals('cat:ukiyo_e'),
+      );
+      expect(
+        toggleCategoryFeedId('favorites', 'landscapes'),
+        equals('cat:landscapes'),
+      );
+      expect(
+        toggleCategoryFeedId('inst:met', 'landscapes'),
+        equals('cat:landscapes'),
+      );
+
+      // 1 -> 2 (sorted alphabetically)
+      expect(
+        toggleCategoryFeedId('cat:ukiyo_e', 'landscapes'),
+        equals('cats:landscapes,ukiyo_e'),
+      );
+
+      // 2 -> 3 (sorted + deduped from messy input)
+      expect(
+        toggleCategoryFeedId('cats: ukiyo_e , landscapes , ukiyo_e', 'botanical'),
+        equals('cats:botanical,landscapes,ukiyo_e'),
+      );
+
+      // 2 -> 1
+      expect(
+        toggleCategoryFeedId('cats:landscapes,ukiyo_e', 'landscapes'),
+        equals('cat:ukiyo_e'),
+      );
+
+      // 1 -> 0 (falls back to for_you)
+      expect(
+        toggleCategoryFeedId('cat:ukiyo_e', ' ukiyo_e '),
+        equals('for_you'),
+      );
+    });
+
+    test(
+        'TasteEngine nextArtwork filters cats: union pool and applies affinity, diversity, exploration, and cooldown',
+        () {
+      final land1 = _makeArtwork(
+        id: 'land-1',
+        artist: 'Albert Bierstadt',
+        categories: const ['landscapes'],
+        tags: const ['mountains'],
+      );
+      final land2 = _makeArtwork(
+        id: 'land-2',
+        artist: 'Thomas Moran',
+        categories: const ['landscapes'],
+        tags: const ['canyon'],
+      );
+      final ukiyo1 = _makeArtwork(
+        id: 'ukiyo-1',
+        artist: 'Katsushika Hokusai',
+        categories: const ['ukiyo_e'],
+        tags: const ['wave'],
+      );
+      final ukiyoHidden = _makeArtwork(
+        id: 'ukiyo-hidden',
+        artist: 'Utagawa Hiroshige',
+        categories: const ['ukiyo_e'],
+        tags: const ['bridge'],
+      );
+      final botanical = _makeArtwork(
+        id: 'botanical-1',
+        artist: 'Odilon Redon',
+        categories: const ['botanical'],
+        tags: const ['floral'],
+      );
+      final catalog = [land1, land2, ukiyo1, ukiyoHidden, botanical];
+
+      // Affinity + diversity selection within cats:landscapes,ukiyo_e
+      final engine = TasteEngine(
+        store: InMemoryTasteStore(),
+        random: _FixedRandom([0.95, 0.0]),
+      );
+      engine.recordHide(ukiyoHidden);
+      engine.recordLike(ukiyo1);
+
+      final picked = engine.nextArtwork(
+        catalog,
+        feedId: 'cats:landscapes,ukiyo_e',
+        current: land1,
+      );
+      expect(picked?.id, equals('ukiyo-1'));
+
+      // 40% cooldown on 3 visible union artworks = floor(3 * 0.4) = 1.
+      // Marking ukiyo-1 as most recently shown and land-1 as current forces land-2.
+      engine.recordShown(ukiyo1, now: DateTime.utc(2026, 12, 6, 1, 0, 0));
+      final afterCooldown = engine.nextArtwork(
+        catalog,
+        feedId: 'cats:landscapes,ukiyo_e',
+        current: land1,
+      );
+      expect(afterCooldown?.id, equals('land-2'));
+
+      // Exploration roll (< 0.20) selects within eligible union pool (never botanical/hidden).
+      final exploreEngine = TasteEngine(
+        store: InMemoryTasteStore(),
+        random: _FixedRandom([0.05], intValue: 1),
+      );
+      exploreEngine.recordHide(ukiyoHidden);
+      final explored = exploreEngine.nextArtwork(
+        catalog,
+        feedId: 'cats:landscapes,ukiyo_e',
+        current: land1,
+      );
+      expect(explored, isNotNull);
+      expect(explored!.id, anyOf('land-2', 'ukiyo-1'));
+
+      // Exhausted multi-category feed returns null cleanly.
+      engine.recordHide(land1);
+      engine.recordHide(land2);
+      engine.recordHide(ukiyo1);
+      expect(
+        engine.nextArtwork(catalog, feedId: 'cats:landscapes,ukiyo_e'),
+        isNull,
+      );
     });
   });
 }

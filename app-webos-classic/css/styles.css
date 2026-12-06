@@ -539,6 +539,27 @@ button:focus {
   color: var(--accent-gold);
 }
 
+.shelf-section-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.shelf-section-header-row .shelf-section-title {
+  margin: 0 12px 0 0;
+}
+
+.shelf-section-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0 12px 0 0;
+}
+
+.shelf-section-header-row .chip {
+  margin: 0;
+}
+
 .setting-group {
   margin-bottom: 18px;
 }

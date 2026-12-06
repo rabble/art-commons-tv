@@ -34,6 +34,50 @@
     return value.trim();
   }
 
+  function parseSelectedCategories(feedId) {
+    if (typeof feedId !== 'string') return [];
+    var trimmed = feedId.trim();
+    if (trimmed.indexOf('cat:') === 0) {
+      var singleSlug = trimmed.substring(4).trim();
+      return singleSlug.length > 0 ? [singleSlug] : [];
+    }
+    if (trimmed.indexOf('cats:') === 0) {
+      var parts = trimmed.substring(5).split(',');
+      var seen = new Set();
+      for (var i = 0; i < parts.length; i += 1) {
+        var clean = parts[i].trim();
+        if (clean.length > 0) {
+          seen.add(clean);
+        }
+      }
+      var list = Array.from(seen);
+      list.sort();
+      return list;
+    }
+    return [];
+  }
+
+  function toggleCategoryFeedId(currentFeedId, slug) {
+    var selected = new Set(parseSelectedCategories(currentFeedId));
+    var cleanSlug = normalizeString(slug);
+    if (cleanSlug.length > 0) {
+      if (selected.has(cleanSlug)) {
+        selected.delete(cleanSlug);
+      } else {
+        selected.add(cleanSlug);
+      }
+    }
+    if (selected.size === 0) {
+      return 'for_you';
+    }
+    var list = Array.from(selected);
+    if (list.length === 1) {
+      return 'cat:' + list[0];
+    }
+    list.sort();
+    return 'cats:' + list.join(',');
+  }
+
   function getInstitutionSlug(art) {
     if (!art || typeof art !== 'object') return '';
     if (typeof art.institution_slug === 'string') {
@@ -274,11 +318,20 @@
           return !recentSeenMicros.has(a.id);
         });
       }
-      if (typeof feedId === 'string' && feedId.indexOf('cat:') === 0) {
-        var catSlug = feedId.substring(4);
-        if (catSlug.length === 0) return [];
+      if (
+        typeof feedId === 'string' &&
+        (feedId.indexOf('cat:') === 0 || feedId.indexOf('cats:') === 0)
+      ) {
+        var selectedCats = parseSelectedCategories(feedId);
+        if (selectedCats.length === 0) return [];
         return visible.filter(function (a) {
-          return Array.isArray(a.categories) && a.categories.indexOf(catSlug) !== -1;
+          if (!Array.isArray(a.categories)) return false;
+          for (var j = 0; j < selectedCats.length; j += 1) {
+            if (a.categories.indexOf(selectedCats[j]) !== -1) {
+              return true;
+            }
+          }
+          return false;
         });
       }
       if (typeof feedId === 'string' && feedId.indexOf('inst:') === 0) {
@@ -515,6 +568,8 @@
     EXPLORATION_RATE: EXPLORATION_RATE,
     SAME_ARTIST_PENALTY: SAME_ARTIST_PENALTY,
     DIFFERENT_ARTIST_BONUS: DIFFERENT_ARTIST_BONUS,
+    parseSelectedCategories: parseSelectedCategories,
+    toggleCategoryFeedId: toggleCategoryFeedId,
     createTasteEngine: createTasteEngine,
   };
 });

@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 /// Quiet 10-foot dark frosted drawer opened via `ArrowDown` for browsing
 /// smart feeds, all 16 categories, all 7 commons institutions, Frame Settings,
 /// and About the Commons.
-class BottomShelf extends StatelessWidget {
+class BottomShelf extends StatefulWidget {
   const BottomShelf({
     super.key,
     required this.settings,
@@ -26,10 +26,41 @@ class BottomShelf extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
+  State<BottomShelf> createState() => _BottomShelfState();
+}
+
+class _BottomShelfState extends State<BottomShelf> {
+  final FocusNode _forYouFocusNode =
+      FocusNode(debugLabel: 'shelf_feed_for_you');
+  final FocusNode _clearFocusNode =
+      FocusNode(debugLabel: 'shelf_categories_clear');
+
+  @override
+  void dispose() {
+    _forYouFocusNode.dispose();
+    _clearFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _handleClearCategories() {
+    final clearWasFocused = _clearFocusNode.hasFocus;
+    widget.onSelectFeed(FrameSettings.defaultFeedId);
+    if (clearWasFocused) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _forYouFocusNode.requestFocus();
+        }
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final viewportHeight = MediaQuery.sizeOf(context).height;
     final drawerMaxHeight = math.min(viewportHeight * 0.74, 720.0);
+    final selectedCategories =
+        parseSelectedCategories(widget.settings.activeFeedId);
 
     return FocusScope(
       autofocus: true,
@@ -37,7 +68,7 @@ class BottomShelf extends StatelessWidget {
         fit: StackFit.expand,
         children: <Widget>[
           GestureDetector(
-            onTap: onClose,
+            onTap: widget.onClose,
             behavior: HitTestBehavior.opaque,
             child: ColoredBox(
               color: Colors.black.withValues(alpha: 0.48),
@@ -101,7 +132,7 @@ class BottomShelf extends StatelessWidget {
                           CommonsFocusChip(
                             label: l10n.placardClose,
                             icon: Icons.close,
-                            onPressed: onClose,
+                            onPressed: widget.onClose,
                           ),
                         ],
                       ),
@@ -124,47 +155,81 @@ class BottomShelf extends StatelessWidget {
                               runSpacing: 12,
                               children: <Widget>[
                                 CommonsFocusChip(
+                                  focusNode: _forYouFocusNode,
                                   label: l10n.feedForYou,
                                   icon: Icons.auto_awesome_outlined,
-                                  selected: settings.activeFeedId == 'for_you',
+                                  selected:
+                                      widget.settings.activeFeedId == 'for_you',
                                   autofocus: true,
-                                  onPressed: () => onSelectFeed('for_you'),
+                                  onPressed: () =>
+                                      widget.onSelectFeed('for_you'),
                                 ),
                                 CommonsFocusChip(
                                   label: l10n.feedFavorites,
                                   icon: Icons.favorite_border,
-                                  selected:
-                                      settings.activeFeedId == 'favorites',
-                                  onPressed: () => onSelectFeed('favorites'),
+                                  selected: widget.settings.activeFeedId ==
+                                      'favorites',
+                                  onPressed: () =>
+                                      widget.onSelectFeed('favorites'),
                                 ),
                                 CommonsFocusChip(
                                   label: l10n.feedNewToYou,
                                   icon: Icons.explore_outlined,
-                                  selected:
-                                      settings.activeFeedId == 'new_to_you',
-                                  onPressed: () => onSelectFeed('new_to_you'),
+                                  selected: widget.settings.activeFeedId ==
+                                      'new_to_you',
+                                  onPressed: () =>
+                                      widget.onSelectFeed('new_to_you'),
                                 ),
                               ],
                             ),
 
                             const SizedBox(height: 26),
-                            // 2. All 16 Categories
-                            _SectionHeader(title: l10n.shelfCategories),
+                            // 2. All 16 Categories (multi-select)
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: <Widget>[
+                                _SectionHeader(title: l10n.shelfCategories),
+                                Text(
+                                  l10n.categoriesMixHint,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: CommonsTheme.textMuted,
+                                  ),
+                                ),
+                                if (selectedCategories.isNotEmpty)
+                                  CommonsFocusChip(
+                                    key: const ValueKey<String>(
+                                      'categories-clear',
+                                    ),
+                                    focusNode: _clearFocusNode,
+                                    label: l10n.categoriesClear,
+                                    icon: Icons.close,
+                                    onPressed: _handleClearCategories,
+                                  ),
+                              ],
+                            ),
                             const SizedBox(height: 12),
                             Wrap(
                               spacing: 12,
                               runSpacing: 12,
-                              children: Artwork.validCategorySlugs
-                                  .map(
-                                    (slug) => CommonsFocusChip(
-                                      label: categoryLabel(l10n, slug),
-                                      selected:
-                                          settings.activeFeedId == 'cat:$slug',
-                                      onPressed: () =>
-                                          onSelectFeed('cat:$slug'),
+                              children: Artwork.validCategorySlugs.map((slug) {
+                                final isSelected =
+                                    selectedCategories.contains(slug);
+                                return CommonsFocusChip(
+                                  key: ValueKey<String>('feed-cat:$slug'),
+                                  label: categoryLabel(l10n, slug),
+                                  icon: isSelected ? Icons.check : null,
+                                  selected: isSelected,
+                                  onPressed: () => widget.onSelectFeed(
+                                    toggleCategoryFeedId(
+                                      widget.settings.activeFeedId,
+                                      slug,
                                     ),
-                                  )
-                                  .toList(growable: false),
+                                  ),
+                                );
+                              }).toList(growable: false),
                             ),
 
                             const SizedBox(height: 26),
@@ -179,10 +244,10 @@ class BottomShelf extends StatelessWidget {
                                     (slug) => CommonsFocusChip(
                                       label: institutionLabel(l10n, slug),
                                       icon: Icons.museum_outlined,
-                                      selected:
-                                          settings.activeFeedId == 'inst:$slug',
+                                      selected: widget.settings.activeFeedId ==
+                                          'inst:$slug',
                                       onPressed: () =>
-                                          onSelectFeed('inst:$slug'),
+                                          widget.onSelectFeed('inst:$slug'),
                                     ),
                                   )
                                   .toList(growable: false),
@@ -203,9 +268,10 @@ class BottomShelf extends StatelessWidget {
                                     (seconds) => CommonsFocusChip(
                                       label: intervalLabel(l10n, seconds),
                                       selected:
-                                          settings.rotationSeconds == seconds,
-                                      onPressed: () => onUpdateSettings(
-                                        settings.copyWith(
+                                          widget.settings.rotationSeconds ==
+                                              seconds,
+                                      onPressed: () => widget.onUpdateSettings(
+                                        widget.settings.copyWith(
                                           rotationSeconds: seconds,
                                         ),
                                       ),
@@ -224,9 +290,12 @@ class BottomShelf extends StatelessWidget {
                                   .map(
                                     (style) => CommonsFocusChip(
                                       label: matStyleLabel(l10n, style),
-                                      selected: settings.matStyle == style,
-                                      onPressed: () => onUpdateSettings(
-                                        settings.copyWith(matStyle: style),
+                                      selected:
+                                          widget.settings.matStyle == style,
+                                      onPressed: () => widget.onUpdateSettings(
+                                        widget.settings.copyWith(
+                                          matStyle: style,
+                                        ),
                                       ),
                                     ),
                                   )
@@ -245,9 +314,10 @@ class BottomShelf extends StatelessWidget {
                                     (mode) => CommonsFocusChip(
                                       label: locationPillModeLabel(l10n, mode),
                                       selected:
-                                          settings.locationPillMode == mode,
-                                      onPressed: () => onUpdateSettings(
-                                        settings.copyWith(
+                                          widget.settings.locationPillMode ==
+                                              mode,
+                                      onPressed: () => widget.onUpdateSettings(
+                                        widget.settings.copyWith(
                                           locationPillMode: mode,
                                         ),
                                       ),
@@ -265,25 +335,32 @@ class BottomShelf extends StatelessWidget {
                               children: <Widget>[
                                 CommonsFocusChip(
                                   label: l10n.languageAuto,
-                                  selected: settings.localeOverride == null,
-                                  onPressed: () => onUpdateSettings(
-                                    settings.copyWith(
+                                  selected:
+                                      widget.settings.localeOverride == null,
+                                  onPressed: () => widget.onUpdateSettings(
+                                    widget.settings.copyWith(
                                       clearLocaleOverride: true,
                                     ),
                                   ),
                                 ),
                                 CommonsFocusChip(
                                   label: l10n.languageEn,
-                                  selected: settings.localeOverride == 'en',
-                                  onPressed: () => onUpdateSettings(
-                                    settings.copyWith(localeOverride: 'en'),
+                                  selected:
+                                      widget.settings.localeOverride == 'en',
+                                  onPressed: () => widget.onUpdateSettings(
+                                    widget.settings.copyWith(
+                                      localeOverride: 'en',
+                                    ),
                                   ),
                                 ),
                                 CommonsFocusChip(
                                   label: l10n.languageKo,
-                                  selected: settings.localeOverride == 'ko',
-                                  onPressed: () => onUpdateSettings(
-                                    settings.copyWith(localeOverride: 'ko'),
+                                  selected:
+                                      widget.settings.localeOverride == 'ko',
+                                  onPressed: () => widget.onUpdateSettings(
+                                    widget.settings.copyWith(
+                                      localeOverride: 'ko',
+                                    ),
                                   ),
                                 ),
                               ],
@@ -318,13 +395,13 @@ class BottomShelf extends StatelessWidget {
                                 ),
                                 CommonsFocusChip(
                                   label: l10n.settingsKeepawake,
-                                  icon: settings.keepAwake
+                                  icon: widget.settings.keepAwake
                                       ? Icons.bedtime_off_outlined
                                       : Icons.bedtime_outlined,
-                                  selected: settings.keepAwake,
-                                  onPressed: () => onUpdateSettings(
-                                    settings.copyWith(
-                                      keepAwake: !settings.keepAwake,
+                                  selected: widget.settings.keepAwake,
+                                  onPressed: () => widget.onUpdateSettings(
+                                    widget.settings.copyWith(
+                                      keepAwake: !widget.settings.keepAwake,
                                     ),
                                   ),
                                 ),
@@ -362,7 +439,7 @@ class BottomShelf extends StatelessWidget {
                                   label: l10n.settingsResetConfirm,
                                   icon: Icons.refresh,
                                   destructive: true,
-                                  onPressed: onResetTasteProfile,
+                                  onPressed: widget.onResetTasteProfile,
                                 ),
                               ],
                             ),

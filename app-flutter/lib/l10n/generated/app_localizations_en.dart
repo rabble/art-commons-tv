@@ -30,6 +30,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shelfCategories => 'Categories';
 
   @override
+  String get categoriesClear => 'Clear';
+
+  @override
+  String get categoriesMixHint => 'Select one or more to mix';
+
+  @override
   String get shelfInstitutions => 'Museums & Archives';
 
   @override

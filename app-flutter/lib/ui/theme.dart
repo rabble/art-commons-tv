@@ -71,6 +71,7 @@ class CommonsFocusChip extends StatefulWidget {
     this.selected = false,
     this.destructive = false,
     this.autofocus = false,
+    this.focusNode,
   });
 
   final String label;
@@ -79,6 +80,7 @@ class CommonsFocusChip extends StatefulWidget {
   final bool selected;
   final bool destructive;
   final bool autofocus;
+  final FocusNode? focusNode;
 
   @override
   State<CommonsFocusChip> createState() => _CommonsFocusChipState();
@@ -110,6 +112,7 @@ class _CommonsFocusChipState extends State<CommonsFocusChip> {
             : CommonsTheme.textSecondary);
 
     return FocusableActionDetector(
+      focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       onFocusChange: (hasFocus) {
         if (mounted) {
@@ -272,8 +275,10 @@ String feedLabel(AppLocalizations l10n, String feedId) {
   if (feedId == 'for_you') return l10n.feedForYou;
   if (feedId == 'favorites') return l10n.feedFavorites;
   if (feedId == 'new_to_you') return l10n.feedNewToYou;
-  if (feedId.startsWith('cat:')) {
-    return categoryLabel(l10n, feedId.substring(4));
+  if (feedId.startsWith('cat:') || feedId.startsWith('cats:')) {
+    final selected = parseSelectedCategories(feedId);
+    if (selected.isEmpty) return l10n.feedForYou;
+    return selected.map((slug) => categoryLabel(l10n, slug)).join(', ');
   }
   if (feedId.startsWith('inst:')) {
     return institutionLabel(l10n, feedId.substring(5));
