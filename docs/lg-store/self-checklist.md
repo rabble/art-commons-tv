@@ -38,6 +38,10 @@ At the start of the 2026-12-07 inspection, only an older Classic IPK existed; no
 - Packaging: npm exec --yes --package @webos-tools/cli -- bash scripts/build-classic-ipk.sh — official ares-package 3.2.6 succeeded; packed manifest inspected.
 - Dependency recovery: the prior lock referenced shared_preferences 2.5.6, missing from the local cache and unavailable during the initial fetch. Offline resolution selected 2.5.4 within the existing ^2.3.2 constraint. Tests cover the selected version; native plugin registration still needs verification.
 
+## Classic physical-device results (2026-12-08)
+
+See [the device QA report](classic-device-qa-2026-12-08.md) for the NanoCell/webOS 6.6 test, captured TV rendering, persistence/offline checks and the navigation bug found and fixed. This LCD test does not establish OLED timing, every OS-family behavior or multi-hour stability. Physical remote confirmation is tracked separately from inspector input. Flutter physical-device QA is waiting for LG's app per owner direction; Classic can progress independently.
+
 ## Release sequence
 
 - [ ] Run current automated suites and inspect results; record the exact release commit and toolchain versions.

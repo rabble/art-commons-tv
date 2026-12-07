@@ -662,7 +662,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
     while (_history.isNotEmpty) {
       final candidate = _history.removeLast();
       if (!widget.tasteEngine.isHidden(candidate.id) &&
-          _matchesFeed(candidate, widget.settings.activeFeedId)) {
+          // The unseen-only rule applies to new picks, not session history.
+          (widget.settings.activeFeedId == 'new_to_you' ||
+              _matchesFeed(candidate, widget.settings.activeFeedId))) {
         _displayArtwork(candidate, pushCurrentToHistory: false);
         return;
       }

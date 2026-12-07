@@ -200,6 +200,10 @@ function bootApp(options) {
   return {
     timers: timers,
     createdTags: createdTags,
+    activeSrc: function () {
+      return ids['frame-layer-a'].className.indexOf('is-active') !== -1
+        ? ids['frame-img-a'].src : ids['frame-img-b'].src;
+    },
     hasShelfAction: function (id) { return !!findByFocusId(ids['shelf-overlay'], id); },
     exitVisible: function () { return ids['exit-overlay'].className.indexOf('is-hidden') === -1; },
     sendKey: function (keyCode, keyName) {
@@ -497,4 +501,28 @@ test('legacy keep_awake preference cannot start a video bypass or expose its swi
   assert.equal(app.hasShelfAction('settings-keepawake'), false);
   app.loadCurrentImage();
   assert.ok(app.timers.some(function (timer) { return timer.ms === 300000; }));
+});
+
+
+test('New to You can revisit session history without selecting seen works as new', function () {
+  const storage = createMemoryStorage({
+    'commons_frame.frame_settings.v1': JSON.stringify({ active_feed_id: 'new_to_you', rotation_seconds: 0 }),
+  });
+  const app = bootApp({ storage: storage, base: '' });
+  app.loadCurrentImage();
+  const first = app.activeSrc();
+  app.sendKey(39, 'ArrowRight');
+  app.loadCurrentImage();
+  const second = app.activeSrc();
+  assert.notEqual(second, first);
+  app.sendKey(37, 'ArrowLeft');
+  app.loadCurrentImage();
+  assert.equal(app.activeSrc(), first, 'Left returns to the previous artwork even after it is seen');
+  const firstWork = starterCatalog.artworks.find(function (art) { return art.image_url === first; });
+  const profile = JSON.parse(storage.getItem('commons_frame.taste_profile.v1'));
+  assert.ok(Object.prototype.hasOwnProperty.call(profile.recent_seen_micros, firstWork.id), 'history does not erase seen state');
+  app.sendKey(39, 'ArrowRight');
+  app.loadCurrentImage();
+  assert.notEqual(app.activeSrc(), first);
+  assert.notEqual(app.activeSrc(), second, 'new selections still exclude already-seen works');
 });

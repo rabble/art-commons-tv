@@ -418,6 +418,30 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('CommonsFrame Gallery UI & 10-Foot Remote UX', () {
+    testWidgets('New to You revisits history without treating seen work as new', (tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness(initialSettings: const FrameSettings(activeFeedId: 'new_to_you', rotationSeconds: 0));
+      await _pumpGallery(tester, repo: h.repo, store: h.store, engine: h.engine, platform: h.platform);
+      final first = tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork;
+      expect(h.engine.hasSeen(first.id), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1300));
+      final second = tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork;
+      expect(second.id, isNot(first.id));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1300));
+      expect(tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id, first.id);
+      expect(h.engine.hasSeen(first.id), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1300));
+      final next = tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork;
+      expect(next.id, isNot(first.id));
+      expect(next.id, isNot(second.id));
+    });
+
     testWidgets('System Default follows a changed TV language', (tester) async {
       _configureTvViewport(tester);
       tester.binding.platformDispatcher.localesTestValue = [

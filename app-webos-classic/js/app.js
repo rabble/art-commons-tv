@@ -1182,7 +1182,9 @@
       var candidate = state.history.pop();
       if (
         !tasteEngine.isHidden(candidate.id) &&
-        matchesFeed(candidate, state.settings.activeFeedId)
+        // The unseen-only rule applies to new picks, not session history.
+        (state.settings.activeFeedId === 'new_to_you' ||
+          matchesFeed(candidate, state.settings.activeFeedId))
       ) {
         displayArtwork(candidate, { pushCurrentToHistory: false });
         return;
