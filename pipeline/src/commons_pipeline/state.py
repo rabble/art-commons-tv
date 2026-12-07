@@ -413,12 +413,33 @@ class StateDB:
 
     # -- LLM tags -------------------------------------------------------------------
 
-    def iter_untagged(self, statuses: Iterable[str], limit: int | None = None) -> Iterator[WorkRow]:
-        """Works in ``statuses`` with curated metadata and no LLM tag record yet."""
+    def iter_for_tagging(
+        self, statuses: Iterable[str], limit: int | None = None, *,
+        institution: str | None = None, retag_before: str | None = None,
+    ) -> Iterator[WorkRow]:
+        """Untagged works, plus older reviews when a fixed cutoff is supplied.
+
+        Keep the same UTC cutoff when resuming: completed reviews get a newer
+        tagged_at and are skipped. Institution filtering precedes the limit.
+        """
         statuses = tuple(statuses)
         marks = ", ".join("?" for _ in statuses)
-        where = f"status IN ({marks}) AND curated_json IS NOT NULL AND id NOT IN (SELECT id FROM llm_tags)"
-        return self._iter_where(where, statuses, limit)
+        where = f"status IN ({marks}) AND curated_json IS NOT NULL"
+        params = statuses
+        if institution is not None:
+            where += " AND institution_slug = ?"
+            params += (institution,)
+        missing = "id NOT IN (SELECT id FROM llm_tags)"
+        if retag_before is None:
+            where += f" AND ({missing})"
+        else:
+            where += f" AND ({missing} OR id IN (SELECT id FROM llm_tags WHERE tagged_at < ?))"
+            params += (retag_before,)
+        return self._iter_where(where, params, limit)
+
+    def iter_untagged(self, statuses: Iterable[str], limit: int | None = None) -> Iterator[WorkRow]:
+        """Works in ``statuses`` with curated metadata and no LLM tag record yet."""
+        return self.iter_for_tagging(statuses, limit)
 
     def llm_tag_for(self, artwork_id: str) -> dict | None:
         with self._lock:

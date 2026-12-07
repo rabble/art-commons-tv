@@ -35,7 +35,7 @@ Every artwork in Art Commons TV is verified **CC0 1.0** or **Public Domain**, re
 
 ## Key Features
 
-- **Launch Straight Into Art:** Boots immediately from a bundled 205-artwork curated CC0 catalog or local cache, then refreshes asynchronously from `https://media.artcommonstv.rabblelabs.com/catalog/manifest.json` with a 3-second timeout and 3-artwork lookahead preloading.
+- **Launch Straight Into Art:** Boots immediately from a bundled 203-artwork curated CC0 catalog or local cache, then refreshes asynchronously from `https://media.artcommonstv.rabblelabs.com/catalog/manifest.json` with a 3-second timeout and 3-artwork lookahead preloading.
 - **16 Curated Visual Categories + 3 Smart Feeds:** `For You` (on-device taste weighted), `Favorites`, `New to You`, plus 16 categories from *Landscapes*, *National Parks & Wild Nature*, and *Night & Nocturnes* to *Japanese Woodblock Prints (Ukiyo-e)* and *Dutch & Flemish Masters*.
 - **Localized Landscape Location Pill:** Displays verified depicted places (e.g., *Yosemite Valley, California* / *요세미티 밸리, 캘리포니아*) enriched via Wikidata, alternating corners with micro pixel offsets.
 - **OLED Burn-In Safety by Default:** 90-second default auto-rotation, 1.2-second crossfades, OLED-safe Dark Gallery Mat (dominant-hue dark tint clamped below 10% HSL lightness), bounded decoded image caches, and LG's gallery screensaver mode (Type 3: gradual dimming and the system screensaver after 30 minutes).
@@ -143,6 +143,12 @@ uv run commons-pipeline bulk-build --workers 8 --per-host 3
 #     Replaces rule-classifier categories and rejects non-wall-worthy works; sync-d1 refuses
 #     untagged bulk works. Eval: docs/evals/llm-tagging-2026-12-07/ (98% vs 63% primary-correct).
 uv run commons-pipeline llm-tag --workers 6
+# Re-review previously accepted park photos after changing the quality criteria.
+# Save one UTC cutoff before starting; reuse that exact value after interruption.
+# Institution filtering happens before --limit; new reviews are skipped on resume.
+date -u +%Y-%m-%dT%H:%M:%SZ > .cache/nps-review-cutoff.txt # Run this line only once
+uv run commons-pipeline llm-tag --institution nps --statuses transcoded \
+  --retag-before "$(cat .cache/nps-review-cutoff.txt)" --workers 6
 # 3. Bring the already-published 205-work catalog into the state DB
 uv run commons-pipeline import-catalog --catalog https://media.artcommonstv.rabblelabs.com/catalog/artworks-v1.json
 # 4. Upload WebPs to R2 (S3 API if R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY are set,
@@ -154,6 +160,11 @@ uv run commons-pipeline sync-d1 --mode remote --wrangler "npx --yes wrangler@lat
 uv run commons-pipeline export-v1 --size 500 --cdn-base-url https://media.artcommonstv.rabblelabs.com
 uv run --extra r2 commons-pipeline publish-r2 --with-catalog
 ```
+
+Photo curation requires compelling composition, light, atmosphere or subject beauty.
+Public-domain status and a national-park location are insufficient. Routine trail-condition,
+maintenance, equipment and visitor snapshots are excluded; beautiful scenic trails remain
+eligible. See [the curation evidence and live exclusion procedure](docs/evals/scenic-curation-2026-12-08.md).
 
 **One-time Cloudflare setup (before the first remote sync):**
 

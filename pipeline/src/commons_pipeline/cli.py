@@ -9,6 +9,7 @@ import os
 import shlex
 import tempfile
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Sequence
 
@@ -35,6 +36,18 @@ DEFAULT_CDN_BASE_URL = "https://media.artcommonstv.rabblelabs.com"
 
 def _default_cdn_base_url() -> str:
     return os.environ.get("COMMONS_CDN_BASE_URL", "").strip() or DEFAULT_CDN_BASE_URL
+
+
+def _parse_utc_cutoff(value: str) -> str:
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("Use an ISO timestamp with a timezone") from exc
+    if parsed.tzinfo is None:
+        raise argparse.ArgumentTypeError("The review cutoff must include a timezone")
+    if parsed > datetime.now(timezone.utc):
+        raise argparse.ArgumentTypeError("The review cutoff must not be in the future")
+    return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _configure_logging() -> None:
@@ -529,6 +542,8 @@ def _cmd_llm_tag(args: argparse.Namespace) -> int:
             state,
             Path(args.build_dir),
             tagger,
+            institution=args.institution,
+            retag_before=args.retag_before,
             statuses=statuses,
             workers=args.workers,
             limit=args.limit,
@@ -741,6 +756,9 @@ def _add_bulk_parsers(sub: argparse._SubParsersAction) -> None:
     p_tag.add_argument("--model", default="glm-5.3-vision", help="Gateway model id (default glm-5.3-vision)")
     p_tag.add_argument("--workers", type=int, default=4, help="Concurrent requests (429s back off all workers)")
     p_tag.add_argument("--limit", type=int, default=None, help="Tag at most N works this run")
+    p_tag.add_argument("--institution", default=None, help="Review only this institution slug")
+    p_tag.add_argument("--retag-before", type=_parse_utc_cutoff, default=None,
+                       help="Also re-review tags older than this UTC/offset timestamp; reuse the cutoff to resume")
     p_tag.add_argument(
         "--statuses",
         default="transcoded",

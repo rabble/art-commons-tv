@@ -214,3 +214,19 @@ def test_state_survives_reopen(tmp_path: Path) -> None:
     db2 = StateDB(path)
     assert db2.get("nga-1").status == "discovered"
     db2.close()
+
+
+def test_photo_recheck_is_institution_scoped_limited_and_resumable(state: StateDB) -> None:
+    for id_, inst in [('nga-1', 'nga'), ('nps-1', 'nps'), ('nps-2', 'nps'), ('nps-3', 'nps')]:
+        state.upsert_discovered(_raw(id_, inst))
+        state.mark_transcoded(id_, _curated(id_, inst), 'd', 't')
+    for id_ in ['nga-1', 'nps-1', 'nps-2']:
+        state.apply_llm_tags(id_, 'old-policy', ['landscapes'], True, 'scenery')
+    state.conn.execute("UPDATE llm_tags SET tagged_at='2026-01-01T00:00:00Z' WHERE id IN ('nga-1','nps-1')")
+    state.conn.execute("UPDATE llm_tags SET tagged_at='2026-03-01T00:00:00Z' WHERE id='nps-2'")
+    state.conn.commit()
+    cutoff = '2026-02-01T00:00:00Z'
+    assert [r.id for r in state.iter_for_tagging(('transcoded',), institution='nps')] == ['nps-3']
+    assert [r.id for r in state.iter_for_tagging(('transcoded',), institution='nps', retag_before=cutoff, limit=1)] == ['nps-1']
+    state.apply_llm_tags('nps-1', 'new-policy', ['landscapes'], True, 'scenery')
+    assert [r.id for r in state.iter_for_tagging(('transcoded',), institution='nps', retag_before=cutoff)] == ['nps-3']

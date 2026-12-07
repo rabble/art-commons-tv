@@ -194,3 +194,45 @@ def test_429_sets_a_shared_cooldown_honouring_retry_after(tmp_path: Path) -> Non
     tagger = LLMTagger(api_key="lr_test", base_url="https://gw.example", client=client, retry_sleep=sleep, clock=lambda: now[0])
     assert tagger.tag(_thumb(tmp_path), {"title": "Owl"}).categories == ["wildlife"]
     assert sleeps == [30.0]
+
+
+def test_runner_shows_photo_description_and_subjects_before_rejecting(tmp_path: Path, state: StateDB) -> None:
+    id_ = 'nps-review-1'
+    state.upsert_discovered(_raw(id_, 'nps', description='Deep eroded section of trail and exposed drainage', subjects=['Trail maintenance']))
+    state.mark_transcoded(id_, _curated(id_, 'nps', title='Forest Trail'), 'd', 't')
+    build = tmp_path / 'build'
+    thumb = build / 'art' / id_ / 'thumb.webp'
+    thumb.parent.mkdir(parents=True)
+    Image.new('RGB', (48, 32)).save(thumb, 'WEBP')
+    seen = []
+    tagger = LLMTagger(api_key='lr_test', client=_gateway([_message('{"categories": [], "wall_worthy": false, "reason": "trail condition record"}')], seen))
+    stats = run_llm_tagging(state, build, tagger, institution='nps')
+    metadata = seen[0]['messages'][0]['content'][1]['text']
+    assert 'Deep eroded section of trail and exposed drainage' in metadata
+    assert 'Trail maintenance' in metadata
+    assert stats.rejected == 1 and state.get(id_).status == 'rejected'
+
+
+def test_runner_rechecks_only_old_tags_and_resumes(tmp_path: Path, state: StateDB) -> None:
+    build = tmp_path / 'build'
+    for id_ in ['nga-1', 'nga-2']:
+        _built(state, build, id_)
+        state.apply_llm_tags(id_, 'old', ['landscapes'], True, 'old')
+    state.conn.execute("UPDATE llm_tags SET tagged_at='2026-01-01T00:00:00Z'")
+    state.conn.commit()
+    tagger = FakeTagger({'nga-1': TagResult(['seascapes'], True), 'nga-2': TagResult(['botanical'], True)})
+    stats = run_llm_tagging(state, build, tagger, institution='nga', retag_before='2026-02-01T00:00:00Z', limit=1)
+    assert stats.tagged == 1 and tagger.calls == ['nga-1']
+    tagger.calls.clear()
+    stats = run_llm_tagging(state, build, tagger, institution='nga', retag_before='2026-02-01T00:00:00Z')
+    assert stats.tagged == 1 and tagger.calls == ['nga-2']
+
+
+def test_recheck_cli_normalizes_timezone_and_rejects_naive_cutoff() -> None:
+    from commons_pipeline.cli import build_parser
+    parser = build_parser()
+    args = parser.parse_args(['llm-tag', '--institution', 'nps', '--retag-before', '2026-02-01T12:00:00+12:00'])
+    assert args.institution == 'nps'
+    assert args.retag_before == '2026-02-01T00:00:00Z'
+    with pytest.raises(SystemExit):
+        parser.parse_args(['llm-tag', '--retag-before', '2026-02-01T12:00:00'])

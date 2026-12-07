@@ -30,7 +30,7 @@ MAX_CATEGORIES = 3
 # Shared by the tagger prompt and by human/LLM gold labelling, so both judge the same thing.
 CATEGORY_GUIDE = """\
 - landscapes: natural scenery is the main subject (fields, hills, mountains, rivers, forests, countryside). Not when scenery is only a backdrop behind people.
-- national_parks: wild protected wilderness, especially named U.S. national parks (Yosemite, Grand Canyon, etc.) and park photography.
+- national_parks: compelling scenery or wild nature in protected wilderness and national parks. A park location alone is not a reason to keep an image.
 - seascapes: the sea, coasts, beaches, harbors, ships and boats on water, canals and lakes with boats.
 - skies_sunsets: the sky itself dominates: dramatic clouds, sunrise, sunset, twilight.
 - night_nocturnes: night scenes: moonlight, starry skies, lamp-, candle- or firelit darkness.
@@ -46,7 +46,7 @@ CATEGORY_GUIDE = """\
 - abstract_modern: abstract, geometric or strongly modernist 20th-century work.
 - portraits: people are the main subject: portraits, figure studies, genre and everyday-life scenes, religious or mythological figures."""
 
-SYSTEM_PROMPT = f"""You categorize public-domain artworks for a living-room art TV app.
+SYSTEM_PROMPT = f"""You curate beautiful public-domain art for a living-room TV gallery. Apply a high visual quality bar before assigning categories.
 Look at the image first; use the metadata to confirm artist, date, culture and technique.
 
 Categories (use these exact slugs):
@@ -56,7 +56,12 @@ Rules:
 - Choose 1-3 categories that a viewer browsing that category would be glad to see this work in, most fitting first.
 - Subject categories (what is depicted) and style/school categories (impressionism, ukiyo_e, east_asian_ink, dutch_masters, renaissance) can be combined.
 - Never use landscapes as a default: a portrait in front of a landscape is portraits.
-- If the image is not wall-worthy art (a page of text, a document, a fragment, a technical diagram, a blank or badly damaged scan), return an empty list and wall_worthy false.
+- Photographs must offer compelling composition, light, atmosphere or subject beauty that someone would choose to hang on a wall. Being public domain, high-resolution or taken in a national park is not enough. When photographic quality is doubtful, reject it.
+- Reject routine documentation: trail erosion/drainage/maintenance, construction or work crews, equipment, utility infrastructure, signs, maps, research/technical records, photo backs, labels, group/event photos and casual visitor or pet snapshots. For park photos, scenery or wild nature must be the main subject.
+- Beautiful scenic trails are welcome; a close-up recording a damaged trail is not. Do not reject an image just because its title mentions a trail, a road or people.
+- Judge paintings, drawings, prints and artistic historic photographs on their visual/artistic merit. A photographed painting is still artwork; metadata may call its digital reproduction a photograph.
+- Read descriptions and subjects as context, but judge the actual image. Do not confuse administrative documentation with art.
+- If the image is not wall-worthy (including text pages, fragments, technical diagrams, blank or badly damaged scans and routine records above), return an empty list and wall_worthy false.
 
 Reply with only a JSON object, no prose:
 {{"categories": ["slug", ...], "wall_worthy": true, "reason": "<12 words max>"}}"""
@@ -103,7 +108,7 @@ def _jpeg_b64(image_path: Path, max_edge: int = 768) -> str:
 
 
 def _metadata_text(meta: dict[str, Any]) -> str:
-    keys = ("title", "artist", "year", "medium", "object_type", "department", "culture", "source_institution")
+    keys = ("title", "artist", "year", "medium", "object_type", "department", "culture", "source_institution", "description", "subjects")
     lines = [f"{k}: {meta[k]}" for k in keys if meta.get(k)]
     return "Metadata:\n" + "\n".join(lines) if lines else "Metadata: (none)"
 
@@ -209,6 +214,8 @@ def run_llm_tagging(
     statuses: tuple[str, ...] = ("transcoded",),
     workers: int = 4,
     limit: int | None = None,
+    institution: str | None = None,
+    retag_before: str | None = None,
     thumb_fetcher: Callable[[str, Path], bool] | None = None,
     progress_every: int = 50,
     log: Callable[[str], None] = print,
@@ -221,7 +228,7 @@ def run_llm_tagging(
     import concurrent.futures as cf
 
     stats = TaggingStats()
-    rows = list(state.iter_untagged(statuses, limit=limit))
+    rows = list(state.iter_for_tagging(statuses, limit=limit, institution=institution, retag_before=retag_before))
 
     def one(row: Any) -> tuple[Any, TagResult | None, str]:
         curated = row.curated()
@@ -234,7 +241,7 @@ def run_llm_tagging(
         meta = curated.model_dump(include={"title", "artist", "year", "medium", "source_institution"})
         if row.raw_json:
             raw = row.raw()
-            meta.update({k: getattr(raw, k) for k in ("object_type", "department", "culture") if getattr(raw, k)})
+            meta.update({k: getattr(raw, k) for k in ("object_type", "department", "culture", "description", "subjects") if getattr(raw, k)})
         try:
             return row, tagger.tag(thumb, meta), ""
         except Exception as exc:  # noqa: BLE001 - any tagging failure is retried on the next run
