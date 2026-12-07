@@ -244,3 +244,9 @@ Found during builder review against the live code and live source data. These am
     - Rijksmuseum Linked Art needs 3–4 requests per work, about 1 work/s.
 15. **Local and remote D1 sync are tracked separately.** `pipeline.sqlite` has `d1_local_synced` alongside `d1_synced` (remote), so a local smoke sync never marks rows as already sent to remote. `sync-d1 --mode local --include-unuploaded` may seed local D1 with works not yet on R2. Remote sync only ever sends `r2_uploaded = 1` works.
 16. **Open curation decision before Phase B: the `landscapes` fallback.** `classify_categories` assigns `landscapes` when no rule matches. In the 99-work smoke build, 27 works (27%, all non-NPS) got their category only from this fallback, and most are not landscapes (portraits, genre scenes, religious panels). At 100k this would pollute `cat:landscapes`. The options are to reject unmatched works, to add rules (e.g. portrait/figure/religious) and then reject what remains, or to accept the fallback. The owner decides.
+17. **Production launch (2026-12-07).** The owner approved it, and these steps are done:
+    - Created D1 `art-commons-tv-catalog` (`d3d15fc2-765d-4c3d-a98c-3320b990f798`, primary region OC, Divine account) and applied `0001_init.sql` remotely.
+    - Seeded the 205 curated works already on R2 via `import-catalog` and `sync-d1 --mode remote`.
+    - Deployed Worker version `b356cdf9-44ef-42a4-824a-c7dc7ea10ab8`; the previous version, kept for rollback, is `7c02b179-aa18-4352-9c80-ebde271f5ec3`.
+    - Verified live: `/api/*` on both hosts, R2 media, the v1 catalog, the site, and `/app/` loading pages from `/api/feed`.
+    - Bulk-built works stay out of production until category tagging is fixed (§7.16).

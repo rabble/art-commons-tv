@@ -8,13 +8,12 @@
     "directory": "./public",
     "binding": "ASSETS"
   },
-  // D1 catalog for /api/*. database_id is a placeholder until `wrangler d1 create art-commons-tv-catalog`
-  // is run against the account (deploy gate, see spec §7.12); local dev works with the placeholder.
+  // D1 catalog for /api/* (created 2026-12-07 in the Divine account, primary region OC).
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "art-commons-tv-catalog",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "d3d15fc2-765d-4c3d-a98c-3320b990f798",
       "migrations_dir": "migrations"
     }
   ],
