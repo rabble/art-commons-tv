@@ -1,0 +1,952 @@
+{
+ "aic-16571": {
+  "categories": [
+   "impressionism",
+   "architecture"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Monet steam train arriving under Gare Saint-Lazare shed"
+ },
+ "aic-16648": {
+  "categories": [
+   "portraits",
+   "impressionism"
+  ],
+  "acceptable_extra": [
+   "still_life"
+  ],
+  "wall_worthy": true,
+  "note": "Gauguin seated woman before Cezanne still life"
+ },
+ "aic-2848": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "night_nocturnes"
+  ],
+  "wall_worthy": true,
+  "note": "Whistler tondo ink drawing of bohemians gathered indoors"
+ },
+ "aic-36678": {
+  "categories": [
+   "portraits",
+   "impressionism"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Young woman in striped apron with knife and cherries"
+ },
+ "aic-41375": {
+  "categories": [
+   "botanical",
+   "ukiyo_e"
+  ],
+  "acceptable_extra": [
+   "east_asian_ink"
+  ],
+  "wall_worthy": true,
+  "note": "Japanese surimono print of morning glories and bamboo"
+ },
+ "aic-53058": {
+  "categories": [
+   "impressionism",
+   "landscapes"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Morisot sketchy sunlit forest interior with birch trunks"
+ },
+ "aic-56905": {
+  "categories": [
+   "night_nocturnes",
+   "seascapes"
+  ],
+  "acceptable_extra": [
+   "impressionism",
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "Whistler misty blue nocturne over water with orange orb"
+ },
+ "aic-65709": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "impressionism"
+  ],
+  "wall_worthy": true,
+  "note": "Whistler in studio with two women models, grey tones"
+ },
+ "aic-65925": {
+  "categories": [
+   "landscapes",
+   "abstract_modern"
+  ],
+  "acceptable_extra": [
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "Hartley stylized New Mexico hills, billowing clouds, dead trees"
+ },
+ "aic-65930": {
+  "categories": [
+   "still_life",
+   "abstract_modern"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Hartley goblet vase with flower on draped cloth"
+ },
+ "aic-65937": {
+  "categories": [
+   "landscapes",
+   "abstract_modern"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Hartley rounded pinkish New Mexico hills with adobe buildings"
+ },
+ "aic-65940": {
+  "categories": [
+   "still_life",
+   "abstract_modern"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Hartley pears, pitchers and bowl on red table"
+ },
+ "aic-66462": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Stieglitz close-up platinum print of smiling O'Keeffe"
+ },
+ "aic-9021": {
+  "categories": [
+   "abstract_modern"
+  ],
+  "acceptable_extra": [
+   "landscapes",
+   "wildlife"
+  ],
+  "wall_worthy": true,
+  "note": "Franz Marc expressionist waterfall, red mill wheel, animals"
+ },
+ "cma-102578": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "impressionism"
+  ],
+  "wall_worthy": true,
+  "note": "Woman in blue dress seated before gold tapestry"
+ },
+ "cma-109245": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Mother embracing young son in oval tondo"
+ },
+ "cma-110180": {
+  "categories": [
+   "portraits",
+   "skies_sunsets"
+  ],
+  "acceptable_extra": [
+   "landscapes",
+   "night_nocturnes"
+  ],
+  "wall_worthy": true,
+  "note": "Ryder skeleton Death riding horse on dark racetrack"
+ },
+ "cma-117032": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Abraham poised to sacrifice nude Isaac, angel intervenes"
+ },
+ "cma-125104": {
+  "categories": [
+   "impressionism",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Degas frieze of ballet dancers adjusting slippers"
+ },
+ "cma-127571": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Bearded man in black gesturing on balustraded terrace"
+ },
+ "cma-135299": {
+  "categories": [
+   "portraits",
+   "impressionism"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Van Gogh girl in blue profile beside white roses"
+ },
+ "cma-135382": {
+  "categories": [
+   "impressionism",
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "architecture"
+  ],
+  "wall_worthy": true,
+  "note": "Woman in red hood seen through French window, snow"
+ },
+ "cma-135428": {
+  "categories": [
+   "renaissance",
+   "landscapes"
+  ],
+  "acceptable_extra": [
+   "wildlife",
+   "portraits"
+  ],
+  "wall_worthy": true,
+  "note": "Cranach stag hunt in forest below hilltop castle"
+ },
+ "cma-138464": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "renaissance"
+  ],
+  "wall_worthy": true,
+  "note": "Neoclassical nude Cupid and sleeping Psyche on bed"
+ },
+ "cma-140161": {
+  "categories": [
+   "architecture",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Woman hanging laundry between brick tenement backs"
+ },
+ "cma-149112": {
+  "categories": [
+   "abstract_modern",
+   "architecture"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Precisionist geometric aerial view of city buildings"
+ },
+ "cma-151904": {
+  "categories": [
+   "portraits",
+   "seascapes"
+  ],
+  "acceptable_extra": [
+   "landscapes"
+  ],
+  "wall_worthy": true,
+  "note": "Two rowers in racing shell turning at river stake"
+ },
+ "cma-92937": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "night_nocturnes"
+  ],
+  "wall_worthy": true,
+  "note": "Bellows boxers clinching in dark lamplit ring, crowd"
+ },
+ "cma-93014": {
+  "categories": [
+   "landscapes",
+   "skies_sunsets"
+  ],
+  "acceptable_extra": [
+   "national_parks"
+  ],
+  "wall_worthy": true,
+  "note": "Cole autumn mountain peak with storm clouds clearing"
+ },
+ "cma-94979": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Copley portrait of man in turban and banyan with books"
+ },
+ "met-10065": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Woman in white gown reclining on sofa"
+ },
+ "met-10154": {
+  "categories": [
+   "landscapes"
+  ],
+  "acceptable_extra": [
+   "national_parks",
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "Bierstadt Rocky Mountain peaks, waterfall, Native encampment"
+ },
+ "met-10159": {
+  "categories": [
+   "portraits",
+   "seascapes"
+  ],
+  "acceptable_extra": [
+   "landscapes",
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "Fur trader and son in canoe on misty river"
+ },
+ "met-10464": {
+  "categories": [
+   "seascapes",
+   "impressionism"
+  ],
+  "acceptable_extra": [
+   "portraits",
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "Chase beach with parasols, figures, white clouds"
+ },
+ "met-10481": {
+  "categories": [
+   "landscapes"
+  ],
+  "acceptable_extra": [
+   "national_parks",
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "Church panoramic Andes peak, jungle, waterfall"
+ },
+ "met-10497": {
+  "categories": [
+   "landscapes",
+   "skies_sunsets"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Cole Oxbow river bend under passing thunderstorm"
+ },
+ "met-10522": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Copley boy seated with pet squirrel on chain"
+ },
+ "met-10819": {
+  "categories": [
+   "seascapes",
+   "landscapes"
+  ],
+  "acceptable_extra": [
+   "portraits",
+   "architecture"
+  ],
+  "wall_worthy": true,
+  "note": "Eakins rower in single scull on calm autumn river"
+ },
+ "met-10821": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Eakins boy dancing to banjo, older man watching"
+ },
+ "met-10830": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Full-length merchant beside desk and fabric shelves"
+ },
+ "met-10997": {
+  "categories": [
+   "still_life"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Trompe l'oeil violin, sheet music, flute on door"
+ },
+ "met-11050": {
+  "categories": [
+   "skies_sunsets",
+   "seascapes"
+  ],
+  "acceptable_extra": [
+   "landscapes"
+  ],
+  "wall_worthy": true,
+  "note": "Heade dark storm cloud over bay, man waits ashore"
+ },
+ "met-11122": {
+  "categories": [
+   "seascapes"
+  ],
+  "acceptable_extra": [
+   "wildlife",
+   "portraits"
+  ],
+  "wall_worthy": true,
+  "note": "Homer man on dismasted boat amid sharks"
+ },
+ "met-11125": {
+  "categories": [
+   "seascapes",
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "Fisherwoman with basket on rocky shore, stormy surf"
+ },
+ "met-11145": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "landscapes"
+  ],
+  "wall_worthy": true,
+  "note": "Homer farmer scything golden wheat field"
+ },
+ "met-11311": {
+  "categories": [
+   "landscapes"
+  ],
+  "acceptable_extra": [
+   "seascapes",
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "Kensett hazy lake with islands and mountains"
+ },
+ "met-11380": {
+  "categories": [
+   "botanical",
+   "night_nocturnes"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Morning glory blossom glowing in blue night"
+ },
+ "met-11417": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "seascapes",
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "Washington standing in boat crossing icy river"
+ },
+ "met-11764": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Folk portrait mother in bonnet with child in red"
+ },
+ "met-11985": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Profile watercolor portrait of Osage man with roach"
+ },
+ "nga-0": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Gothic gold-ground half-length of bearded Saint James"
+ },
+ "nga-1": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Full-length Saint Paul with sword, kneeling worshippers below"
+ },
+ "nga-10": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Duccio Nativity triptych flanked by two prophets"
+ },
+ "nga-11": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Madonna holding Christ Child surrounded by angels"
+ },
+ "nga-12": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "architecture"
+  ],
+  "wall_worthy": true,
+  "note": "Magi adore Christ Child, hilltop city and procession"
+ },
+ "nga-13": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Gold-ground Madonna and Child with small kneeling donor"
+ },
+ "nga-14": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "architecture"
+  ],
+  "wall_worthy": true,
+  "note": "Full-length Roman heroine holding ship, landscape behind"
+ },
+ "nga-15": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "landscapes"
+  ],
+  "wall_worthy": true,
+  "note": "Magi kneel before Holy Family by rocky stable"
+ },
+ "nga-16": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Profile bust of young man in plum turban"
+ },
+ "nga-17": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Profile portrait of young man in red turban, inscription"
+ },
+ "nga-18": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "architecture"
+  ],
+  "wall_worthy": true,
+  "note": "Angel Gabriel and Virgin in arcaded loggia"
+ },
+ "nga-19": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Half-length man in red robe against blue sky"
+ },
+ "nga-2": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Altarpiece wing: Saints Andrew and Benedict, Gabriel above"
+ },
+ "nga-3": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Altarpiece center: Madonna enthroned with angels, Christ above"
+ },
+ "nga-4": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Altarpiece wing: Saint Bernard and Saint Catherine"
+ },
+ "nga-5": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Fra Angelico Madonna of Humility with Child, angels"
+ },
+ "nga-6": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Gothic gold triptych: Madonna with angels between saints"
+ },
+ "nga-7": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Gothic gold triptych: Madonna with angels between saints"
+ },
+ "nga-8": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Gothic gold triptych: Madonna with angels between saints"
+ },
+ "nga-9": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Masaccio Madonna with Child, curtain held by angels"
+ },
+ "nps-1742f43c-c25b-4299-967b-bbead2f03471": {
+  "categories": [
+   "national_parks",
+   "landscapes"
+  ],
+  "acceptable_extra": [
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "Winter park overlook of wooded ridges under bright sun"
+ },
+ "nps-1aba7d8e-88c7-44c7-8e75-79b481996051": {
+  "categories": [
+   "landscapes",
+   "national_parks"
+  ],
+  "acceptable_extra": [
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "Marsh meadow with goldenrod beside boardwalk, overcast sky"
+ },
+ "nps-498e7272-cd4c-4632-93c7-578ffe8561a0": {
+  "categories": [],
+  "acceptable_extra": [],
+  "wall_worthy": false,
+  "note": "Documentary snapshot of park crew trimming urban lawn"
+ },
+ "nps-4d6f3045-a463-4dc0-9de5-81ffd78ce927": {
+  "categories": [],
+  "acceptable_extra": [],
+  "wall_worthy": false,
+  "note": "Documentary photo of contractors inspecting bench slat mockups"
+ },
+ "nps-5fe004e7-d3f3-48f0-9f28-d442b3a7dec9": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Archival photo of Black artist painting winter landscape"
+ },
+ "nps-a68a1ffc-1dd8-b71c-0785-93502df75b1f": {
+  "categories": [
+   "landscapes"
+  ],
+  "acceptable_extra": [
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "WWII B-25 bomber flying over snowy mountains"
+ },
+ "nps-b411c991-7581-4906-8643-ab77e7d310dd": {
+  "categories": [],
+  "acceptable_extra": [],
+  "wall_worthy": false,
+  "note": "3D planning rendering of parking lot landscape restoration"
+ },
+ "nps-d25a3ede-5188-4034-85cc-89ee4d8619ab": {
+  "categories": [],
+  "acceptable_extra": [],
+  "wall_worthy": false,
+  "note": "Reverse of photo print: handwritten caption, glue marks"
+ },
+ "nps-db261de2-a375-4492-8f0c-457cbbaba0d5": {
+  "categories": [],
+  "acceptable_extra": [],
+  "wall_worthy": false,
+  "note": "Documentary photo of flagged juniper and worker at wall"
+ },
+ "nps-f696be13-a964-481b-8189-e01249e0e707": {
+  "categories": [],
+  "acceptable_extra": [],
+  "wall_worthy": false,
+  "note": "Reverse of photo print: handwritten caption, glue marks"
+ },
+ "rijks-ak-mak-1155": {
+  "categories": [
+   "east_asian_ink",
+   "landscapes"
+  ],
+  "acceptable_extra": [
+   "seascapes",
+   "portraits"
+  ],
+  "wall_worthy": true,
+  "note": "Japanese gold fan painting of river landscape with figures"
+ },
+ "rijks-ak-mak-1208": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "east_asian_ink"
+  ],
+  "wall_worthy": true,
+  "note": "Chinese mural of Xiwangmu procession with attendants, cart"
+ },
+ "rijks-ak-mak-1417-1": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Indian manuscript leaf: embracing couple beside Devanagari text"
+ },
+ "rijks-ak-mak-180": {
+  "categories": [
+   "east_asian_ink",
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Hanging scroll of fierce red-haired guardian deity"
+ },
+ "rijks-sk-a-1453": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "dutch_masters"
+  ],
+  "wall_worthy": true,
+  "note": "Portrait of poet Bilderdijk leaning on books"
+ },
+ "rijks-sk-a-1485": {
+  "categories": [
+   "dutch_masters",
+   "portraits",
+   "renaissance"
+  ],
+  "acceptable_extra": [
+   "landscapes",
+   "wildlife"
+  ],
+  "wall_worthy": true,
+  "note": "Jacob meets Rachel at well with goats, ruins"
+ },
+ "rijks-sk-a-1856": {
+  "categories": [
+   "dutch_masters",
+   "portraits",
+   "renaissance"
+  ],
+  "acceptable_extra": [
+   "landscapes"
+  ],
+  "wall_worthy": true,
+  "note": "Shepherd kneels before princess Granida with dogs, fountain"
+ },
+ "rijks-sk-a-2121": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "dutch_masters"
+  ],
+  "wall_worthy": true,
+  "note": "Young man in dark cloak beside classical bust"
+ },
+ "rijks-sk-a-2635": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Portrait miniature of young woman in pearl-set locket"
+ },
+ "rijks-sk-a-2637": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Round portrait miniature of girl in white"
+ },
+ "rijks-sk-a-2641": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [],
+  "wall_worthy": true,
+  "note": "Oval portrait miniature of girl in white plumed hat"
+ },
+ "rijks-sk-a-2670": {
+  "categories": [
+   "seascapes"
+  ],
+  "acceptable_extra": [
+   "skies_sunsets",
+   "impressionism"
+  ],
+  "wall_worthy": true,
+  "note": "Mesdag fishing boats in surf, crowd on beach"
+ },
+ "rijks-sk-a-3089": {
+  "categories": [
+   "wildlife"
+  ],
+  "acceptable_extra": [
+   "still_life"
+  ],
+  "wall_worthy": true,
+  "note": "Black and white kitten playing with dominoes on table"
+ },
+ "rijks-sk-a-4013": {
+  "categories": [
+   "portraits",
+   "dutch_masters"
+  ],
+  "acceptable_extra": [
+   "renaissance"
+  ],
+  "wall_worthy": true,
+  "note": "Dutch family portrait under tree with children, spaniel"
+ },
+ "rijks-sk-a-4878": {
+  "categories": [
+   "portraits",
+   "dutch_masters"
+  ],
+  "acceptable_extra": [
+   "renaissance"
+  ],
+  "wall_worthy": true,
+  "note": "Young woman warming hands over brazier, allegory of winter"
+ },
+ "rijks-sk-a-5082": {
+  "categories": [
+   "renaissance",
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "dutch_masters"
+  ],
+  "wall_worthy": true,
+  "note": "Early 15th-century Adoration of the Magi panel"
+ },
+ "rijks-sk-a-5110": {
+  "categories": [
+   "portraits"
+  ],
+  "acceptable_extra": [
+   "abstract_modern"
+  ],
+  "wall_worthy": true,
+  "note": "Frontal self-portrait of woman in blue turtleneck"
+ },
+ "rijks-sk-c-1535": {
+  "categories": [
+   "architecture"
+  ],
+  "acceptable_extra": [
+   "dutch_masters",
+   "skies_sunsets"
+  ],
+  "wall_worthy": true,
+  "note": "Snowy Amsterdam city gate over frozen canal"
+ },
+ "rijks-sk-c-1726": {
+  "categories": [
+   "impressionism",
+   "seascapes"
+  ],
+  "acceptable_extra": [
+   "landscapes"
+  ],
+  "wall_worthy": true,
+  "note": "Toorop pointillist field by misty sea, plough, dog"
+ }
+}

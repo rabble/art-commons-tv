@@ -139,6 +139,10 @@ cd pipeline
 uv run commons-pipeline harvest --sources nga,met,cma,aic,rijksmuseum,nps --max-per-source 20000
 # 2. Download → curate → transcode display/thumb WebP (originals pruned as you go)
 uv run commons-pipeline bulk-build --workers 8 --per-host 3
+# 2b. Categorize with a vision LLM (LunaRoute glm-5.3-vision; needs LUNAROUTE_API_KEY in .env).
+#     Replaces rule-classifier categories and rejects non-wall-worthy works; sync-d1 refuses
+#     untagged bulk works. Eval: docs/evals/llm-tagging-2026-12-07/ (98% vs 63% primary-correct).
+uv run commons-pipeline llm-tag --workers 6
 # 3. Bring the already-published 205-work catalog into the state DB
 uv run commons-pipeline import-catalog --catalog https://media.artcommonstv.rabblelabs.com/catalog/artworks-v1.json
 # 4. Upload WebPs to R2 (S3 API if R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY are set,
