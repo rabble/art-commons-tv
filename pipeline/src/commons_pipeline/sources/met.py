@@ -192,11 +192,15 @@ def iter_met_candidate_ids(objects_csv: Path, *, tiers: int = 3) -> Iterator[str
                 yield str(row["Object ID"]).strip()
 
 
+MET_BLOCK_WAIT_SECONDS = 120.0
+MET_MAX_BLOCK_WAITS = 4
+
+
 def iter_met_bulk(
     client: httpx.Client,
     *,
     cache_dir: Path,
-    requests_per_second: float = 20.0,
+    requests_per_second: float = 5.0,
     skip_ids: Container[str] | None = None,
     csv_url: str = MET_OBJECTS_CSV_URL,
     max_attempts: int = 5,
@@ -216,12 +220,24 @@ def iter_met_bulk(
             continue
         throttle.wait()
         try:
-            payload = get_json_with_retry(
-                client,
-                f"{MET_BASE_URL}/objects/{object_id}",
-                max_attempts=max_attempts,
-                sleep=sleep,
-            )
+            payload = None
+            for block in range(MET_MAX_BLOCK_WAITS + 1):
+                try:
+                    payload = get_json_with_retry(
+                        client,
+                        f"{MET_BASE_URL}/objects/{object_id}",
+                        max_attempts=max_attempts,
+                        sleep=sleep,
+                    )
+                    break
+                except httpx.HTTPStatusError as exc:
+                    # The Met API sits behind Imperva, which answers bursts with a temporary 403.
+                    # Wait it out and retry the same object rather than skipping works.
+                    if exc.response.status_code != 403 or block >= MET_MAX_BLOCK_WAITS:
+                        raise
+                    wait = MET_BLOCK_WAIT_SECONDS * (2**block)
+                    logger.warning("Met API blocked (403) on object %s; waiting %.0fs", object_id, wait)
+                    sleep(wait)
         except (httpx.HTTPError, ValueError) as exc:
             consecutive_failures += 1
             logger.warning("Met object %s failed: %s", object_id, exc)

@@ -313,6 +313,34 @@ def test_met_bulk_limit_and_skip_ids_stop_requests(tmp_path: Path) -> None:
     assert _met_requested_ids(rec) == [9, 10, 3]  # 4 skipped pre-request, 9 is a 404
 
 
+def test_met_bulk_waits_out_imperva_403_blocks_and_retries_same_object(tmp_path: Path) -> None:
+    base = _met_handler_factory()
+    blocked = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "collectionapi.metmuseum.org" and blocked["n"] < 2:
+            blocked["n"] += 1
+            return httpx.Response(403, text="Request unsuccessful. Incapsula incident ID")
+        return base(request)
+
+    rec = Recorder(handler)
+    sleeps: list[float] = []
+    works = list(
+        BULK_HARVESTERS["met"](rec.client(), limit=1, cache_dir=tmp_path, requests_per_second=0, sleep=sleeps.append)
+    )
+    assert _ids(works) == ["met-4"]
+    assert _met_requested_ids(rec)[:3] == [4, 4, 4]  # same object retried after each block
+    assert sleeps[:2] == [120.0, 240.0]
+
+
+def test_met_bulk_default_rate_is_polite() -> None:
+    import inspect
+
+    from commons_pipeline.sources.met import iter_met_bulk
+
+    assert inspect.signature(iter_met_bulk).parameters["requests_per_second"].default <= 5
+
+
 # --------------------------------------------------------------------------- CMA
 
 
