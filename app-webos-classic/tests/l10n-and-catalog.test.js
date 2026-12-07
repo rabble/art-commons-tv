@@ -1350,11 +1350,15 @@ test('app.js defers recordShown until onload and guards 1-item manual skip', fun
   imgEl.onerror();
   assert.equal(mockStorage.getItem('commons_frame.taste_profile.v1'), null);
 
-  // Retry loads image -> onload marks seen
+  // Retry loads image -> onload marks seen (debounced persist flushes on visibility hide)
   const retryBtn = ids['empty-state'].querySelector('[data-focus-id="empty-retry"]');
   retryBtn.click();
   const loadedImg = ids['frame-img-a'].onload ? ids['frame-img-a'] : ids['frame-img-b'];
   loadedImg.onload();
+  mockDoc.hidden = true;
+  (docListeners.visibilitychange || []).forEach(function (fn) { fn(); });
+  mockDoc.hidden = false;
+  (docListeners.visibilitychange || []).forEach(function (fn) { fn(); });
   let stored = JSON.parse(mockStorage.getItem('commons_frame.taste_profile.v1'));
   assert.ok(stored.recent_seen_micros['solo-classic'] > 0);
 
@@ -1878,15 +1882,16 @@ test('app.js deterministic upcomingQueue preloads exact next artworks before Arr
     });
   }
 
-  // Initial image starts loading on frame-img-a
+  // Initial image starts loading on frame-img-a; lookahead waits until hero loads
   const firstSrc = ids['frame-img-a'].src;
   assert.ok(firstSrc.indexOf('https://cdn.example.org/art/queue-') === 0);
+  assert.equal(preloadedUrls.length, 0, 'hero-first: no speculative preload before hero onload');
   ids['frame-img-a'].onload();
   assert.equal(ids['frame-layer-a'].classList.contains('is-active'), true);
 
-  // BEFORE ArrowRight is pressed: upcomingQueue has preloaded 3 distinct next artworks
-  assert.equal(preloadedUrls.length, 3);
-  assert.equal(new Set(preloadedUrls).size, 3);
+  // BEFORE ArrowRight is pressed: upcomingQueue has preloaded 2 distinct next artworks
+  assert.equal(preloadedUrls.length, 2);
+  assert.equal(new Set(preloadedUrls).size, 2);
   assert.equal(preloadedUrls.indexOf(firstSrc), -1);
 
   const expectedSecondSrc = preloadedUrls[0];
@@ -1902,8 +1907,11 @@ test('app.js deterministic upcomingQueue preloads exact next artworks before Arr
   ids['frame-img-b'].onload();
   assert.equal(ids['frame-layer-b'].classList.contains('is-active'), true);
   assert.equal(ids['frame-layer-a'].classList.contains('is-active'), false);
-  // Lookahead refilled to 3 ahead after popping expectedSecondSrc
-  assert.equal(preloadedUrls.length, 4);
+  // Lookahead refilled to 2 ahead after popping expectedSecondSrc (+1 non-empty preload)
+  const nonEmptyPreloads = preloadedUrls.filter(Boolean);
+  assert.equal(nonEmptyPreloads.length, 3);
+  // Evicted preload Image cleared its src to release decoded bitmap memory
+  assert.equal(preloadInstances[0].src, '');
 
   // Second ArrowRight serves exact expectedThirdSrc from upcomingQueue!
   sendKey(39, 'ArrowRight');
@@ -1911,12 +1919,12 @@ test('app.js deterministic upcomingQueue preloads exact next artworks before Arr
   ids['frame-img-a'].onload();
 
   // Switching feed clears upcomingQueue and preloads matching ukiyo_e work
-  const preFeedCount = preloadedUrls.length;
+  const preFeedNonEmpty = preloadedUrls.filter(Boolean).length;
   sendKey(40, 'ArrowDown');
   ids['shelf-overlay'].querySelector('[data-focus-id="feed-cat:ukiyo_e"]').click();
   assert.equal(
     ids['frame-img-b'].src,
     'https://cdn.example.org/art/queue-6/display.webp'
   );
-  assert.equal(preloadedUrls.length, preFeedCount);
+  assert.equal(preloadedUrls.filter(Boolean).length, preFeedNonEmpty);
 });

@@ -349,11 +349,16 @@ void main() {
       expect(requests.single.queryParameters['feed'], equals('for_you'));
       expect(requests.single.queryParameters['limit'], equals('60'));
       expect(requests.single.queryParameters.containsKey('cursor'), isFalse);
+      final firstSeed = int.tryParse(requests.single.queryParameters['seed'] ?? '');
+      expect(firstSeed, isNotNull);
+      expect(firstSeed! % feedSeedBucketStride, equals(0));
+      expect(firstSeed, inInclusiveRange(0, feedRingSize - 1));
       expect(pool.map((a) => a.id), containsAll(['n-1', 'n-2']));
       expect(poolChanges, equals(1));
 
       await controller.maybeTopUp();
       expect(requests.last.queryParameters['cursor'], equals('555'));
+      expect(requests.last.queryParameters.containsKey('seed'), isFalse);
     });
 
     test('does not fetch when enough eligible works remain', () async {
@@ -622,6 +627,20 @@ void main() {
       final bad = buildController((_) async => http.Response('x', 500));
       await bad.loadManifest();
       expect(bad.manifest, isNull);
+    });
+
+    test('setPaused suppresses background top-ups until resumed', () async {
+      final controller = buildController(
+        (_) async => _page(const ['resumed-1']),
+      );
+      controller.setPaused(true);
+      expect(await controller.maybeTopUp(), isFalse);
+      expect(await controller.fetchNextPage(), isFalse);
+      expect(requests, isEmpty);
+
+      controller.setPaused(false);
+      expect(await controller.maybeTopUp(), isTrue);
+      expect(requests.length, equals(1));
     });
   });
 }

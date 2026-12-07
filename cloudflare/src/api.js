@@ -192,6 +192,7 @@ function mergeSlices(results, limit, seenIds) {
 }
 
 const META_SQL = 'SELECT key, value_json FROM catalog_meta';
+const FEED_META_SQL = "SELECT key, value_json FROM catalog_meta WHERE key IN ('version', 'total_count')";
 
 function metaFromRows(rows) {
   const meta = {};
@@ -209,7 +210,7 @@ function metaFromRows(rows) {
 async function handleFeed(db, url) {
   const params = parseFeedParams(url.searchParams);
   const forward = sliceStatements(db, params, true, params.limit);
-  const [metaResult, ...forwardResults] = await db.batch([db.prepare(META_SQL), ...forward]);
+  const [metaResult, ...forwardResults] = await db.batch([db.prepare(FEED_META_SQL), ...forward]);
   const seenIds = new Set();
   const rows = mergeSlices(forwardResults, params.limit, seenIds);
 
@@ -231,13 +232,13 @@ async function handleFeed(db, url) {
       artworks: rows.map(rowToArtwork),
     },
     200,
-    params.explicit ? 'public, max-age=60' : 'no-store'
+    params.explicit ? 'public, max-age=300, stale-while-revalidate=600' : 'no-store'
   );
 }
 
 async function handleManifest(db) {
   const { results } = await db.prepare(META_SQL).all();
-  return json({ api_version: API_VERSION, ...metaFromRows(results) }, 200, 'public, max-age=300');
+  return json({ api_version: API_VERSION, ...metaFromRows(results) }, 200, 'public, max-age=900, stale-while-revalidate=3600');
 }
 
 async function handleArtworks(db, url) {
@@ -255,7 +256,7 @@ async function handleArtworks(db, url) {
     .all();
   const byId = new Map((results || []).map((r) => [r.id, r]));
   const artworks = ids.filter((id) => byId.has(id)).map((id) => rowToArtwork(byId.get(id)));
-  return json({ artworks }, 200, 'public, max-age=300');
+  return json({ artworks }, 200, 'public, max-age=900, stale-while-revalidate=3600');
 }
 
 /** Entry point for every `/api/*` request. Never throws. */

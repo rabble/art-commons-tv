@@ -35,10 +35,13 @@
   ];
 
   var MAX_HISTORY_LENGTH = 50;
-  var LOOKAHEAD_QUEUE_LENGTH = 3;
+  var LOOKAHEAD_QUEUE_LENGTH = 2;
   var FAST_SKIP_MS = 12000;
   var HOVER_HIDE_MS = 4000;
+  var POINTER_THROTTLE_MS = 250;
   var CROSSFADE_MS = 1250;
+  var TASTE_PERSIST_DEBOUNCE_MS = 1500;
+  var MAX_QR_CACHE_ENTRIES = 40;
 
   var L10N = window.COMMONS_L10N;
   var STARTER_CATALOG = window.COMMONS_STARTER_CATALOG;
@@ -111,9 +114,18 @@
     manifest: null,
     favoritesSnapshot: [],
     starterArtworks: [],
+    isAppHidden: false,
+    lastPointerActivityMs: 0,
+    shelfRenderedLang: null,
   };
 
-  var tasteEngine = TasteEngineModule.createTasteEngine(storageRef);
+  var darkMatColorCache = {};
+  var qrSvgCache = new Map();
+  var svgTemplateCache = {};
+
+  var tasteEngine = TasteEngineModule.createTasteEngine(storageRef, null, {
+    persistDelayMs: TASTE_PERSIST_DEBOUNCE_MS,
+  });
 
   function hasOwn(obj, key) {
     return Object.prototype.hasOwnProperty.call(obj, key);
@@ -256,6 +268,9 @@
     var fallback = '#121318';
     if (typeof dominantHex !== 'string') return fallback;
     var trimmed = dominantHex.trim();
+    if (hasOwn(darkMatColorCache, trimmed)) {
+      return darkMatColorCache[trimmed];
+    }
     if (!/^#[0-9a-fA-F]{6}$/.test(trimmed)) return fallback;
 
     var r = parseInt(trimmed.substring(1, 3), 16) / 255;
@@ -311,15 +326,19 @@
       outB = hueToRgb(p, q, h - 1 / 3);
     }
 
-    return (
+    var result =
       'rgb(' +
       Math.round(outR * 255) +
       ', ' +
       Math.round(outG * 255) +
       ', ' +
       Math.round(outB * 255) +
-      ')'
-    );
+      ')';
+    if (Object.keys(darkMatColorCache).length > 512) {
+      darkMatColorCache = {};
+    }
+    darkMatColorCache[trimmed] = result;
+    return result;
   }
 
   function svgIcon(name, className) {
@@ -355,11 +374,38 @@
   }
 
   function appendSvgIcon(parent, name, className) {
+    var cacheKey = name + '|' + (className || '');
+    var cached = hasOwn(svgTemplateCache, cacheKey) ? svgTemplateCache[cacheKey] : null;
+    if (cached && typeof cached.cloneNode === 'function') {
+      parent.appendChild(cached.cloneNode(true));
+      return;
+    }
     var span = document.createElement('span');
     span.innerHTML = svgIcon(name, className);
     if (span.firstChild) {
-      parent.appendChild(span.firstChild);
+      if (typeof span.firstChild.cloneNode === 'function') {
+        svgTemplateCache[cacheKey] = span.firstChild;
+        parent.appendChild(span.firstChild.cloneNode(true));
+      } else {
+        parent.appendChild(span.firstChild);
+      }
     }
+  }
+
+  function getCachedQrSvg(url) {
+    if (qrSvgCache.has(url)) {
+      var hit = qrSvgCache.get(url);
+      qrSvgCache.delete(url);
+      qrSvgCache.set(url, hit);
+      return hit;
+    }
+    var svg = QrModule.renderQrSvg(url, { size: 136 });
+    if (qrSvgCache.size >= MAX_QR_CACHE_ENTRIES) {
+      var oldest = qrSvgCache.keys().next().value;
+      qrSvgCache.delete(oldest);
+    }
+    qrSvgCache.set(url, svg);
+    return svg;
   }
 
   function makeChip(options) {
@@ -406,7 +452,7 @@
 
   function armTimersForCurrent() {
     cancelGalleryTimers();
-    if (!state.currentArtwork) return;
+    if (!state.currentArtwork || state.isAppHidden) return;
 
     if (state.withinFastSkipWindow) {
       state.timers.skipWindow = setTimeout(function () {
@@ -473,7 +519,21 @@
     inactiveImg.removeAttribute('src');
   }
 
+  function releasePreloadImage(img) {
+    if (!img) return;
+    img.onload = null;
+    img.onerror = null;
+    if (typeof img.removeAttribute === 'function') {
+      img.removeAttribute('src');
+    } else {
+      img.src = '';
+    }
+  }
+
   function clearUpcomingQueue() {
+    Object.keys(state.preloadCache).forEach(function (cachedId) {
+      releasePreloadImage(state.preloadCache[cachedId]);
+    });
     state.upcomingQueue = [];
     state.preloadCache = {};
   }
@@ -488,15 +548,13 @@
   }
 
   function syncPreloadCache() {
-    var activeIds = new Set();
-    if (state.currentArtwork && typeof state.currentArtwork.id === 'string') {
-      activeIds.add(state.currentArtwork.id);
-    }
+    var queuedIds = new Set();
     for (var i = 0; i < state.upcomingQueue.length; i += 1) {
-      activeIds.add(state.upcomingQueue[i].id);
+      queuedIds.add(state.upcomingQueue[i].id);
     }
     Object.keys(state.preloadCache).forEach(function (cachedId) {
-      if (!activeIds.has(cachedId)) {
+      if (!queuedIds.has(cachedId)) {
+        releasePreloadImage(state.preloadCache[cachedId]);
         delete state.preloadCache[cachedId];
       }
     });
@@ -537,27 +595,34 @@
       ? state.upcomingQueue[state.upcomingQueue.length - 1]
       : state.currentArtwork;
 
-    while (state.upcomingQueue.length < LOOKAHEAD_QUEUE_LENGTH) {
-      var pool = state.catalog.artworks.filter(function (art) {
+    if (state.upcomingQueue.length < LOOKAHEAD_QUEUE_LENGTH) {
+      var feedId = state.settings.activeFeedId;
+      var basePool = state.catalog.artworks.filter(function (art) {
         return (
           art &&
           typeof art.id === 'string' &&
           !excludedIds.has(art.id) &&
           !tasteEngine.isHidden(art.id) &&
-          matchesFeed(art, state.settings.activeFeedId)
+          matchesFeed(art, feedId)
         );
       });
-      if (pool.length === 0) break;
 
-      var next = tasteEngine.nextArtwork(pool, {
-        feedId: state.settings.activeFeedId,
-        current: lastRef,
-      });
-      if (!next || excludedIds.has(next.id)) break;
+      while (state.upcomingQueue.length < LOOKAHEAD_QUEUE_LENGTH && basePool.length > 0) {
+        var pool = basePool.filter(function (art) {
+          return !excludedIds.has(art.id);
+        });
+        if (pool.length === 0) break;
 
-      state.upcomingQueue.push(next);
-      excludedIds.add(next.id);
-      lastRef = next;
+        var next = tasteEngine.nextArtwork(pool, {
+          feedId: feedId,
+          current: lastRef,
+        });
+        if (!next || excludedIds.has(next.id)) break;
+
+        state.upcomingQueue.push(next);
+        excludedIds.add(next.id);
+        lastRef = next;
+      }
     }
 
     syncPreloadCache();
@@ -808,8 +873,6 @@
     renderLocationPill();
     renderHoverControls();
     armTimersForCurrent();
-    fillUpcomingQueue();
-    maybeTopUpPool();
 
     var targetSlot = state.activeSlot === 0 ? 1 : 0;
     var nextLayer = targetSlot === 0 ? layerA : layerB;
@@ -828,10 +891,8 @@
     releaseInactiveSlot(nextImg);
     applyLayerFraming(nextLayer, next);
 
-    nextImg.onload = function () {
+    function commitLoadedLayer() {
       if (state.loadToken !== myToken) return;
-      nextImg.onload = null;
-      nextImg.onerror = null;
       state.failedArtworkIdsInStreak.clear();
       state.consecutiveImageErrors = 0;
       tasteEngine.recordShown(next);
@@ -849,6 +910,22 @@
         }
         state.timers.cleanupSlot = null;
       }, CROSSFADE_MS);
+
+      // Queue lookahead preloads & pool top-up after the hero image is ready
+      // so speculative preloads never contend with the active artwork's download.
+      fillUpcomingQueue();
+      maybeTopUpPool();
+    }
+
+    nextImg.onload = function () {
+      if (state.loadToken !== myToken) return;
+      nextImg.onload = null;
+      nextImg.onerror = null;
+      if (typeof nextImg.decode === 'function') {
+        nextImg.decode().then(commitLoadedLayer, commitLoadedLayer);
+      } else {
+        commitLoadedLayer();
+      }
     };
 
     nextImg.onerror = function () {
@@ -884,7 +961,10 @@
     }
 
     state.failedArtworkIdsInStreak.add(failed.id);
-    delete state.preloadCache[failed.id];
+    if (hasOwn(state.preloadCache, failed.id)) {
+      releasePreloadImage(state.preloadCache[failed.id]);
+      delete state.preloadCache[failed.id];
+    }
     state.upcomingQueue = state.upcomingQueue.filter(function (art) {
       return art.id !== failed.id && !state.failedArtworkIdsInStreak.has(art.id);
     });
@@ -1192,6 +1272,25 @@
     }
   }
 
+  function updatePlacardLikeChip(isNowFav) {
+    var btn = placardOverlayEl.querySelector('[data-focus-id="placard-like"]');
+    if (!btn) {
+      renderPlacard('placard-like');
+      return;
+    }
+    if (isNowFav) {
+      btn.classList.add('is-selected');
+    } else {
+      btn.classList.remove('is-selected');
+    }
+    clearEl(btn);
+    appendSvgIcon(btn, isNowFav ? 'heartFilled' : 'heart', 'chip-icon');
+    var labelSpan = document.createElement('span');
+    labelSpan.textContent = isNowFav ? t('placard_liked') : t('placard_like');
+    btn.appendChild(labelSpan);
+    btn.focus();
+  }
+
   function toggleFavorite() {
     var current = state.currentArtwork;
     if (!current) return;
@@ -1202,7 +1301,7 @@
       isNowFav ? 'heartFilled' : 'heart'
     );
     if (state.showPlacard) {
-      renderPlacard('placard-like');
+      updatePlacardLikeChip(isNowFav);
     }
     renderHoverControls();
     if (!isNowFav && state.settings.activeFeedId === 'favorites') {
@@ -1425,7 +1524,7 @@
     var qrBox = document.createElement('div');
     qrBox.className = 'qr-card';
     try {
-      qrBox.innerHTML = QrModule.renderQrSvg(art.source_url, { size: 136 });
+      qrBox.innerHTML = getCachedQrSvg(art.source_url);
     } catch (err) {
       qrBox.textContent = art.source_url;
     }
@@ -1463,10 +1562,105 @@
   }
 
   /* Bottom Shelf */
+  var shelfChipsById = {};
+  var shelfCatHeaderRow = null;
+
+  function setChipSelected(btn, isSelected) {
+    if (!btn) return;
+    if (isSelected) {
+      btn.classList.add('is-selected');
+    } else {
+      btn.classList.remove('is-selected');
+    }
+  }
+
+  function syncShelfInPlace(preserveFocusId) {
+    var feedId = state.settings.activeFeedId;
+    var selectedCategories = TasteEngineModule.parseSelectedCategories(feedId);
+    var selectedCatSet = new Set(selectedCategories);
+
+    ['for_you', 'favorites', 'new_to_you'].forEach(function (id) {
+      setChipSelected(shelfChipsById['feed-' + id], feedId === id);
+    });
+
+    CATEGORY_SLUGS.forEach(function (slug) {
+      var fid = 'feed-cat:' + slug;
+      var btn = shelfChipsById[fid];
+      if (!btn) return;
+      var isSel = selectedCatSet.has(slug);
+      var wasSel = btn.classList.contains('is-selected');
+      if (isSel !== wasSel) {
+        setChipSelected(btn, isSel);
+        clearEl(btn);
+        if (isSel) {
+          appendSvgIcon(btn, 'check', 'chip-icon');
+        }
+        var labelSpan = document.createElement('span');
+        labelSpan.textContent = tCategory(slug);
+        btn.appendChild(labelSpan);
+      }
+    });
+
+    if (shelfCatHeaderRow) {
+      var existingClear = shelfChipsById['categories-clear'] || null;
+      if (selectedCategories.length > 0 && !existingClear) {
+        var clearBtn = makeChip({
+          label: t('categories_clear'),
+          icon: 'close',
+          focusId: 'categories-clear',
+          onClick: function () {
+            selectFeed('for_you', 'feed-for_you');
+          },
+        });
+        shelfCatHeaderRow.appendChild(clearBtn);
+        shelfChipsById['categories-clear'] = clearBtn;
+      } else if (selectedCategories.length === 0 && existingClear) {
+        shelfCatHeaderRow.removeChild(existingClear);
+        delete shelfChipsById['categories-clear'];
+      }
+    }
+
+    INSTITUTION_SLUGS.forEach(function (slug) {
+      var instFeedId = 'inst:' + slug;
+      setChipSelected(shelfChipsById['feed-' + instFeedId], feedId === instFeedId);
+    });
+
+    VALID_ROTATION_CHOICES.forEach(function (sec) {
+      setChipSelected(shelfChipsById['rot-' + sec], state.settings.rotationSeconds === sec);
+    });
+
+    VALID_MAT_STYLES.forEach(function (style) {
+      setChipSelected(shelfChipsById['mat-' + style], state.settings.matStyle === style);
+    });
+
+    VALID_PILL_MODES.forEach(function (mode) {
+      setChipSelected(shelfChipsById['pill-' + mode], state.settings.locationPillMode === mode);
+    });
+
+    setChipSelected(shelfChipsById['lang-auto'], state.settings.localeOverride === null);
+    setChipSelected(shelfChipsById['lang-en'], state.settings.localeOverride === 'en');
+    setChipSelected(shelfChipsById['lang-ko'], state.settings.localeOverride === 'ko');
+
+    focusById(shelfOverlayEl, preserveFocusId || defaultShelfFocusId());
+  }
+
   function renderShelf(preserveFocusId) {
     if (!state.showShelf) {
       shelfOverlayEl.className = 'overlay-backdrop shelf-backdrop is-hidden';
       clearEl(shelfOverlayEl);
+      state.shelfRenderedLang = null;
+      shelfChipsById = {};
+      shelfCatHeaderRow = null;
+      return;
+    }
+
+    var activeLang = getActiveLang();
+    if (
+      state.shelfRenderedLang === activeLang &&
+      shelfOverlayEl.firstChild &&
+      shelfChipsById['feed-for_you']
+    ) {
+      syncShelfInPlace(preserveFocusId);
       return;
     }
 
@@ -1477,6 +1671,17 @@
     }
 
     clearEl(shelfOverlayEl);
+    shelfChipsById = {};
+    shelfCatHeaderRow = null;
+    state.shelfRenderedLang = activeLang;
+
+    function makeShelfChip(options) {
+      var btn = makeChip(options);
+      if (options.focusId) {
+        shelfChipsById[options.focusId] = btn;
+      }
+      return btn;
+    }
     var panel = document.createElement('div');
     panel.className = 'shelf-panel';
     panel.addEventListener('click', function (e) {
@@ -1497,7 +1702,7 @@
     titleWrap.appendChild(taglineEl);
     header.appendChild(titleWrap);
     header.appendChild(
-      makeChip({
+      makeShelfChip({
         label: t('placard_close'),
         icon: 'close',
         focusId: 'shelf-close',
@@ -1529,7 +1734,7 @@
       { id: 'new_to_you', label: t('feed_new_to_you'), icon: 'compass' },
     ].forEach(function (f) {
       feedsWrap.appendChild(
-        makeChip({
+        makeShelfChip({
           label: f.label,
           icon: f.icon,
           selected: state.settings.activeFeedId === f.id,
@@ -1551,6 +1756,7 @@
     catSec.className = 'shelf-section';
     var catHeaderRow = document.createElement('div');
     catHeaderRow.className = 'shelf-section-header-row';
+    shelfCatHeaderRow = catHeaderRow;
     var catTitle = document.createElement('h3');
     catTitle.className = 'shelf-section-title';
     catTitle.textContent = t('shelf_categories');
@@ -1561,7 +1767,7 @@
     catHeaderRow.appendChild(catHint);
     if (selectedCategories.length > 0) {
       catHeaderRow.appendChild(
-        makeChip({
+        makeShelfChip({
           label: t('categories_clear'),
           icon: 'close',
           focusId: 'categories-clear',
@@ -1579,7 +1785,7 @@
       var isSelected = selectedCategories.indexOf(slug) !== -1;
       var focusId = 'feed-cat:' + slug;
       catWrap.appendChild(
-        makeChip({
+        makeShelfChip({
           label: tCategory(slug),
           icon: isSelected ? 'check' : null,
           selected: isSelected,
@@ -1606,7 +1812,7 @@
     INSTITUTION_SLUGS.forEach(function (slug) {
       var feedId = 'inst:' + slug;
       instWrap.appendChild(
-        makeChip({
+        makeShelfChip({
           label: tInstitution(slug),
           icon: 'museum',
           selected: state.settings.activeFeedId === feedId,
@@ -1641,7 +1847,7 @@
       VALID_ROTATION_CHOICES.forEach(function (sec) {
         var fid = 'rot-' + sec;
         wrap.appendChild(
-          makeChip({
+          makeShelfChip({
             label: intervalLabel(sec),
             selected: state.settings.rotationSeconds === sec,
             focusId: fid,
@@ -1658,7 +1864,7 @@
       VALID_MAT_STYLES.forEach(function (style) {
         var fid = 'mat-' + style;
         wrap.appendChild(
-          makeChip({
+          makeShelfChip({
             label: matStyleLabel(style),
             selected: state.settings.matStyle === style,
             focusId: fid,
@@ -1675,7 +1881,7 @@
       VALID_PILL_MODES.forEach(function (mode) {
         var fid = 'pill-' + mode;
         wrap.appendChild(
-          makeChip({
+          makeShelfChip({
             label: pillModeLabel(mode),
             selected: state.settings.locationPillMode === mode,
             focusId: fid,
@@ -1695,7 +1901,7 @@
         { val: 'ko', label: t('language_ko'), fid: 'lang-ko' },
       ].forEach(function (opt) {
         wrap.appendChild(
-          makeChip({
+          makeShelfChip({
             label: opt.label,
             selected: state.settings.localeOverride === opt.val,
             focusId: opt.fid,
@@ -1723,7 +1929,7 @@
     resetInfo.appendChild(resetDesc);
     resetRow.appendChild(resetInfo);
     resetRow.appendChild(
-      makeChip({
+      makeShelfChip({
         label: t('settings_reset_confirm'),
         icon: 'refresh',
         destructive: true,
@@ -1852,6 +2058,7 @@
   }
 
   function exitApp() {
+    tasteEngine.flush();
     try {
       window.close();
     } catch (err) {
@@ -2012,14 +2219,43 @@
       return;
     }
     if (window.PalmSystem && typeof window.PalmSystem.platformBack === 'function') {
+      tasteEngine.flush();
       window.webOS.platformBack();
       return;
     }
     openExitDialog();
   }
 
+  function handleVisibilityChange() {
+    var hidden = !!document.hidden;
+    if (hidden === state.isAppHidden) return;
+    state.isAppHidden = hidden;
+    if (hidden) {
+      cancelGalleryTimers();
+      if (state.timers.hoverHide !== null) {
+        clearTimeout(state.timers.hoverHide);
+        state.timers.hoverHide = null;
+      }
+      if (state.feedController && typeof state.feedController.setPaused === 'function') {
+        state.feedController.setPaused(true);
+      }
+      tasteEngine.flush();
+    } else {
+      if (state.feedController && typeof state.feedController.setPaused === 'function') {
+        state.feedController.setPaused(false);
+      }
+      armTimersForCurrent();
+      maybeTopUpPool();
+    }
+  }
+
   function onPointerActivity() {
     if (hasOpenOverlay() || !state.currentArtwork) return;
+    var nowMs = Date.now();
+    if (state.showHoverControls && nowMs - state.lastPointerActivityMs < POINTER_THROTTLE_MS) {
+      return;
+    }
+    state.lastPointerActivityMs = nowMs;
     if (!state.showHoverControls) {
       state.showHoverControls = true;
       renderHoverControls();
@@ -2115,8 +2351,17 @@
 
   function wireEvents() {
     document.addEventListener('keydown', handleKeyDown);
-    rootEl.addEventListener('mousemove', onPointerActivity);
-    rootEl.addEventListener('pointermove', onPointerActivity);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('pagehide', function () {
+        tasteEngine.flush();
+      });
+    }
+    if (typeof window.PointerEvent === 'function') {
+      rootEl.addEventListener('pointermove', onPointerActivity);
+    } else {
+      rootEl.addEventListener('mousemove', onPointerActivity);
+    }
 
     placardOverlayEl.addEventListener('click', function () {
       closePlacard();

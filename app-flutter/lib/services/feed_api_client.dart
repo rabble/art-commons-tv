@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
+import 'dart:math';
 
 import 'package:commons_frame/models/artwork.dart';
 import 'package:commons_frame/models/frame_settings.dart';
+import 'package:flutter/foundation.dart' show kProfileMode, kReleaseMode;
 import 'package:http/http.dart' as http;
 
 /// Artworks requested per `/api/feed` page.
@@ -12,10 +15,26 @@ const int feedPageSize = 60;
 const int minFeedLimit = 1;
 const int maxFeedLimit = 120;
 
+/// Ring size and quantized seed buckets shared with the Worker API and Classic
+/// client so first-page and follow-up `/api/feed` requests share Cloudflare
+/// edge cache entries instead of hitting D1 per TV boot.
+const int feedRingSize = 2147483648;
+const int feedSeedBuckets = 128;
+const int feedSeedBucketStride = 16777216; // 2^31 / 128 = 2^24
+
 const Duration defaultManifestTimeout = Duration(seconds: 3);
 const Duration defaultFeedTimeout = Duration(seconds: 5);
+const int _isolateDecodeThresholdBytes = 32768;
 
 final RegExp _slugPattern = RegExp(r'^[a-z0-9_\-]+$');
+final RegExp _trailingSlashesPattern = RegExp(r'/+$');
+
+/// Picks a quantized random ring seed in `[0, feedRingSize)` across
+/// [feedSeedBuckets] evenly spaced buckets.
+int pickBucketedSeed([Random? random]) {
+  final rng = random ?? Random();
+  return rng.nextInt(feedSeedBuckets) * feedSeedBucketStride;
+}
 
 /// Maps an app feed id to the `/api/feed?feed=` parameter, or `null` when the
 /// feed is served client-side only (`favorites`) or malformed.
@@ -42,23 +61,57 @@ String? apiFeedParam(String feedId) {
   return null;
 }
 
-String _trimBase(String base) => base.trim().replaceAll(RegExp(r'/+$'), '');
+String _trimBase(String base) =>
+    base.trim().replaceAll(_trailingSlashesPattern, '');
 
-/// Builds `{base}/api/feed?feed=..&limit=..[&cursor=..]`. The cursor is
-/// omitted on the first page of a feed.
+/// Builds `{base}/api/feed?feed=..&limit=..[&cursor=..|&seed=..]`. When
+/// [cursor] is provided it takes precedence over [seed].
 Uri buildFeedUri(
   String baseUrl,
   String feedParam, {
   int limit = feedPageSize,
   int? cursor,
+  int? seed,
 }) {
   final clamped = limit.clamp(minFeedLimit, maxFeedLimit);
   return Uri.parse('${_trimBase(baseUrl)}/api/feed').replace(
     queryParameters: <String, String>{
       'feed': feedParam,
       'limit': '$clamped',
-      if (cursor != null) 'cursor': '$cursor',
+      if (cursor != null) 'cursor': '$cursor' else if (seed != null) 'seed': '$seed',
     },
+  );
+}
+
+FeedPage? _parseFeedPageBytes(List<int> bodyBytes, String baseUrl) {
+  final decoded = jsonDecode(utf8.decode(bodyBytes));
+  if (decoded is! Map) return null;
+  final nextCursor = decoded['next_cursor'];
+  final rawArtworks = decoded['artworks'];
+  if (nextCursor is! int || rawArtworks is! List) return null;
+  final totalCount = decoded['total_count'];
+
+  final artworks = <Artwork>[];
+  var dropped = 0;
+  for (final item in rawArtworks) {
+    if (item is! Map) {
+      dropped++;
+      continue;
+    }
+    try {
+      artworks.add(Artwork.fromJson(
+        Map<String, dynamic>.from(item),
+        cdnBaseUrl: baseUrl,
+      ));
+    } catch (_) {
+      dropped++;
+    }
+  }
+  return FeedPage(
+    artworks: List<Artwork>.unmodifiable(artworks),
+    nextCursor: nextCursor,
+    totalCount: totalCount is int ? totalCount : 0,
+    droppedCount: dropped,
   );
 }
 
@@ -134,12 +187,14 @@ class FeedApiClient {
     required http.Client httpClient,
     this.manifestTimeout = defaultManifestTimeout,
     this.feedTimeout = defaultFeedTimeout,
+    this.offloadLargeJson = kReleaseMode || kProfileMode,
   })  : baseUrl = _trimBase(baseUrl),
         _httpClient = httpClient;
 
   final String baseUrl;
   final Duration manifestTimeout;
   final Duration feedTimeout;
+  final bool offloadLargeJson;
   final http.Client _httpClient;
 
   /// False when no CDN base is configured; every fetch then returns `null`.
@@ -167,41 +222,27 @@ class FeedApiClient {
     String feedParam, {
     int limit = feedPageSize,
     int? cursor,
+    int? seed,
   }) async {
     if (!isEnabled) return null;
     try {
-      final decoded = await _getJson(
-        buildFeedUri(baseUrl, feedParam, limit: limit, cursor: cursor),
-        feedTimeout,
-      );
-      if (decoded is! Map) return null;
-      final nextCursor = decoded['next_cursor'];
-      final rawArtworks = decoded['artworks'];
-      if (nextCursor is! int || rawArtworks is! List) return null;
-      final totalCount = decoded['total_count'];
-
-      final artworks = <Artwork>[];
-      var dropped = 0;
-      for (final item in rawArtworks) {
-        if (item is! Map) {
-          dropped++;
-          continue;
-        }
-        try {
-          artworks.add(Artwork.fromJson(
-            Map<String, dynamic>.from(item),
-            cdnBaseUrl: baseUrl,
-          ));
-        } catch (_) {
-          dropped++;
-        }
+      final response = await _httpClient.get(
+        buildFeedUri(
+          baseUrl,
+          feedParam,
+          limit: limit,
+          cursor: cursor,
+          seed: seed,
+        ),
+        headers: const {'accept': 'application/json'},
+      ).timeout(feedTimeout);
+      if (response.statusCode != 200) return null;
+      final bytes = response.bodyBytes;
+      final base = baseUrl;
+      if (offloadLargeJson && bytes.length > _isolateDecodeThresholdBytes) {
+        return await Isolate.run(() => _parseFeedPageBytes(bytes, base));
       }
-      return FeedPage(
-        artworks: List<Artwork>.unmodifiable(artworks),
-        nextCursor: nextCursor,
-        totalCount: totalCount is int ? totalCount : 0,
-        droppedCount: dropped,
-      );
+      return _parseFeedPageBytes(bytes, base);
     } catch (_) {
       return null;
     }

@@ -21,6 +21,9 @@
   var MAX_POOL_SIZE = 300;
   var LOW_WATER_MARK = 20;
   var MAX_FEED_LIMIT = 120;
+  var RING_SIZE = 2147483648;
+  var SEED_BUCKETS = 128;
+  var SEED_BUCKET_STRIDE = 16777216; // RING_SIZE / SEED_BUCKETS (2^24)
   var SNAPSHOT_KEY = 'commons_frame.favorites_snapshot.v1';
   var SNAPSHOT_CAP = 500;
   var MANIFEST_TIMEOUT_MS = 3000;
@@ -81,12 +84,22 @@
     return limit > MAX_FEED_LIMIT ? MAX_FEED_LIMIT : limit;
   }
 
+  function pickBucketedSeed(rng) {
+    var r = typeof rng === 'function' ? rng() : Math.random();
+    if (typeof r !== 'number' || !isFinite(r) || r < 0) r = 0;
+    var bucket = Math.floor(r * SEED_BUCKETS);
+    if (bucket >= SEED_BUCKETS) bucket = SEED_BUCKETS - 1;
+    return bucket * SEED_BUCKET_STRIDE;
+  }
+
   function buildFeedUrl(base, feedParam, options) {
     var opts = options || {};
     var url = normalizeBase(base) + '/api/feed?feed=' + encodeURIComponent(feedParam) +
       '&limit=' + clampLimit(opts.limit);
     if (isNonNegativeInt(opts.cursor)) {
       url += '&cursor=' + opts.cursor;
+    } else if (isNonNegativeInt(opts.seed)) {
+      url += '&seed=' + opts.seed;
     }
     return url;
   }
@@ -147,7 +160,11 @@
       return Promise.resolve(null);
     }
     var ms = typeof opts.timeoutMs === 'number' && opts.timeoutMs > 0 ? opts.timeoutMs : FEED_TIMEOUT_MS;
-    var url = buildFeedUrl(cleanBase, feedParam, { limit: opts.limit, cursor: opts.cursor });
+    var url = buildFeedUrl(cleanBase, feedParam, {
+      limit: opts.limit,
+      cursor: opts.cursor,
+      seed: opts.seed,
+    });
     return fetchJson(fetchImpl, url, ms)
       .then(function (payload) {
         if (!isPlainObject(payload) || !Array.isArray(payload.artworks)) {
@@ -337,6 +354,7 @@
     var isProtected = typeof opts.isProtected === 'function' ? opts.isProtected : alwaysFalse;
     var matchesFeed = typeof opts.matchesFeed === 'function' ? opts.matchesFeed : defaultMatchesFeed;
     var now = typeof opts.now === 'function' ? opts.now : function () { return Date.now(); };
+    var random = typeof opts.random === 'function' ? opts.random : Math.random;
     var onPoolChanged = typeof opts.onPoolChanged === 'function' ? opts.onPoolChanged : function () {};
     var setTimer = typeof opts.setTimer === 'function' ? opts.setTimer : null;
     var enabled = fetchImpl !== null && base.length > 0;
@@ -344,6 +362,7 @@
     var inFlight = null;
     var cursorFeed = null;
     var cursor = null;
+    var paused = false;
     // Network/API failures back off globally: 60 s, doubling per consecutive failure, max 15 min.
     var backoffUntil = -Infinity;
     var consecutiveFailures = 0;
@@ -439,7 +458,7 @@
 
     function maybeTopUp(callOptions) {
       var force = !!(callOptions && callOptions.force);
-      if (!enabled || inFlight) return Promise.resolve(false);
+      if (!enabled || paused || inFlight) return Promise.resolve(false);
       var param = apiFeedParam(getFeedId());
       if (!param) return Promise.resolve(false);
       if (now() < backoffUntil) return Promise.resolve(false);
@@ -450,9 +469,13 @@
         cursor = null;
       }
 
+      // Quantized first-page seed lets Cloudflare edge-cache both page 1 and the
+      // deterministic cursor chain across all TVs instead of hitting D1 per boot.
+      var seed = cursor === null ? pickBucketedSeed(random) : null;
       var request = fetchFeedPage(fetchImpl, base, param, {
         limit: PAGE_SIZE,
         cursor: cursor,
+        seed: seed,
         timeoutMs: FEED_TIMEOUT_MS,
       }).then(function (page) {
         var feedChanged = false;
@@ -492,6 +515,9 @@
       start: start,
       maybeTopUp: maybeTopUp,
       countEligible: countEligible,
+      setPaused: function (nextPaused) {
+        paused = !!nextPaused;
+      },
       getManifest: function () {
         return manifest;
       },
@@ -508,12 +534,16 @@
     PAGE_SIZE: PAGE_SIZE,
     MAX_POOL_SIZE: MAX_POOL_SIZE,
     LOW_WATER_MARK: LOW_WATER_MARK,
+    RING_SIZE: RING_SIZE,
+    SEED_BUCKETS: SEED_BUCKETS,
+    SEED_BUCKET_STRIDE: SEED_BUCKET_STRIDE,
     SNAPSHOT_KEY: SNAPSHOT_KEY,
     SNAPSHOT_CAP: SNAPSHOT_CAP,
     MANIFEST_TIMEOUT_MS: MANIFEST_TIMEOUT_MS,
     FEED_TIMEOUT_MS: FEED_TIMEOUT_MS,
     RETRY_BACKOFF_MS: RETRY_BACKOFF_MS,
     apiFeedParam: apiFeedParam,
+    pickBucketedSeed: pickBucketedSeed,
     buildFeedUrl: buildFeedUrl,
     fetchManifest: fetchManifest,
     fetchFeedPage: fetchFeedPage,

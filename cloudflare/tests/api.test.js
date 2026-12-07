@@ -86,7 +86,7 @@ test('for_you page from cursor 0 is the first 60 rand_keys ascending with next_c
   assert.equal(body.total_count, 300);
   assert.equal(body.version, 3);
   assert.equal(body.feed, 'for_you');
-  assert.equal(res.headers.get('Cache-Control'), 'public, max-age=60');
+  assert.equal(res.headers.get('Cache-Control'), 'public, max-age=300, stale-while-revalidate=600');
   assert.equal(res.headers.get('Access-Control-Allow-Origin'), '*');
 });
 
@@ -267,7 +267,7 @@ test('/api/manifest reports counts from catalog_meta', async () => {
   assert.equal(body.counts_by_institution.met + body.counts_by_institution.nga, 300);
   const landscapes = rows.filter((r) => r.cats.includes('landscapes')).length;
   assert.equal(body.counts_by_category.landscapes, landscapes);
-  assert.equal(res.headers.get('Cache-Control'), 'public, max-age=300');
+  assert.equal(res.headers.get('Cache-Control'), 'public, max-age=900, stale-while-revalidate=3600');
 });
 
 test('/api/manifest on an unseeded database returns zero counts', async () => {

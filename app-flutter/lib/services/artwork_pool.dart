@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:commons_frame/models/artwork.dart';
 import 'package:commons_frame/models/frame_settings.dart';
@@ -138,6 +139,7 @@ class FeedController {
     required bool Function(String id) isProtected,
     DateTime Function()? now,
     Timer Function(Duration duration, void Function() callback)? createTimer,
+    Random? random,
     this.pageSize = feedPageSize,
     this.maxSize = maxPoolSize,
     this.lowWater = lowWaterMark,
@@ -149,7 +151,8 @@ class FeedController {
         _setPool = setPool,
         _isProtected = isProtected,
         _now = now ?? DateTime.now,
-        _createTimer = createTimer ?? Timer.new;
+        _createTimer = createTimer ?? Timer.new,
+        _random = random ?? Random();
 
   final FeedApiClient _client;
   final TasteEngine _engine;
@@ -160,6 +163,7 @@ class FeedController {
   final DateTime Function() _now;
   final Timer Function(Duration duration, void Function() callback)
       _createTimer;
+  final Random _random;
 
   final int pageSize;
   final int maxSize;
@@ -168,6 +172,7 @@ class FeedController {
 
   bool _inFlight = false;
   bool _disposed = false;
+  bool _paused = false;
   DateTime? _retryAfter;
   Timer? _retryTimer;
   int _consecutiveFailures = 0;
@@ -217,9 +222,15 @@ class FeedController {
     return count;
   }
 
+  /// Pauses or resumes background top-ups and retry timers when the TV hides
+  /// or restores the app.
+  void setPaused(bool paused) {
+    _paused = paused;
+  }
+
   /// Fetches the next page when eligible works drop below [lowWater].
   Future<bool> maybeTopUp() {
-    if (_disposed || _inFlight) return Future<bool>.value(false);
+    if (_disposed || _paused || _inFlight) return Future<bool>.value(false);
     if (countEligible() >= lowWater) return Future<bool>.value(false);
     return fetchNextPage();
   }
@@ -227,7 +238,7 @@ class FeedController {
   /// Fetches and merges the next page for the active feed. Returns `true` when
   /// a page was merged into the pool.
   Future<bool> fetchNextPage() async {
-    if (_disposed || _inFlight || !_client.isEnabled) return false;
+    if (_disposed || _paused || _inFlight || !_client.isEnabled) return false;
     final feedId = _getFeedId();
     final param = apiFeedParam(feedId);
     if (param == null) return false;
@@ -248,10 +259,12 @@ class FeedController {
     _inFlight = true;
     FeedPage? page;
     try {
+      final seed = _cursor == null ? pickBucketedSeed(_random) : null;
       page = await _client.fetchFeedPage(
         param,
         limit: pageSize,
         cursor: _cursor,
+        seed: seed,
       );
     } catch (_) {
       page = null;

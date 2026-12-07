@@ -4,13 +4,18 @@ import 'package:commons_frame/l10n/generated/app_localizations.dart';
 import 'package:commons_frame/models/frame_settings.dart';
 import 'package:flutter/material.dart';
 
+final RegExp _hexColorPattern = RegExp(r'^#[0-9a-fA-F]{6}$');
+final Map<String, Color> _darkMatColorCache = <String, Color>{};
+
 /// Computes an OLED-safe low-luminance gallery mat tint derived from
 /// [dominantHex], clamping HSL lightness to `<= 0.10` and muting excessive
 /// saturation so non-widescreen artworks sit in a calm dark surround.
 Color computeDarkGalleryMatColor(String dominantHex) {
   const fallback = Color(0xFF121318);
   final trimmed = dominantHex.trim();
-  if (!RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(trimmed)) {
+  final cached = _darkMatColorCache[trimmed];
+  if (cached != null) return cached;
+  if (!_hexColorPattern.hasMatch(trimmed)) {
     return fallback;
   }
   final rgb = int.parse(trimmed.substring(1), radix: 16);
@@ -20,10 +25,15 @@ Color computeDarkGalleryMatColor(String dominantHex) {
   // remains strictly <= 0.10 on OLED panels.
   final clampedLightness = hsl.lightness.clamp(0.03, 0.095);
   final clampedSaturation = math.min(hsl.saturation, 0.35);
-  return hsl
+  final result = hsl
       .withLightness(clampedLightness)
       .withSaturation(clampedSaturation)
       .toColor();
+  if (_darkMatColorCache.length >= 512) {
+    _darkMatColorCache.clear();
+  }
+  _darkMatColorCache[trimmed] = result;
+  return result;
 }
 
 /// Visual tokens and typography for Commons Frame's 10-foot OLED gallery UI.

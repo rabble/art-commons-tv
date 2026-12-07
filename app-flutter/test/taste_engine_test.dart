@@ -884,6 +884,38 @@ void main() {
       expect(persisted.containsKey('k-005'), isTrue);
       expect(engine.tagScore('k-000'), equals(1.25));
     });
+
+    test('debounced persistence coalesces rapid recordShown calls and flushes immediately on demand',
+        () async {
+      var saveCalls = 0;
+      TasteProfile? lastSaved;
+      final store = _FlakyTasteStore(
+        onSave: (profile) async {
+          saveCalls++;
+          lastSaved = profile;
+        },
+      );
+      final engine = TasteEngine(
+        store: store,
+        persistDebounce: const Duration(seconds: 5),
+      );
+      addTearDown(engine.dispose);
+
+      engine.recordShown(_makeArtwork(id: 'a1'));
+      engine.recordShown(_makeArtwork(id: 'a2'));
+      engine.recordDwell(_makeArtwork(id: 'a2'));
+      expect(saveCalls, equals(0), reason: 'debounced writes wait for idle');
+
+      await engine.flush();
+      expect(saveCalls, equals(1), reason: 'coalesced into a single flash write');
+      expect(lastSaved?.recentSeenMicros.keys, containsAll(['a1', 'a2']));
+
+      // Explicit user actions (like/hide/reset) still persist immediately.
+      engine.recordLike(_makeArtwork(id: 'a2'));
+      await engine.flush();
+      expect(saveCalls, equals(2));
+      expect(lastSaved?.favoriteIds, contains('a2'));
+    });
   });
 }
 

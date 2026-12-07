@@ -1,3 +1,7 @@
+final RegExp _trailingSlashesPattern = RegExp(r'/+$');
+final RegExp _leadingSlashesPattern = RegExp(r'^/+');
+final RegExp _localeSeparatorPattern = RegExp(r'[-_]');
+
 /// Resolves relative catalog or asset URLs against [cdnBaseUrl] while leaving
 /// absolute HTTP/HTTPS URLs untouched.
 String resolveCdnUrl(String rawUrl, String cdnBaseUrl) {
@@ -6,9 +10,9 @@ String resolveCdnUrl(String rawUrl, String cdnBaseUrl) {
   if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
     return trimmed;
   }
-  final base = cdnBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+  final base = cdnBaseUrl.trim().replaceAll(_trailingSlashesPattern, '');
   if (base.isEmpty) return trimmed;
-  final rel = trimmed.replaceFirst(RegExp(r'^/+'), '');
+  final rel = trimmed.replaceFirst(_leadingSlashesPattern, '');
   return '$base/$rel';
 }
 
@@ -109,7 +113,7 @@ class Artwork {
     final normalized = langCode
         .trim()
         .toLowerCase()
-        .split(RegExp(r'[-_]'))
+        .split(_localeSeparatorPattern)
         .firstWhere((part) => part.isNotEmpty, orElse: () => '');
 
     if (normalized.isNotEmpty) {

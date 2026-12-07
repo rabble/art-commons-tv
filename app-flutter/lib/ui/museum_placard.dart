@@ -295,7 +295,7 @@ class _MetaRow extends StatelessWidget {
   }
 }
 
-class _QrRecordCard extends StatelessWidget {
+class _QrRecordCard extends StatefulWidget {
   const _QrRecordCard({
     required this.url,
     required this.hint,
@@ -303,6 +303,46 @@ class _QrRecordCard extends StatelessWidget {
 
   final String url;
   final String hint;
+
+  @override
+  State<_QrRecordCard> createState() => _QrRecordCardState();
+}
+
+class _QrRecordCardState extends State<_QrRecordCard> {
+  late Widget _cachedQr;
+
+  @override
+  void initState() {
+    super.initState();
+    _cachedQr = _buildQr(widget.url);
+  }
+
+  @override
+  void didUpdateWidget(covariant _QrRecordCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) {
+      _cachedQr = _buildQr(widget.url);
+    }
+  }
+
+  Widget _buildQr(String url) {
+    return RepaintBoundary(
+      child: QrImageView(
+        data: url,
+        version: QrVersions.auto,
+        size: 136,
+        backgroundColor: const Color(0xFFF3EFE6),
+        eyeStyle: const QrEyeStyle(
+          eyeShape: QrEyeShape.square,
+          color: Color(0xFF111216),
+        ),
+        dataModuleStyle: const QrDataModuleStyle(
+          dataModuleShape: QrDataModuleShape.square,
+          color: Color(0xFF111216),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -317,24 +357,11 @@ class _QrRecordCard extends StatelessWidget {
               color: const Color(0xFFF3EFE6),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: QrImageView(
-              data: url,
-              version: QrVersions.auto,
-              size: 136,
-              backgroundColor: const Color(0xFFF3EFE6),
-              eyeStyle: const QrEyeStyle(
-                eyeShape: QrEyeShape.square,
-                color: Color(0xFF111216),
-              ),
-              dataModuleStyle: const QrDataModuleStyle(
-                dataModuleShape: QrDataModuleShape.square,
-                color: Color(0xFF111216),
-              ),
-            ),
+            child: _cachedQr,
           ),
           const SizedBox(height: 12),
           Text(
-            hint,
+            widget.hint,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 13,

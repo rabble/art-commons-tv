@@ -14,8 +14,10 @@ class TasteEngine {
   TasteEngine({
     TasteStore? store,
     Random? random,
+    Duration persistDebounce = Duration.zero,
   })  : _store = store ?? InMemoryTasteStore(),
-        _random = random ?? Random() {
+        _random = random ?? Random(),
+        _persistDebounce = persistDebounce {
     _hydrateFromProfile(_store.readProfileSync());
   }
 
@@ -42,16 +44,21 @@ class TasteEngine {
 
   final TasteStore _store;
   final Random _random;
+  final Duration _persistDebounce;
 
   final Set<String> _favoriteIds = <String>{};
   final Set<String> _hiddenIds = <String>{};
   final Map<String, int> _recentSeenMicros = <String, int>{};
   final Map<String, int> _seenSeq = <String, int>{};
   final Map<String, double> _tagScores = <String, double>{};
+  final Expando<Set<String>> _featureTagCache = Expando<Set<String>>();
 
   int _seqCounter = 0;
   int _maxSeenMicros = 0;
+  bool _recentSeenOrdered = true;
   bool _isSaving = false;
+  bool _persistDirty = false;
+  Timer? _persistTimer;
   TasteProfile? _queuedSnapshot;
   Future<void> _pendingPersist = Future<void>.value();
 
@@ -77,12 +84,29 @@ class TasteEngine {
     _hydrateFromProfile(profile);
   }
 
-  /// Waits for any queued persistence write to finish.
-  Future<void> flush() => _pendingPersist;
+  /// Waits for any debounced or queued persistence write to finish.
+  Future<void> flush() {
+    if (_persistDirty || _persistTimer != null) {
+      _persistTimer?.cancel();
+      _persistTimer = null;
+      _persistDirty = false;
+      _enqueuePersistNow();
+    }
+    return _pendingPersist;
+  }
+
+  /// Cancels any pending debounce timer without dropping queued in-flight saves.
+  void dispose() {
+    _persistTimer?.cancel();
+    _persistTimer = null;
+  }
 
   /// Extracts all normalized taste feature tags for [art] across subject tags,
-  /// categories, institution, mood, and artist.
+  /// categories, institution, mood, and artist (cached per [Artwork] instance).
   Set<String> featureTagsFor(Artwork art) {
+    final cached = _featureTagCache[art];
+    if (cached != null) return cached;
+
     final tags = <String>{};
     for (final raw in art.tags) {
       final norm = raw.trim().toLowerCase();
@@ -108,7 +132,9 @@ class TasteEngine {
     if (artist.isNotEmpty && artist != 'unknown') {
       tags.add('artist:$artist');
     }
-    return tags;
+    final unmodifiable = Set<String>.unmodifiable(tags);
+    _featureTagCache[art] = unmodifiable;
+    return unmodifiable;
   }
 
   /// Records an explicit Like (`Up` key): `+1.5` tag boost and adds to Favorites.
@@ -116,14 +142,14 @@ class TasteEngine {
     _adjustTags(art, likeDelta);
     _hiddenIds.remove(art.id);
     _favoriteIds.add(art.id);
-    _schedulePersist();
+    _schedulePersist(immediate: true);
   }
 
   /// Toggles favorite membership: likes when absent, unfavorites when present.
   void toggleFavorite(Artwork art) {
     if (_favoriteIds.contains(art.id)) {
       _favoriteIds.remove(art.id);
-      _schedulePersist();
+      _schedulePersist(immediate: true);
       return;
     }
     recordLike(art);
@@ -147,7 +173,7 @@ class TasteEngine {
     _adjustTags(art, hideDelta);
     _hiddenIds.add(art.id);
     _favoriteIds.remove(art.id);
-    _schedulePersist();
+    _schedulePersist(immediate: true);
   }
 
   /// Marks [art] as shown at [now] (or monotonic current UTC time) for rolling
@@ -157,10 +183,15 @@ class TasteEngine {
         ? now.toUtc().microsecondsSinceEpoch
         : max(
             DateTime.now().toUtc().microsecondsSinceEpoch, _maxSeenMicros + 1);
-    if (micros > _maxSeenMicros) {
+    if (micros >= _maxSeenMicros) {
       _maxSeenMicros = micros;
+      // Re-inserting keeps LinkedHashMap ordered oldest-to-newest for O(1) eviction.
+      _recentSeenMicros.remove(art.id);
+      _recentSeenMicros[art.id] = micros;
+    } else {
+      _recentSeenOrdered = false;
+      _recentSeenMicros[art.id] = micros;
     }
-    _recentSeenMicros[art.id] = micros;
     _seenSeq[art.id] = ++_seqCounter;
     _schedulePersist();
   }
@@ -174,11 +205,11 @@ class TasteEngine {
     _tagScores.clear();
     _seqCounter = 0;
     _maxSeenMicros = 0;
-    _schedulePersist();
+    _recentSeenOrdered = true;
+    _schedulePersist(immediate: true);
   }
 
-  /// Computes deterministic affinity + artist-diversity score for [candidate].
-  double scoreArtwork(Artwork candidate, {Artwork? current}) {
+  double _scoreArtworkWithArtist(Artwork candidate, String curArtist) {
     final tags = featureTagsFor(candidate);
     var avgAffinity = 0.0;
     if (tags.isNotEmpty) {
@@ -190,19 +221,21 @@ class TasteEngine {
     }
 
     var diversity = 0.0;
-    if (current != null) {
-      final curArtist = current.artist.trim().toLowerCase();
+    if (curArtist.isNotEmpty && curArtist != 'unknown') {
       final candArtist = candidate.artist.trim().toLowerCase();
-      if (curArtist.isNotEmpty &&
-          curArtist != 'unknown' &&
-          candArtist.isNotEmpty &&
-          candArtist != 'unknown') {
+      if (candArtist.isNotEmpty && candArtist != 'unknown') {
         diversity =
             candArtist == curArtist ? sameArtistPenalty : differentArtistBonus;
       }
     }
 
     return avgAffinity + diversity;
+  }
+
+  /// Computes deterministic affinity + artist-diversity score for [candidate].
+  double scoreArtwork(Artwork candidate, {Artwork? current}) {
+    final curArtist = current?.artist.trim().toLowerCase() ?? '';
+    return _scoreArtworkWithArtist(candidate, curArtist);
   }
 
   /// Selects the next artwork from [catalog] for [feedId] (`for_you`,
@@ -258,6 +291,7 @@ class TasteEngine {
     _seenSeq.clear();
     _seqCounter = 0;
     _maxSeenMicros = 0;
+    _recentSeenOrdered = true;
 
     var sortedEntries = profile.recentSeenMicros.entries.toList()
       ..sort((a, b) => a.value.compareTo(b.value));
@@ -292,6 +326,14 @@ class TasteEngine {
   void _trimRecentSeen() {
     final excess = _recentSeenMicros.length - maxRecentSeen;
     if (excess <= 0) return;
+    if (_recentSeenOrdered) {
+      final toRemove = _recentSeenMicros.keys.take(excess).toList(growable: false);
+      for (final id in toRemove) {
+        _recentSeenMicros.remove(id);
+        _seenSeq.remove(id);
+      }
+      return;
+    }
     final oldest = _recentSeenMicros.keys.toList()
       ..sort((a, b) {
         final cmp = _recentSeenMicros[a]!.compareTo(_recentSeenMicros[b]!);
@@ -314,9 +356,28 @@ class TasteEngine {
     }
   }
 
-  void _schedulePersist() {
+  void _schedulePersist({bool immediate = false}) {
     _trimRecentSeen();
     _trimTagScores();
+    if (immediate || _persistDebounce <= Duration.zero) {
+      _persistTimer?.cancel();
+      _persistTimer = null;
+      _persistDirty = false;
+      _enqueuePersistNow();
+      return;
+    }
+    _persistDirty = true;
+    _persistTimer?.cancel();
+    _persistTimer = Timer(_persistDebounce, () {
+      _persistTimer = null;
+      if (_persistDirty) {
+        _persistDirty = false;
+        _enqueuePersistNow();
+      }
+    });
+  }
+
+  void _enqueuePersistNow() {
     final snapshot = TasteProfile(
       favoriteIds: Set<String>.unmodifiable(_favoriteIds),
       hiddenIds: Set<String>.unmodifiable(_hiddenIds),
@@ -411,10 +472,11 @@ class TasteEngine {
       return eligible[_random.nextInt(eligible.length)];
     }
 
+    final curArtist = current?.artist.trim().toLowerCase() ?? '';
     var best = eligible.first;
     var bestScore = double.negativeInfinity;
     for (final candidate in eligible) {
-      final score = scoreArtwork(candidate, current: current) +
+      final score = _scoreArtworkWithArtist(candidate, curArtist) +
           _random.nextDouble() * 0.0001;
       if (score > bestScore) {
         bestScore = score;

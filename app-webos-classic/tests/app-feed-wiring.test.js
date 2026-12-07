@@ -226,6 +226,10 @@ function bootApp(options) {
     displayedSrc: function () {
       return ids['frame-img-a'].src || ids['frame-img-b'].src || '';
     },
+    setHidden: function (hidden) {
+      doc.hidden = !!hidden;
+      (doc.listeners.visibilitychange || []).forEach(function (fn) { fn(); });
+    },
     emptyStateVisible: function () {
       return ids['empty-state'].className.indexOf('is-hidden') === -1;
     },
@@ -261,7 +265,9 @@ test('boot drops the legacy cache and plays the starter catalog when the API is 
 
   await flush();
   assert.ok(urls.indexOf(BASE + '/api/manifest') !== -1);
-  assert.ok(urls.indexOf(BASE + '/api/feed?feed=for_you&limit=60') !== -1);
+  assert.ok(urls.some(function (u) {
+    return u.indexOf(BASE + '/api/feed?feed=for_you&limit=60&seed=') === 0;
+  }));
   // Network failure never blanks the screen, and exactly one >= 60 s retry is armed.
   assert.ok(starterUrls.has(app.displayedSrc()));
   assert.equal(app.emptyStateVisible(), false);
@@ -308,7 +314,9 @@ test('a fetched feed page is merged into the pool and fills an empty feed', asyn
   assert.equal(app.emptyStateVisible(), true);
 
   await flush();
-  assert.ok(urls.indexOf(BASE + '/api/feed?feed=inst%3Azz-test&limit=60') !== -1);
+  assert.ok(urls.some(function (u) {
+    return u.indexOf(BASE + '/api/feed?feed=inst%3Azz-test&limit=60&seed=') === 0;
+  }));
   const src = app.displayedSrc();
   assert.ok(/\/art\/api-\d+\/display\.webp$/.test(src), 'displays fetched art, got ' + src);
   assert.notEqual(src, page[5].image_url);
@@ -360,11 +368,11 @@ test('displaying below the low-water mark fetches the next page with next_cursor
   // First fetched work displayed; once it loads it is seen, the next display drops to 19 eligible.
   app.loadCurrentImage();
   app.sendKey(39, 'ArrowRight');
+  app.loadCurrentImage();
   await flush();
-  assert.deepEqual(feedUrls(), [
-    BASE + '/api/feed?feed=inst%3Azz-test&limit=60',
-    BASE + '/api/feed?feed=inst%3Azz-test&limit=60&cursor=77',
-  ]);
+  assert.equal(feedUrls().length, 2);
+  assert.ok(feedUrls()[0].indexOf(BASE + '/api/feed?feed=inst%3Azz-test&limit=60&seed=') === 0);
+  assert.equal(feedUrls()[1], BASE + '/api/feed?feed=inst%3Azz-test&limit=60&cursor=77');
 });
 
 test('starter works evicted by a large favorites snapshot come back for a feed with no pool matches', function () {
@@ -519,6 +527,9 @@ test('New to You can revisit session history without selecting seen works as new
   app.loadCurrentImage();
   assert.equal(app.activeSrc(), first, 'Left returns to the previous artwork even after it is seen');
   const firstWork = starterCatalog.artworks.find(function (art) { return art.image_url === first; });
+  // Hiding the app flushes debounced taste persistence to localStorage.
+  app.setHidden(true);
+  app.setHidden(false);
   const profile = JSON.parse(storage.getItem('commons_frame.taste_profile.v1'));
   assert.ok(Object.prototype.hasOwnProperty.call(profile.recent_seen_micros, firstWork.id), 'history does not erase seen state');
   app.sendKey(39, 'ArrowRight');

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:commons_frame/models/artwork.dart';
 import 'package:commons_frame/models/frame_settings.dart';
 import 'package:commons_frame/ui/theme.dart';
@@ -7,9 +9,32 @@ import 'package:flutter/material.dart';
 /// Injectable for fast deterministic offline widget tests.
 typedef ImageProviderBuilder = ImageProvider<Object> Function(Artwork artwork);
 
-/// Default production image provider backed by [NetworkImage].
+/// Default production image provider backed by [NetworkImage], wrapped with
+/// [ResizeImage] sized to the 1080p TV display bounds so portrait/matted
+/// artworks decode directly at target size (~2-4x lower GPU texture RAM,
+/// keeping more artworks warm inside the 64 MB imageCache with fewer R2
+/// re-downloads).
 ImageProvider<Object> defaultImageProviderBuilder(Artwork artwork) {
-  return NetworkImage(artwork.imageUrl);
+  final base = NetworkImage(artwork.imageUrl);
+  final maxW = artwork.isWidescreen ? 1920 : 1670;
+  final maxH = artwork.isWidescreen ? 1080 : 940;
+  if (artwork.width <= maxW && artwork.height <= maxH) {
+    return base;
+  }
+  final scaleW = maxW / artwork.width;
+  final scaleH = maxH / artwork.height;
+  if (scaleW <= scaleH) {
+    return ResizeImage.resizeIfNeeded(
+      math.max(1, maxW),
+      null,
+      base,
+    );
+  }
+  return ResizeImage.resizeIfNeeded(
+    null,
+    math.max(1, maxH),
+    base,
+  );
 }
 
 /// Caps Flutter's global decoded image cache for multi-hour OLED TV stability.
@@ -58,15 +83,17 @@ class ArtworkFrame extends StatelessWidget {
             ],
           );
         },
-        child: _FramedArtworkCanvas(
+        child: RepaintBoundary(
           key: ValueKey<String>(
             '${artwork.id}:${matStyle.name}:$transitionIndex',
           ),
-          artwork: artwork,
-          matStyle: matStyle,
-          imageProvider: imageProviderBuilder(artwork),
-          onImageError: onImageError,
-          onImageLoaded: onImageLoaded,
+          child: _FramedArtworkCanvas(
+            artwork: artwork,
+            matStyle: matStyle,
+            imageProvider: imageProviderBuilder(artwork),
+            onImageError: onImageError,
+            onImageLoaded: onImageLoaded,
+          ),
         ),
       ),
     );
@@ -75,7 +102,6 @@ class ArtworkFrame extends StatelessWidget {
 
 class _FramedArtworkCanvas extends StatefulWidget {
   const _FramedArtworkCanvas({
-    super.key,
     required this.artwork,
     required this.matStyle,
     required this.imageProvider,
@@ -112,7 +138,7 @@ class _FramedArtworkCanvasState extends State<_FramedArtworkCanvas> {
       image: widget.imageProvider,
       fit: fit,
       gaplessPlayback: true,
-      filterQuality: FilterQuality.high,
+      filterQuality: FilterQuality.medium,
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
         if (frame != null && !_loadedReported) {
           _loadedReported = true;
@@ -166,8 +192,7 @@ class _FramedArtworkCanvasState extends State<_FramedArtworkCanvas> {
         : computeDarkGalleryMatColor(widget.artwork.dominantHex);
 
     return SizedBox.expand(
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 600),
+      child: ColoredBox(
         color: matColor,
         child: LayoutBuilder(
           builder: (context, constraints) {

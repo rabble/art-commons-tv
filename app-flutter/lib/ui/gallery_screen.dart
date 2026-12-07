@@ -43,15 +43,20 @@ class GalleryScreen extends StatefulWidget {
   State<GalleryScreen> createState() => _GalleryScreenState();
 }
 
-class _GalleryScreenState extends State<GalleryScreen> {
+class _GalleryScreenState extends State<GalleryScreen>
+    with WidgetsBindingObserver {
   static const int _maxHistoryLength = 50;
-  static const int _lookaheadQueueLength = 3;
+  static const int _lookaheadQueueLength = 2;
   static const Duration _fastSkipThreshold = Duration(seconds: 12);
   static const Duration _hoverHideDuration = Duration(seconds: 4);
+  static const Duration _pointerThrottle = Duration(milliseconds: 250);
 
   final FocusNode _rootFocusNode = FocusNode(debugLabel: 'gallery_root');
   final FocusScopeNode _emptyFocusScopeNode =
       FocusScopeNode(debugLabel: 'empty_feed');
+  final ValueNotifier<bool> _hoverControlsVisible = ValueNotifier<bool>(false);
+  final ValueNotifier<({String message, IconData? icon})?> _toastNotifier =
+      ValueNotifier<({String message, IconData? icon})?>(null);
   final List<Artwork> _history = <Artwork>[];
   final List<Artwork> _upcomingQueue = <Artwork>[];
   final Set<String> _precachedIds = <String>{};
@@ -81,10 +86,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
   bool _showPlacard = false;
   bool _showBottomShelf = false;
   bool _showExitDialog = false;
-  bool _showHoverControls = false;
-
-  String? _toastMessage;
-  IconData? _toastIcon;
+  bool _isAppBackgrounded = false;
+  DateTime? _lastPointerActivityAt;
 
   Timer? _rotationTimer;
   Timer? _dwellTimer;
@@ -102,7 +105,32 @@ class _GalleryScreenState extends State<GalleryScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _bootGallery();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final backgrounded = state != AppLifecycleState.resumed;
+    if (backgrounded == _isAppBackgrounded) return;
+    _isAppBackgrounded = backgrounded;
+    if (backgrounded) {
+      _cancelGalleryTimers();
+      _hoverHideTimer?.cancel();
+      _hoverHideTimer = null;
+      _feedController?.setPaused(true);
+      unawaited(widget.tasteEngine.flush());
+    } else {
+      _feedController?.setPaused(false);
+      _armTimersForCurrent();
+      _maybeTopUp();
+    }
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    PaintingBinding.instance.imageCache.clear();
+    _precachedIds.clear();
   }
 
   @override
@@ -131,6 +159,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _feedController?.dispose();
     _feedController = null;
     _cancelPendingImageLoad();
@@ -141,6 +170,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _cancelGalleryTimers();
     _hoverHideTimer?.cancel();
     _toastTimer?.cancel();
+    _hoverControlsVisible.dispose();
+    _toastNotifier.dispose();
     _emptyFocusScopeNode.dispose();
     _rootFocusNode.dispose();
     super.dispose();
@@ -381,8 +412,13 @@ class _GalleryScreenState extends State<GalleryScreen> {
     }
 
     _armTimersForCurrent();
-    _fillUpcomingQueue();
-    _maybeTopUp();
+    if (previous != null) {
+      // Subsequent artworks were already pre-decoded before commit, so lookahead
+      // can refill immediately; on cold boot (previous == null) wait until the
+      // hero image renders so speculative preloads never contend with it.
+      _fillUpcomingQueue();
+      _maybeTopUp();
+    }
   }
 
   void _displayArtwork(
@@ -477,7 +513,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
     _skipWindowTimer?.cancel();
     _skipWindowTimer = null;
 
-    if (_currentArtwork == null) return;
+    if (_currentArtwork == null || _isAppBackgrounded) return;
 
     if (_withinFastSkipWindow) {
       _skipWindowTimer = Timer(_fastSkipThreshold, () {
@@ -501,7 +537,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   void _rearmTimersForCurrent() {
-    if (_currentArtwork == null) return;
+    if (_currentArtwork == null || _isAppBackgrounded) return;
     _armTimersForCurrent();
   }
 
@@ -546,27 +582,35 @@ class _GalleryScreenState extends State<GalleryScreen> {
         ? _upcomingQueue.last
         : (_pendingArtwork ?? _currentArtwork);
 
-    while (_upcomingQueue.length < _lookaheadQueueLength) {
-      final pool = catalog.artworks
+    if (_upcomingQueue.length < _lookaheadQueueLength) {
+      final feedId = widget.settings.activeFeedId;
+      final basePool = catalog.artworks
           .where(
             (art) =>
                 !excludedIds.contains(art.id) &&
                 !widget.tasteEngine.isHidden(art.id) &&
-                _matchesFeed(art, widget.settings.activeFeedId),
+                _matchesFeed(art, feedId),
           )
           .toList(growable: false);
-      if (pool.isEmpty) break;
 
-      final next = widget.tasteEngine.nextArtwork(
-        pool,
-        feedId: widget.settings.activeFeedId,
-        current: lastRef,
-      );
-      if (next == null || excludedIds.contains(next.id)) break;
+      while (_upcomingQueue.length < _lookaheadQueueLength &&
+          basePool.isNotEmpty) {
+        final pool = basePool
+            .where((art) => !excludedIds.contains(art.id))
+            .toList(growable: false);
+        if (pool.isEmpty) break;
 
-      _upcomingQueue.add(next);
-      excludedIds.add(next.id);
-      lastRef = next;
+        final next = widget.tasteEngine.nextArtwork(
+          pool,
+          feedId: feedId,
+          current: lastRef,
+        );
+        if (next == null || excludedIds.contains(next.id)) break;
+
+        _upcomingQueue.add(next);
+        excludedIds.add(next.id);
+        lastRef = next;
+      }
     }
 
     final activeIds = <String>{
@@ -727,6 +771,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
     if (!_shownRecordedForCurrent) {
       _shownRecordedForCurrent = true;
       widget.tasteEngine.recordShown(artwork);
+      // Kick off lookahead precaching & pool top-up once the hero image is on screen.
+      _fillUpcomingQueue();
+      _maybeTopUp();
     }
   }
 
@@ -846,9 +893,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
   void _openPlacard() {
     if (_currentArtwork == null || _hasOpenOverlay) return;
     _cancelPendingImageLoad();
+    _hoverControlsVisible.value = false;
     setState(() {
       _showPlacard = true;
-      _showHoverControls = false;
     });
     _cancelGalleryTimers();
   }
@@ -864,10 +911,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   void _openBottomShelf() {
     if (_showBottomShelf || _showExitDialog) return;
+    _hoverControlsVisible.value = false;
     setState(() {
       _showPlacard = false;
       _showBottomShelf = true;
-      _showHoverControls = false;
     });
     _cancelGalleryTimers();
   }
@@ -883,9 +930,9 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   void _openExitDialog() {
     if (_showExitDialog) return;
+    _hoverControlsVisible.value = false;
     setState(() {
       _showExitDialog = true;
-      _showHoverControls = false;
     });
     _cancelGalleryTimers();
   }
@@ -939,33 +986,30 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
   void _onPointerActivity() {
     if (_hasOpenOverlay || _currentArtwork == null) return;
-    if (!_showHoverControls) {
-      setState(() {
-        _showHoverControls = true;
-      });
+    final now = DateTime.now();
+    if (_hoverControlsVisible.value &&
+        _lastPointerActivityAt != null &&
+        now.difference(_lastPointerActivityAt!) < _pointerThrottle) {
+      return;
+    }
+    _lastPointerActivityAt = now;
+    if (!_hoverControlsVisible.value) {
+      _hoverControlsVisible.value = true;
     }
     _hoverHideTimer?.cancel();
     _hoverHideTimer = Timer(_hoverHideDuration, () {
-      if (mounted && _showHoverControls) {
-        setState(() {
-          _showHoverControls = false;
-        });
+      if (mounted && _hoverControlsVisible.value) {
+        _hoverControlsVisible.value = false;
       }
     });
   }
 
   void _showToast(String message, {IconData? icon}) {
     _toastTimer?.cancel();
-    setState(() {
-      _toastMessage = message;
-      _toastIcon = icon;
-    });
+    _toastNotifier.value = (message: message, icon: icon);
     _toastTimer = Timer(const Duration(seconds: 2), () {
       if (mounted) {
-        setState(() {
-          _toastMessage = null;
-          _toastIcon = null;
-        });
+        _toastNotifier.value = null;
       }
     });
   }
@@ -1083,20 +1127,31 @@ class _GalleryScreenState extends State<GalleryScreen> {
                       mode: widget.settings.locationPillMode,
                       transitionIndex: _transitionIndex,
                     ),
-                  if (_showHoverControls && !_hasOpenOverlay && artwork != null)
-                    _HoverControlsBar(
-                      isFavorite: widget.tasteEngine.isFavorite(artwork.id),
-                      onPrev: _goPrevious,
-                      onToggleFavorite: _toggleFavorite,
-                      onOpenInfo: _openPlacard,
-                      onOpenShelf: _openBottomShelf,
-                      onNext: () => _goNext(manual: true),
+                  if (!_hasOpenOverlay && artwork != null)
+                    ValueListenableBuilder<bool>(
+                      valueListenable: _hoverControlsVisible,
+                      builder: (context, visible, _) {
+                        if (!visible) return const SizedBox.shrink();
+                        return _HoverControlsBar(
+                          isFavorite: widget.tasteEngine.isFavorite(artwork.id),
+                          onPrev: _goPrevious,
+                          onToggleFavorite: _toggleFavorite,
+                          onOpenInfo: _openPlacard,
+                          onOpenShelf: _openBottomShelf,
+                          onNext: () => _goNext(manual: true),
+                        );
+                      },
                     ),
-                  if (_toastMessage != null)
-                    _ToastPill(
-                      message: _toastMessage!,
-                      icon: _toastIcon,
-                    ),
+                  ValueListenableBuilder<({String message, IconData? icon})?>(
+                    valueListenable: _toastNotifier,
+                    builder: (context, toast, _) {
+                      if (toast == null) return const SizedBox.shrink();
+                      return _ToastPill(
+                        message: toast.message,
+                        icon: toast.icon,
+                      );
+                    },
+                  ),
                   if (_showPlacard && artwork != null)
                     MuseumPlacard(
                       artwork: artwork,
@@ -1116,7 +1171,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
                     ),
                   if (_showExitDialog)
                     ExitDialog(
-                      onConfirmExit: () => widget.webOSPlatform.exitApp(),
+                      onConfirmExit: () {
+                        unawaited(widget.tasteEngine.flush());
+                        widget.webOSPlatform.exitApp();
+                      },
                       onCancel: _closeExitDialog,
                     ),
                 ],

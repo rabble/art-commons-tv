@@ -1,11 +1,26 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:commons_frame/models/artwork.dart';
 import 'package:commons_frame/models/catalog.dart';
 import 'package:commons_frame/services/feed_api_client.dart';
 import 'package:commons_frame/services/taste_store.dart';
+import 'package:flutter/foundation.dart' show kProfileMode, kReleaseMode;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+
+const int _starterIsolateThresholdBytes = 32768;
+
+Catalog _parseStarterCatalogString(String raw) {
+  final decoded = jsonDecode(raw);
+  if (decoded is! Map) {
+    throw const FormatException('Bundled starter catalog must be a JSON map');
+  }
+  return Catalog.fromJson(
+    Map<String, dynamic>.from(decoded),
+    source: CatalogSource.bundled,
+  );
+}
 
 /// Boots the gallery instantly from the bundled starter catalog and exposes
 /// the D1-backed `/api/feed` client used to top up the rolling pool.
@@ -20,6 +35,7 @@ class CatalogRepository {
     AssetBundle? assetBundle,
     Duration manifestTimeout = defaultManifestTimeout,
     Duration feedTimeout = defaultFeedTimeout,
+    this.offloadLargeJson = kReleaseMode || kProfileMode,
   })  : _cdnBaseUrl = cdnBaseUrl,
         _ownsHttpClient = httpClient == null,
         _cacheStore = cacheStore ?? InMemoryTasteStore(),
@@ -30,8 +46,11 @@ class CatalogRepository {
       httpClient: _httpClient,
       manifestTimeout: manifestTimeout,
       feedTimeout: feedTimeout,
+      offloadLargeJson: offloadLargeJson,
     );
   }
+
+  final bool offloadLargeJson;
 
   static const String starterAssetPath = 'assets/catalog/starter-catalog.json';
   static const String defaultCdnBaseUrl = String.fromEnvironment(
@@ -74,14 +93,10 @@ class CatalogRepository {
     }
 
     final starterRaw = await _assetBundle.loadString(starterAssetPath);
-    final decoded = jsonDecode(starterRaw);
-    if (decoded is! Map) {
-      throw const FormatException('Bundled starter catalog must be a JSON map');
+    if (offloadLargeJson && starterRaw.length > _starterIsolateThresholdBytes) {
+      return Isolate.run(() => _parseStarterCatalogString(starterRaw));
     }
-    return Catalog.fromJson(
-      Map<String, dynamic>.from(decoded),
-      source: CatalogSource.bundled,
-    );
+    return _parseStarterCatalogString(starterRaw);
   }
 
   /// Merges favorited works from the legacy cached catalog into the stored

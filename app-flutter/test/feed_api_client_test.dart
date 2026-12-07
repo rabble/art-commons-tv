@@ -95,6 +95,26 @@ void main() {
       final next = buildFeedUri('$_base/', 'for_you', limit: 60, cursor: 77);
       expect(next.toString(), startsWith('$_base/api/feed?'));
       expect(next.queryParameters['cursor'], equals('77'));
+      expect(next.queryParameters.containsKey('seed'), isFalse);
+
+      final seeded = buildFeedUri(
+        _base,
+        'for_you',
+        limit: 60,
+        seed: feedSeedBucketStride * 3,
+      );
+      expect(seeded.queryParameters['seed'], equals('${feedSeedBucketStride * 3}'));
+      expect(seeded.queryParameters.containsKey('cursor'), isFalse);
+
+      final both = buildFeedUri(
+        _base,
+        'for_you',
+        limit: 60,
+        cursor: 77,
+        seed: feedSeedBucketStride * 3,
+      );
+      expect(both.queryParameters['cursor'], equals('77'));
+      expect(both.queryParameters.containsKey('seed'), isFalse);
     });
 
     test('clamps limit into 1..120', () {
@@ -118,6 +138,7 @@ void main() {
       final fixture = jsonDecode(body) as Map<String, dynamic>;
       final client = FeedApiClient(
         baseUrl: _base,
+        offloadLargeJson: true,
         httpClient: MockClient((req) async => http.Response.bytes(
               utf8.encode(body),
               200,

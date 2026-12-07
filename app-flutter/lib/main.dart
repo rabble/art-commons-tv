@@ -74,10 +74,11 @@ class _CommonsFrameAppState extends State<CommonsFrameApp> {
   late final CatalogRepository _catalogRepository;
   late final bool _ownsCatalogRepository;
   late final TasteEngine _tasteEngine;
+  late final bool _ownsTasteEngine;
   late final WebOSPlatform _webOSPlatform;
+  late final ValueNotifier<FrameSettings> _settingsNotifier;
 
-  late FrameSettings _settings;
-  bool _hydrated = false;
+  String? _localeOverride;
 
   @override
   void initState() {
@@ -88,27 +89,30 @@ class _CommonsFrameAppState extends State<CommonsFrameApp> {
     _ownsCatalogRepository = widget.catalogRepository == null;
     _catalogRepository =
         widget.catalogRepository ?? CatalogRepository(cacheStore: _tasteStore);
+    _ownsTasteEngine = widget.tasteEngine == null;
     _tasteEngine = widget.tasteEngine ??
-        TasteEngine(store: _tasteStore, random: widget.tasteEngineRandom);
+        TasteEngine(
+          store: _tasteStore,
+          random: widget.tasteEngineRandom,
+          persistDebounce: const Duration(seconds: 3),
+        );
     _webOSPlatform = widget.webOSPlatform ?? WebOSPlatform();
-    _settings = _tasteStore.readSettingsSync();
 
-    unawaited(_hydratePlatformAndState());
-  }
-
-  Future<void> _hydratePlatformAndState() async {
-    final loadedSettings = await _tasteStore.loadSettings();
-    await _tasteEngine.load();
-
-    if (!mounted) return;
-    setState(() {
-      _settings = loadedSettings;
-      _hydrated = true;
-    });
+    // SharedPreferencesTasteStore and InMemoryTasteStore are synchronously
+    // hydrated at construction, so mount GalleryScreen on frame 1 with zero
+    // blank splash delay or redundant double JSON parsing.
+    final initialSettings = _tasteStore.readSettingsSync();
+    _settingsNotifier = ValueNotifier<FrameSettings>(initialSettings);
+    _localeOverride = initialSettings.localeOverride;
   }
 
   @override
   void dispose() {
+    _settingsNotifier.dispose();
+    if (_ownsTasteEngine) {
+      unawaited(_tasteEngine.flush());
+      _tasteEngine.dispose();
+    }
     if (_ownsCatalogRepository) {
       _catalogRepository.dispose();
     }
@@ -116,14 +120,18 @@ class _CommonsFrameAppState extends State<CommonsFrameApp> {
   }
 
   void _handleUpdateSettings(FrameSettings updated) {
-    setState(() {
-      _settings = updated;
-    });
+    final prevLocale = _localeOverride;
+    _settingsNotifier.value = updated;
+    if (updated.localeOverride != prevLocale) {
+      setState(() {
+        _localeOverride = updated.localeOverride;
+      });
+    }
     unawaited(_tasteStore.saveSettings(updated));
   }
 
   Locale? get _effectiveLocale {
-    final override = _settings.localeOverride;
+    final override = _localeOverride;
     if (override != null && override.isNotEmpty) {
       return WebOSPlatform.parseLocaleTag(override);
     }
@@ -142,17 +150,20 @@ class _CommonsFrameAppState extends State<CommonsFrameApp> {
       supportedLocales: AppLocalizations.supportedLocales,
       locale: _effectiveLocale,
       localeResolutionCallback: resolveSupportedLocale,
-      home: _hydrated
-          ? GalleryScreen(
-              catalogRepository: _catalogRepository,
-              tasteEngine: _tasteEngine,
-              webOSPlatform: _webOSPlatform,
-              settings: _settings,
-              onUpdateSettings: _handleUpdateSettings,
-              imageProviderBuilder:
-                  widget.imageProviderBuilder ?? defaultImageProviderBuilder,
-            )
-          : const ColoredBox(color: CommonsTheme.canvasBackground),
+      home: ValueListenableBuilder<FrameSettings>(
+        valueListenable: _settingsNotifier,
+        builder: (context, settings, _) {
+          return GalleryScreen(
+            catalogRepository: _catalogRepository,
+            tasteEngine: _tasteEngine,
+            webOSPlatform: _webOSPlatform,
+            settings: settings,
+            onUpdateSettings: _handleUpdateSettings,
+            imageProviderBuilder:
+                widget.imageProviderBuilder ?? defaultImageProviderBuilder,
+          );
+        },
+      ),
     );
   }
 }

@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 /// Uses Flutter's platform exit interface supplied by the TV embedder.
 /// Screensaver behavior belongs to LG's gallery configuration in appinfo.json.
 class WebOSPlatform {
+  static final RegExp _localeSplitPattern = RegExp(r'[-_]');
+
   /// Called after the app's native confirmation. Verify on the target LG SDK/TV.
   Future<void> exitApp() => SystemNavigator.pop();
 
@@ -15,7 +17,7 @@ class WebOSPlatform {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return null;
     final parts = trimmed
-        .split(RegExp(r'[-_]'))
+        .split(_localeSplitPattern)
         .where((part) => part.isNotEmpty)
         .toList(growable: false);
     if (parts.isEmpty) return null;

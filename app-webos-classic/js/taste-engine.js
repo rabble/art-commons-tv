@@ -116,15 +116,24 @@
     return Math.random;
   }
 
-  function createTasteEngine(storage, rng) {
+  function createTasteEngine(storage, rng, options) {
+    var opts = options && typeof options === 'object' ? options : {};
+    var persistDelayMs =
+      typeof opts.persistDelayMs === 'number' && opts.persistDelayMs > 0
+        ? opts.persistDelayMs
+        : 0;
     var nextRandom = resolveRng(rng);
     var favoriteIds = new Set();
     var hiddenIds = new Set();
     var recentSeenMicros = new Map();
     var seenSeq = new Map();
     var tagScores = new Map();
+    var featureTagCache = typeof WeakMap === 'function' ? new WeakMap() : null;
     var seqCounter = 0;
     var maxSeenMicros = 0;
+    var recentSeenOrdered = true;
+    var persistDirty = false;
+    var persistTimer = null;
 
     function readRawProfile() {
       if (!storage || typeof storage.getItem !== 'function') {
@@ -153,6 +162,7 @@
       tagScores.clear();
       seqCounter = 0;
       maxSeenMicros = 0;
+      recentSeenOrdered = true;
 
       if (!profile || typeof profile !== 'object') {
         return;
@@ -258,6 +268,15 @@
       if (excess <= 0) {
         return;
       }
+      if (recentSeenOrdered) {
+        var keys = recentSeenMicros.keys();
+        for (var k = 0; k < excess; k += 1) {
+          var oldestKey = keys.next().value;
+          recentSeenMicros.delete(oldestKey);
+          seenSeq.delete(oldestKey);
+        }
+        return;
+      }
       var entries = [];
       recentSeenMicros.forEach(function (micros, id) {
         entries.push([id, micros, seenSeq.has(id) ? seenSeq.get(id) : 0]);
@@ -280,17 +299,18 @@
       if (excess <= 0) {
         return;
       }
-      var oldest = [];
       var keys = tagScores.keys();
       for (var i = 0; i < excess; i += 1) {
-        oldest.push(keys.next().value);
-      }
-      for (var j = 0; j < oldest.length; j += 1) {
-        tagScores.delete(oldest[j]);
+        tagScores.delete(keys.next().value);
       }
     }
 
-    function persist() {
+    function persistNow() {
+      if (persistTimer !== null) {
+        clearTimeout(persistTimer);
+        persistTimer = null;
+      }
+      persistDirty = false;
       trimRecentSeen();
       trimTagScores();
       if (!storage || typeof storage.setItem !== 'function') {
@@ -303,26 +323,57 @@
       }
     }
 
+    function persist(immediate) {
+      trimRecentSeen();
+      trimTagScores();
+      if (!storage || typeof storage.setItem !== 'function') {
+        return;
+      }
+      if (immediate || persistDelayMs <= 0 || typeof setTimeout !== 'function') {
+        persistNow();
+        return;
+      }
+      persistDirty = true;
+      if (persistTimer !== null) {
+        clearTimeout(persistTimer);
+      }
+      persistTimer = setTimeout(function () {
+        persistTimer = null;
+        if (persistDirty) {
+          persistNow();
+        }
+      }, persistDelayMs);
+    }
+
+    function flush() {
+      if (persistDirty || persistTimer !== null) {
+        persistNow();
+      }
+    }
+
     function featureTagsFor(art) {
-      var seen = new Set();
       if (!art || typeof art !== 'object') {
         return [];
       }
+      if (featureTagCache && featureTagCache.has(art)) {
+        return featureTagCache.get(art);
+      }
+      var seen = new Set();
       if (Array.isArray(art.tags)) {
-        art.tags.forEach(function (raw) {
-          var norm = normalizeString(raw).toLowerCase();
-          if (norm.length > 0) {
-            seen.add(norm);
+        for (var i = 0; i < art.tags.length; i += 1) {
+          var normTag = normalizeString(art.tags[i]).toLowerCase();
+          if (normTag.length > 0) {
+            seen.add(normTag);
           }
-        });
+        }
       }
       if (Array.isArray(art.categories)) {
-        art.categories.forEach(function (cat) {
-          var norm = normalizeString(cat).toLowerCase();
-          if (norm.length > 0) {
-            seen.add('cat:' + norm);
+        for (var j = 0; j < art.categories.length; j += 1) {
+          var normCat = normalizeString(art.categories[j]).toLowerCase();
+          if (normCat.length > 0) {
+            seen.add('cat:' + normCat);
           }
-        });
+        }
       }
       var inst = getInstitutionSlug(art);
       if (inst.length > 0) {
@@ -336,7 +387,11 @@
       if (artist.length > 0 && artist !== 'unknown') {
         seen.add('artist:' + artist);
       }
-      return Array.from(seen);
+      var list = Array.from(seen);
+      if (featureTagCache) {
+        featureTagCache.set(art, list);
+      }
+      return list;
     }
 
     function adjustTags(art, delta) {
@@ -426,33 +481,38 @@
       return ids;
     }
 
-    function scoreArtwork(candidate, current) {
+    function scoreArtworkWithArtist(candidate, curArtist) {
       var tags = featureTagsFor(candidate);
       var avgAffinity = 0.0;
       if (tags.length > 0) {
         var sum = 0.0;
         for (var i = 0; i < tags.length; i += 1) {
           var t = tags[i];
-          sum += tagScores.has(t) ? tagScores.get(t) : 0.0;
+          var val = tagScores.get(t);
+          if (val !== undefined) {
+            sum += val;
+          }
         }
         avgAffinity = sum / tags.length;
       }
 
       var diversity = 0.0;
-      if (current && typeof current === 'object') {
-        var curArtist = normalizeString(current.artist).toLowerCase();
+      if (curArtist.length > 0 && curArtist !== 'unknown') {
         var candArtist = normalizeString(candidate.artist).toLowerCase();
-        if (
-          curArtist.length > 0 &&
-          curArtist !== 'unknown' &&
-          candArtist.length > 0 &&
-          candArtist !== 'unknown'
-        ) {
+        if (candArtist.length > 0 && candArtist !== 'unknown') {
           diversity = candArtist === curArtist ? SAME_ARTIST_PENALTY : DIFFERENT_ARTIST_BONUS;
         }
       }
 
       return avgAffinity + diversity;
+    }
+
+    function scoreArtwork(candidate, current) {
+      var curArtist =
+        current && typeof current === 'object'
+          ? normalizeString(current.artist).toLowerCase()
+          : '';
+      return scoreArtworkWithArtist(candidate, curArtist);
     }
 
     function selectCandidate(eligible, current) {
@@ -467,11 +527,15 @@
         return eligible[idx];
       }
 
+      var curArtist =
+        current && typeof current === 'object'
+          ? normalizeString(current.artist).toLowerCase()
+          : '';
       var best = eligible[0];
       var bestScore = -Infinity;
       for (var i = 0; i < eligible.length; i += 1) {
         var candidate = eligible[i];
-        var score = scoreArtwork(candidate, current) + nextRandom() * 0.0001;
+        var score = scoreArtworkWithArtist(candidate, curArtist) + nextRandom() * 0.0001;
         if (score > bestScore) {
           bestScore = score;
           best = candidate;
@@ -503,53 +567,58 @@
       },
       featureTagsFor: featureTagsFor,
       scoreArtwork: scoreArtwork,
+      flush: flush,
       recordLike: function (art) {
         if (!art || typeof art.id !== 'string') return;
         adjustTags(art, LIKE_DELTA);
         hiddenIds.delete(art.id);
         favoriteIds.add(art.id);
-        persist();
+        persist(true);
       },
       toggleFavorite: function (art) {
         if (!art || typeof art.id !== 'string') return false;
         if (favoriteIds.has(art.id)) {
           favoriteIds.delete(art.id);
-          persist();
+          persist(true);
           return false;
         }
         adjustTags(art, LIKE_DELTA);
         hiddenIds.delete(art.id);
         favoriteIds.add(art.id);
-        persist();
+        persist(true);
         return true;
       },
       recordDwell: function (art) {
         if (!art || typeof art.id !== 'string') return;
         adjustTags(art, DWELL_DELTA);
-        persist();
+        persist(false);
       },
       recordSkip: function (art) {
         if (!art || typeof art.id !== 'string') return;
         adjustTags(art, SKIP_DELTA);
-        persist();
+        persist(false);
       },
       recordHide: function (art) {
         if (!art || typeof art.id !== 'string') return;
         adjustTags(art, HIDE_DELTA);
         hiddenIds.add(art.id);
         favoriteIds.delete(art.id);
-        persist();
+        persist(true);
       },
       recordShown: function (art, nowOpt) {
         if (!art || typeof art.id !== 'string') return;
         var micros = toMicros(nowOpt, maxSeenMicros);
-        if (micros > maxSeenMicros) {
+        if (micros >= maxSeenMicros) {
           maxSeenMicros = micros;
+          recentSeenMicros.delete(art.id);
+          recentSeenMicros.set(art.id, micros);
+        } else {
+          recentSeenOrdered = false;
+          recentSeenMicros.set(art.id, micros);
         }
-        recentSeenMicros.set(art.id, micros);
         seqCounter += 1;
         seenSeq.set(art.id, seqCounter);
-        persist();
+        persist(false);
       },
       resetTasteProfile: function () {
         favoriteIds.clear();
@@ -559,7 +628,8 @@
         tagScores.clear();
         seqCounter = 0;
         maxSeenMicros = 0;
-        persist();
+        recentSeenOrdered = true;
+        persist(true);
       },
       nextArtwork: function (catalog, optionsOrFeedId, currentOpt) {
         var feedId = 'for_you';

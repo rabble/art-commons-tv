@@ -385,10 +385,20 @@ Future<void> _pumpGallery(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
-  await tester
-      .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-  await tester.pump();
-  await tester.pump();
+  for (var i = 0; i < 10; i++) {
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+    await tester.pump();
+    if (imageProviderBuilder != null) break;
+    final rawImages = tester.widgetList<RawImage>(
+      find.descendant(
+        of: find.byType(ArtworkFrame),
+        matching: find.byType(RawImage),
+      ),
+    );
+    if (rawImages.isEmpty || rawImages.first.image != null) break;
+  }
 }
 
 Future<void> _sendGoBack(WidgetTester tester) async {
@@ -1210,11 +1220,14 @@ void main() {
 
       // Default darkGallery mat uses darkened dominant color (HSL L <= 0.10).
       final darkMatColors = tester
-          .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
-          .map((c) => c.decoration)
-          .whereType<BoxDecoration>()
-          .map((d) => d.color)
-          .whereType<Color>()
+          .widgetList<ColoredBox>(
+            find.descendant(
+              of: find.byType(ArtworkFrame),
+              matching: find.byType(ColoredBox),
+            ),
+          )
+          .map((c) => c.color)
+          .where((c) => c != CommonsTheme.canvasBackground)
           .toList();
       expect(darkMatColors, isNotEmpty);
       expect(
@@ -1237,10 +1250,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 650));
 
       final linenColors = tester
-          .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
-          .map((c) => c.decoration)
-          .whereType<BoxDecoration>()
-          .map((d) => d.color)
+          .widgetList<ColoredBox>(
+            find.descendant(
+              of: find.byType(ArtworkFrame),
+              matching: find.byType(ColoredBox),
+            ),
+          )
+          .map((c) => c.color)
           .where((color) => color == CommonsTheme.warmLinenMat)
           .toList();
       expect(linenColors, isNotEmpty);
@@ -2048,8 +2064,8 @@ void main() {
       final preloadedOthersBeforeAdvance =
           requestedBeforeAdvance.where((id) => id != firstId).toSet();
 
-      // Lookahead queue of length 3 preloads 3 distinct upcoming artworks before ArrowRight.
-      expect(preloadedOthersBeforeAdvance.length, equals(3));
+      // Lookahead queue of length 2 preloads 2 distinct upcoming artworks before ArrowRight.
+      expect(preloadedOthersBeforeAdvance.length, equals(2));
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
@@ -2412,6 +2428,31 @@ void main() {
         tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id,
         equals('starter-renaissance'),
       );
+    });
+
+    test('defaultImageProviderBuilder downscales oversized matted portraits via ResizeImage',
+        () {
+      final widescreen = _makeArtwork(
+        id: 'wide-1080p',
+        title: 'Wide',
+        aspectClass: 'widescreen',
+        width: 1920,
+        height: 1080,
+      );
+      expect(defaultImageProviderBuilder(widescreen), isA<NetworkImage>());
+
+      final portrait = _makeArtwork(
+        id: 'portrait-1920h',
+        title: 'Tall Portrait',
+        aspectClass: 'portrait',
+        width: 1330,
+        height: 1920,
+      );
+      final provider = defaultImageProviderBuilder(portrait);
+      expect(provider, isA<ResizeImage>());
+      final resized = provider as ResizeImage;
+      expect(resized.height, equals(940));
+      expect(resized.width, isNull);
     });
   });
 }

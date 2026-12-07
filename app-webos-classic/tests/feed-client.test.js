@@ -138,6 +138,20 @@ test('buildFeedUrl encodes feed, limit and optional cursor', function () {
     Feed.buildFeedUrl(BASE, 'for_you', { cursor: null }),
     BASE + '/api/feed?feed=for_you&limit=60'
   );
+  assert.equal(
+    Feed.buildFeedUrl(BASE, 'for_you', { limit: 60, seed: 33554432 }),
+    BASE + '/api/feed?feed=for_you&limit=60&seed=33554432'
+  );
+  // Explicit cursor takes precedence over seed
+  assert.equal(
+    Feed.buildFeedUrl(BASE, 'for_you', { limit: 60, cursor: 99, seed: 33554432 }),
+    BASE + '/api/feed?feed=for_you&limit=60&cursor=99'
+  );
+  // Bucketed seeds are quantized to 128 ring buckets for Cloudflare edge caching
+  assert.equal(Feed.SEED_BUCKETS, 128);
+  assert.equal(Feed.pickBucketedSeed(function () { return 0; }), 0);
+  assert.equal(Feed.pickBucketedSeed(function () { return 0.5; }), 64 * Feed.SEED_BUCKET_STRIDE);
+  assert.equal(Feed.pickBucketedSeed(function () { return 0.999999; }), 127 * Feed.SEED_BUCKET_STRIDE);
 });
 
 test('fetchFeedPage drops one malformed artwork and keeps the other 59', async function () {
@@ -350,23 +364,26 @@ test('controller never issues two concurrent fetches', async function () {
   assert.equal(ctx.changes, 1);
 });
 
-test('controller pages with next_cursor, omits cursor on first page, and resets cursor on feed change', async function () {
+test('controller pages with next_cursor, sends bucketed seed on first page, and resets cursor on feed change', async function () {
   const urls = [];
   let n = 0;
   const ctx = makeController(function (url) {
     urls.push(url);
     n += 1;
     return Promise.resolve(jsonResponse(feedBody(makeIds('w' + n + '-', 60), 500 + n)));
+  }, {
+    random: function () { return 0.25; },
   });
+  const expectedSeed = 32 * Feed.SEED_BUCKET_STRIDE;
   await ctx.controller.maybeTopUp({ force: true });
   await ctx.controller.maybeTopUp({ force: true });
   ctx.feedId = 'cats:seascapes,landscapes';
   await ctx.controller.maybeTopUp({ force: true });
   await ctx.controller.maybeTopUp({ force: true });
   assert.deepEqual(urls, [
-    BASE + '/api/feed?feed=for_you&limit=60',
+    BASE + '/api/feed?feed=for_you&limit=60&seed=' + expectedSeed,
     BASE + '/api/feed?feed=for_you&limit=60&cursor=501',
-    BASE + '/api/feed?feed=cats%3Alandscapes%2Cseascapes&limit=60',
+    BASE + '/api/feed?feed=cats%3Alandscapes%2Cseascapes&limit=60&seed=' + expectedSeed,
     BASE + '/api/feed?feed=cats%3Alandscapes%2Cseascapes&limit=60&cursor=503',
   ]);
 });
@@ -489,6 +506,8 @@ test('feed change during an in-flight request does not apply the stale cursor an
     n += 1;
     if (n === 1) return first.promise;
     return Promise.resolve(jsonResponse(feedBody(makeIds('s' + n + '-', 60), 900 + n)));
+  }, {
+    random: function () { return 0; },
   });
   const p = ctx.controller.maybeTopUp({ force: true });
   ctx.feedId = 'cat:seascapes';
@@ -497,7 +516,7 @@ test('feed change during an in-flight request does not apply the stale cursor an
   await new Promise(function (r) { setTimeout(r, 0); });
   await ctx.controller.idle();
   assert.equal(urls.length, 2);
-  assert.equal(urls[1], BASE + '/api/feed?feed=cat%3Aseascapes&limit=60');
+  assert.equal(urls[1], BASE + '/api/feed?feed=cat%3Aseascapes&limit=60&seed=0');
   await ctx.controller.maybeTopUp({ force: true });
   assert.equal(urls[2], BASE + '/api/feed?feed=cat%3Aseascapes&limit=60&cursor=902');
 });
@@ -550,6 +569,8 @@ test('zero-gain backoff applies only to that feed, not the next one', async func
   const ctx = makeController(function (url) {
     urls.push(url);
     return Promise.resolve(jsonResponse(feedBody(makeIds('same', 5), 1)));
+  }, {
+    random: function () { return 0; },
   });
   await ctx.controller.maybeTopUp();
   await ctx.controller.maybeTopUp();
@@ -558,7 +579,7 @@ test('zero-gain backoff applies only to that feed, not the next one', async func
   ctx.feedId = 'cat:seascapes';
   assert.equal(await ctx.controller.maybeTopUp(), true);
   assert.equal(urls.length, 3);
-  assert.equal(urls[2], BASE + '/api/feed?feed=cat%3Aseascapes&limit=60');
+  assert.equal(urls[2], BASE + '/api/feed?feed=cat%3Aseascapes&limit=60&seed=0');
 });
 
 test('consecutive failures grow the backoff and success resets it', async function () {
