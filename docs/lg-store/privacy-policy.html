@@ -244,9 +244,9 @@
         webOS 6–25):
       </p>
       <ul>
-        <li><code>commons_frame.frame_settings.v1</code>: Rotation interval, mat style, landscape location pill mode, active feed, language choice, and OLED keep-awake toggle.</li>
+        <li><code>commons_frame.frame_settings.v1</code>: Rotation interval, mat style, landscape location pill mode, active feed and language choice.</li>
         <li><code>commons_frame.taste_profile.v1</code>: Locally liked artwork IDs, permanently hidden artwork IDs, recent artwork timestamps, and on-device tag affinity weights.</li>
-        <li><code>commons_frame.cached_catalog.v1</code> &amp; <code>commons_frame.cached_catalog_sha.v1</code>: Cached copy of the public-domain artwork catalog for instant offline startup.</li>
+        <li><code>commons_frame.favorites_snapshot.v1</code>: Public artwork metadata for offline favorites. Legacy full-catalog caches are removed on startup.</li>
       </ul>
       <p>
         This local data never leaves your TV. You can erase your taste profile at any time using
@@ -313,9 +313,9 @@
         <code>localStorage</code>)에만 저장합니다.
       </p>
       <ul>
-        <li><code>commons_frame.frame_settings.v1</code>: 작품 전환 간격, 매트 스타일, 풍경 위치 표시 방식, 선택한 피드, 언어 설정, OLED 화면 유지 여부.</li>
+        <li><code>commons_frame.frame_settings.v1</code>: 작품 전환 간격, 매트 스타일, 풍경 위치 표시 방식, 선택한 피드, 언어 설정.</li>
         <li><code>commons_frame.taste_profile.v1</code>: 즐겨찾기 작품 ID, 숨긴 작품 ID, 최근 감상 기록 및 기기 내 태그 선호 점수.</li>
-        <li><code>commons_frame.cached_catalog.v1</code> 및 <code>commons_frame.cached_catalog_sha.v1</code>: 빠른 실행 및 오프라인 감상을 위한 퍼블릭 도메인 작품 카탈로그 캐시.</li>
+        <li><code>commons_frame.favorites_snapshot.v1</code>: 오프라인 즐겨찾기를 위한 공개 작품 정보. 이전 버전의 전체 카탈로그 캐시는 앱 시작 시 삭제됩니다.</li>
       </ul>
       <p>
         이 데이터는 TV 외부로 전송되지 않으며, <strong>액자 설정 &rarr; 취향 프로필 초기화</strong>를

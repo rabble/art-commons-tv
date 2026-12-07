@@ -284,18 +284,6 @@ abstract class AppLocalizations {
   /// **'한국어'**
   String get languageKo;
 
-  /// No description provided for @settingsKeepawake.
-  ///
-  /// In en, this message translates to:
-  /// **'OLED Keep-Awake'**
-  String get settingsKeepawake;
-
-  /// No description provided for @settingsKeepawakeDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Prevent TV screensaver during gallery display'**
-  String get settingsKeepawakeDesc;
-
   /// No description provided for @settingsResetTaste.
   ///
   /// In en, this message translates to:

@@ -31,8 +31,6 @@
   "languageAuto": "시스템 기본값",
   "languageEn": "English",
   "languageKo": "한국어",
-  "settingsKeepawake": "OLED 화면 유지",
-  "settingsKeepawakeDesc": "갤러리 감상 중 TV 화면 보호기 작동 방지",
   "settingsResetTaste": "취향 프로필 초기화",
   "settingsResetTasteDesc": "좋아요, 숨긴 작품 및 학습된 취향 기록 삭제",
   "settingsResetConfirm": "초기화",

@@ -74,7 +74,7 @@ function createMockEl(doc, tag, id) {
   const el = {
     tagName: (tag || 'div').toUpperCase(),
     id: id || '',
-    className: '',
+    className: id === 'exit-overlay' ? 'overlay-backdrop is-hidden' : '',
     style: {},
     attributes: {},
     children: [],
@@ -136,6 +136,7 @@ function createMockEl(doc, tag, id) {
 
 function bootApp(options) {
   const timers = [];
+  const createdTags = [];
   const ids = {};
   const doc = {
     title: '',
@@ -144,7 +145,7 @@ function bootApp(options) {
       if (!ids[id]) ids[id] = createMockEl(doc, id.indexOf('img') !== -1 ? 'img' : 'div', id);
       return ids[id];
     },
-    createElement: function (tag) { return createMockEl(doc, tag, ''); },
+    createElement: function (tag) { createdTags.push(tag); return createMockEl(doc, tag, ''); },
     listeners: {},
     addEventListener: function (evt, fn) {
       if (!doc.listeners[evt]) doc.listeners[evt] = [];
@@ -170,6 +171,8 @@ function bootApp(options) {
     close: function () {},
     COMMONS_CDN_BASE_URL: options.base,
   };
+  if (options.platformBack) sandbox.PalmSystem = { platformBack: options.platformBack };
+  if (options.close) sandbox.close = options.close;
   if (options.fetch) sandbox.fetch = options.fetch;
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
@@ -196,6 +199,9 @@ function bootApp(options) {
   }
   return {
     timers: timers,
+    createdTags: createdTags,
+    hasShelfAction: function (id) { return !!findByFocusId(ids['shelf-overlay'], id); },
+    exitVisible: function () { return ids['exit-overlay'].className.indexOf('is-hidden') === -1; },
     sendKey: function (keyCode, keyName) {
       (doc.listeners.keydown || []).forEach(function (fn) {
         fn({ keyCode: keyCode, which: keyCode, key: keyName, preventDefault: function () {} });
@@ -446,4 +452,49 @@ test('a malformed legacy cache entry does not block rescuing the other favorites
   const snap = JSON.parse(storage.getItem('commons_frame.favorites_snapshot.v1'));
   assert.deepEqual(snap.map(function (a) { return a.id; }), ['legacy-good']);
   assert.equal(app.displayedSrc(), good.image_url);
+});
+
+
+test('TV root Back delegates once to webOS without an app exit popup', function () {
+  let systemBacks = 0;
+  const app = bootApp({ storage: createMemoryStorage(), base: '', platformBack: function () { systemBacks += 1; } });
+  app.sendKey(461, 'GoBack');
+  assert.equal(systemBacks, 1);
+  assert.equal(app.exitVisible(), false);
+});
+
+test('TV Back closes app overlays before delegating from the gallery', function () {
+  let systemBacks = 0;
+  const app = bootApp({ storage: createMemoryStorage(), base: '', platformBack: function () { systemBacks += 1; } });
+  app.sendKey(40, 'ArrowDown');
+  app.sendKey(461, 'GoBack');
+  assert.equal(systemBacks, 0);
+  app.sendKey(13, 'Enter');
+  app.sendKey(461, 'GoBack');
+  assert.equal(systemBacks, 0);
+  app.sendKey(461, 'GoBack');
+  assert.equal(systemBacks, 1);
+});
+
+test('desktop gallery keeps a cancellable exit confirmation', function () {
+  let closes = 0;
+  const app = bootApp({ storage: createMemoryStorage(), base: '', close: function () { closes += 1; } });
+  app.sendKey(27, 'Escape');
+  assert.equal(app.exitVisible(), true);
+  assert.equal(closes, 0);
+  app.sendKey(27, 'Escape');
+  assert.equal(app.exitVisible(), false);
+  assert.equal(closes, 0);
+});
+
+test('legacy keep_awake preference cannot start a video bypass or expose its switch', function () {
+  const storage = createMemoryStorage({
+    'commons_frame.frame_settings.v1': JSON.stringify({ keep_awake: true, rotation_seconds: 300 }),
+  });
+  const app = bootApp({ storage: storage, base: '' });
+  assert.equal(app.createdTags.includes('canvas'), false);
+  app.sendKey(40, 'ArrowDown');
+  assert.equal(app.hasShelfAction('settings-keepawake'), false);
+  app.loadCurrentImage();
+  assert.ok(app.timers.some(function (timer) { return timer.ms === 300000; }));
 });

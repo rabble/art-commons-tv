@@ -11,5 +11,12 @@
   "iconColor": "#121214",
   "bgColor": "#121214",
   "resolution": "1920x1080",
-  "disableBackHistoryAPI": true
+  "disableBackHistoryAPI": true,
+  "screenSaverProperties": {
+    "preferredType": 3
+  },
+  "useGalleryMode": true,
+  "requiredACG": [
+    "settings.query"
+  ]
 }

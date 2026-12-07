@@ -138,18 +138,6 @@ button:focus {
   object-fit: cover;
 }
 
-/* Keep-awake hidden video element */
-.keepalive-video {
-  position: fixed;
-  bottom: 0;
-  right: 0;
-  width: 2px;
-  height: 2px;
-  opacity: 0.001;
-  pointer-events: none;
-  z-index: 0;
-}
-
 /* Landscape location pill */
 .location-pill {
   position: absolute;

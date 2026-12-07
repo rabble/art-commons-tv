@@ -102,13 +102,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageKo => '한국어';
 
   @override
-  String get settingsKeepawake => 'OLED Keep-Awake';
-
-  @override
-  String get settingsKeepawakeDesc =>
-      'Prevent TV screensaver during gallery display';
-
-  @override
   String get settingsResetTaste => 'Reset Taste Profile';
 
   @override

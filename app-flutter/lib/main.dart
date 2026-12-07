@@ -77,7 +77,6 @@ class _CommonsFrameAppState extends State<CommonsFrameApp> {
   late final WebOSPlatform _webOSPlatform;
 
   late FrameSettings _settings;
-  Locale? _detectedSystemLocale;
   bool _hydrated = false;
 
   @override
@@ -100,13 +99,10 @@ class _CommonsFrameAppState extends State<CommonsFrameApp> {
   Future<void> _hydratePlatformAndState() async {
     final loadedSettings = await _tasteStore.loadSettings();
     await _tasteEngine.load();
-    final detectedLocale = await _webOSPlatform.detectSystemLocale();
-    await _webOSPlatform.enableKeepAwake(enabled: loadedSettings.keepAwake);
 
     if (!mounted) return;
     setState(() {
       _settings = loadedSettings;
-      _detectedSystemLocale = detectedLocale;
       _hydrated = true;
     });
   }
@@ -120,14 +116,10 @@ class _CommonsFrameAppState extends State<CommonsFrameApp> {
   }
 
   void _handleUpdateSettings(FrameSettings updated) {
-    final keepAwakeChanged = updated.keepAwake != _settings.keepAwake;
     setState(() {
       _settings = updated;
     });
     unawaited(_tasteStore.saveSettings(updated));
-    if (keepAwakeChanged) {
-      unawaited(_webOSPlatform.enableKeepAwake(enabled: updated.keepAwake));
-    }
   }
 
   Locale? get _effectiveLocale {
@@ -135,7 +127,8 @@ class _CommonsFrameAppState extends State<CommonsFrameApp> {
     if (override != null && override.isNotEmpty) {
       return WebOSPlatform.parseLocaleTag(override);
     }
-    return _detectedSystemLocale;
+    // Null lets Flutter follow system language changes while the app is alive.
+    return null;
   }
 
   @override

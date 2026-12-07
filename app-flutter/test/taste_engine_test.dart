@@ -416,7 +416,6 @@ void main() {
       expect(defaults.locationPillMode, equals(LocationPillMode.always));
       expect(defaults.localeOverride, isNull);
       expect(defaults.activeFeedId, equals('for_you'));
-      expect(defaults.keepAwake, isTrue);
       expect(FrameSettings.validRotationChoices,
           equals([60, 90, 120, 300, 900, 0]));
 
@@ -426,7 +425,6 @@ void main() {
         locationPillMode: LocationPillMode.fade15s,
         localeOverride: 'ko',
         activeFeedId: 'cat:ukiyo_e',
-        keepAwake: false,
       );
       final roundTrip = FrameSettings.fromJson(updated.toJson());
       expect(roundTrip, equals(updated));

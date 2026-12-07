@@ -31,8 +31,6 @@
   "languageAuto": "System Default",
   "languageEn": "English",
   "languageKo": "한국어",
-  "settingsKeepawake": "OLED Keep-Awake",
-  "settingsKeepawakeDesc": "Prevent TV screensaver during gallery display",
   "settingsResetTaste": "Reset Taste Profile",
   "settingsResetTasteDesc": "Clear likes, hidden works, and learned preferences",
   "settingsResetConfirm": "Reset Now",

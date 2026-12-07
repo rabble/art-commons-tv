@@ -774,7 +774,7 @@ test('ES2019 compatibility guard: app-webos-classic/js/*.js has zero ES2020+ syn
   });
 });
 
-test('app.js boots straight to art, handles remote keys, placard QR, Korean shelf, error skip, and LG Back exit', function () {
+test('app.js boots straight to art, handles remote keys, placard QR, Korean shelf, error skip, and desktop Back exit', function () {
   const jsDir = path.resolve(__dirname, '../js');
   const activeTimers = [];
   let timerSeq = 0;
@@ -945,6 +945,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
   deterministicMath.random = function () { return 0.9; };
 
   let platformBackCalls = 0;
+  let closeCalls = 0;
   const mockStorage = createMemoryStorage();
   const sandbox = {
     console: console,
@@ -993,7 +994,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
         platformBackCalls += 1;
       },
     },
-    close: function () {},
+    close: function () { closeCalls += 1; },
     COMMONS_CDN_BASE_URL: '',
   };
   sandbox.window = sandbox;
@@ -1073,7 +1074,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
     '아트 커먼즈 TV'
   );
 
-  // 6. LG webOS Back (461) closes Shelf -> second Back opens Exit Dialog -> confirm exits
+  // 6. Desktop Back closes Shelf -> second Back opens confirmation -> close directly.
   sendKey(461, 'GoBack');
   assert.equal(ids['shelf-overlay'].classList.contains('is-hidden'), true);
   assert.equal(ids['exit-overlay'].classList.contains('is-hidden'), true);
@@ -1088,7 +1089,8 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
   const exitConfirm = ids['exit-overlay'].querySelector('[data-focus-id="exit-confirm"]');
   assert.ok(exitConfirm !== null);
   exitConfirm.click();
-  assert.equal(platformBackCalls, 1);
+  assert.equal(closeCalls, 1);
+  assert.equal(platformBackCalls, 0);
 
   // 7. Image onerror silently advances to next artwork without skip penalty and caps loop
   sendKey(27, 'Escape');

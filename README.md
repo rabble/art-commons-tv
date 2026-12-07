@@ -38,7 +38,7 @@ Every artwork in Art Commons TV is verified **CC0 1.0** or **Public Domain**, re
 - **Launch Straight Into Art:** Boots immediately from a bundled 205-artwork curated CC0 catalog or local cache, then refreshes asynchronously from `https://media.artcommonstv.rabblelabs.com/catalog/manifest.json` with a 3-second timeout and 3-artwork lookahead preloading.
 - **16 Curated Visual Categories + 3 Smart Feeds:** `For You` (on-device taste weighted), `Favorites`, `New to You`, plus 16 categories from *Landscapes*, *National Parks & Wild Nature*, and *Night & Nocturnes* to *Japanese Woodblock Prints (Ukiyo-e)* and *Dutch & Flemish Masters*.
 - **Localized Landscape Location Pill:** Displays verified depicted places (e.g., *Yosemite Valley, California* / *요세미티 밸리, 캘리포니아*) enriched via Wikidata, alternating corners with micro pixel offsets.
-- **OLED Burn-In Safety by Default:** 90-second default auto-rotation, 1.2-second crossfades, OLED-safe Dark Gallery Mat (dominant-hue dark tint clamped below 10% HSL lightness), bounded decoded image caches, and configurable Keep-Awake.
+- **OLED Burn-In Safety by Default:** 90-second default auto-rotation, 1.2-second crossfades, OLED-safe Dark Gallery Mat (dominant-hue dark tint clamped below 10% HSL lightness), bounded decoded image caches, and LG's gallery screensaver mode (Type 3: gradual dimming and the system screensaver after 30 minutes).
 - **Zero-Server On-Device Taste Engine (`TasteEngine`):** Learns locally on your TV from **Like (`Up`)**, **Dwell (`>=75%` of rotation interval)**, **Fast Skip (`<12s`)**, and **Less like this** hides—with artist diversity and 20% serendipity jitter. Resettable anytime in Settings.
 - **Multilingual (`en` & `ko`) From Day One:** Canonical string catalog in `shared/l10n/strings.json` generating both Flutter `.arb` files and Classic JS bundles, using TV system CJK fonts.
 
@@ -48,7 +48,7 @@ Every artwork in Art Commons TV is verified **CC0 1.0** or **Public Domain**, re
 - **`Up`**: Save / Remove Favorite (heart toast + local taste boost)
 - **`Down`**: Open Bottom Shelf (Feeds, 16 Categories, 7 Museums, Frame Settings, About the Commons)
 - **`OK` / `Enter` / `Info`**: Toggle Museum Placard (Title, Artist, Date, Medium, Depicted Place, Collection, `CC0` / `PD` badge, QR code, and *Less like this*)
-- **`Back`**: Closes open overlay → on bare canvas, opens LG-compliant Exit Confirmation Dialog
+- **`Back`**: Closes open overlay → Classic TV delegates root Back to webOS; native Flutter and desktop preview use a confirmation before platform exit
 - **Magic Remote Pointer**: Reveals minimal corner controls for 4 seconds on pointer movement
 
 ---

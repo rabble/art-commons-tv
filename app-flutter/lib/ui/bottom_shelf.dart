@@ -366,48 +366,6 @@ class _BottomShelfState extends State<BottomShelf> {
                               ],
                             ),
 
-                            const SizedBox(height: 20),
-                            Wrap(
-                              spacing: 24,
-                              runSpacing: 16,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: <Widget>[
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      l10n.settingsKeepawake,
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
-                                        color: CommonsTheme.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      l10n.settingsKeepawakeDesc,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        color: CommonsTheme.textMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                CommonsFocusChip(
-                                  label: l10n.settingsKeepawake,
-                                  icon: widget.settings.keepAwake
-                                      ? Icons.bedtime_off_outlined
-                                      : Icons.bedtime_outlined,
-                                  selected: widget.settings.keepAwake,
-                                  onPressed: () => widget.onUpdateSettings(
-                                    widget.settings.copyWith(
-                                      keepAwake: !widget.settings.keepAwake,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-
                             const SizedBox(height: 18),
                             Wrap(
                               spacing: 24,

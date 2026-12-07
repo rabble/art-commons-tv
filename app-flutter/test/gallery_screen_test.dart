@@ -16,6 +16,7 @@ import 'package:commons_frame/services/webos_platform.dart';
 import 'package:commons_frame/ui/artwork_frame.dart';
 import 'package:commons_frame/ui/bottom_shelf.dart';
 import 'package:commons_frame/ui/exit_dialog.dart';
+import 'package:commons_frame/ui/gallery_screen.dart';
 import 'package:commons_frame/ui/landscape_location_pill.dart';
 import 'package:commons_frame/ui/museum_placard.dart';
 import 'package:commons_frame/ui/theme.dart';
@@ -121,21 +122,7 @@ class _FixedRandom implements Random {
 }
 
 class _FakeWebOSPlatform extends WebOSPlatform {
-  _FakeWebOSPlatform({this.systemLocale});
-
-  Locale? systemLocale;
-  int keepAwakeCalls = 0;
-  bool? lastKeepAwakeEnabled;
   int exitAppCalls = 0;
-
-  @override
-  Future<void> enableKeepAwake({bool enabled = true}) async {
-    keepAwakeCalls++;
-    lastKeepAwakeEnabled = enabled;
-  }
-
-  @override
-  Future<Locale?> detectSystemLocale() async => systemLocale;
 
   @override
   Future<void> exitApp() async {
@@ -342,7 +329,6 @@ class _StarterCatalogBundle extends CachingAssetBundle {
 }) _createHarness({
   Catalog? catalog,
   FrameSettings initialSettings = const FrameSettings(),
-  Locale? systemLocale,
   String cdnBaseUrl = '',
   http.Client? httpClient,
   TasteProfile? initialProfile,
@@ -367,7 +353,7 @@ class _StarterCatalogBundle extends CachingAssetBundle {
     store: store,
     random: _FixedRandom(doubleValue: 0.9, intValue: 0),
   );
-  final platform = _FakeWebOSPlatform(systemLocale: systemLocale);
+  final platform = _FakeWebOSPlatform();
   return (store: store, repo: repo, engine: engine, platform: platform);
 }
 
@@ -399,7 +385,8 @@ Future<void> _pumpGallery(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
-  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+  await tester
+      .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
   await tester.pump();
   await tester.pump();
 }
@@ -431,6 +418,80 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('CommonsFrame Gallery UI & 10-Foot Remote UX', () {
+    testWidgets('System Default follows a changed TV language', (tester) async {
+      _configureTvViewport(tester);
+      tester.binding.platformDispatcher.localesTestValue = [
+        const Locale('en', 'US')
+      ];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+      final h = _createHarness();
+      await tester.pumpWidget(CommonsFrameApp(
+        catalogRepository: h.repo,
+        tasteStore: h.store,
+        tasteEngine: h.engine,
+        webOSPlatform: WebOSPlatform(),
+        imageProviderBuilder: (_) => MemoryImage(_validPngBytes),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+          Localizations.localeOf(tester.element(find.byType(GalleryScreen)))
+              .languageCode,
+          'en');
+      tester.binding.platformDispatcher.localesTestValue = [
+        const Locale('ko', 'KR')
+      ];
+      await tester.pump();
+      await tester.pump();
+      expect(
+          Localizations.localeOf(tester.element(find.byType(GalleryScreen)))
+              .languageCode,
+          'ko');
+    });
+
+    testWidgets('legacy keep-awake does not expose a screensaver bypass',
+        (tester) async {
+      _configureTvViewport(tester);
+      final h = _createHarness(
+          initialSettings: FrameSettings.fromJson({
+        'keep_awake': true,
+        'rotation_seconds': 300,
+      }));
+      await _pumpGallery(tester,
+          repo: h.repo, store: h.store, engine: h.engine, platform: h.platform);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(find.text('OLED Keep-Awake'), findsNothing);
+      expect(h.store.readSettingsSync().rotationSeconds, 300);
+      expect(h.store.readSettingsSync().toJson().containsKey('keep_awake'),
+          isFalse);
+    });
+
+    test(
+        'platform exit uses the Flutter platform interface without a private app channel',
+        () async {
+      final privateCalls = <String>[];
+      final platformCalls = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const privateChannel = MethodChannel('org.commonsframe.tv/webos');
+      messenger.setMockMethodCallHandler(privateChannel, (call) async {
+        privateCalls.add(call.method);
+        return null;
+      });
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        platformCalls.add(call.method);
+        return null;
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(privateChannel, null);
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+      await WebOSPlatform().exitApp();
+      expect(privateCalls, isEmpty);
+      expect(platformCalls, contains('SystemNavigator.pop'));
+    });
+
     testWidgets('launches_straight_into_artwork_with_no_login',
         (WidgetTester tester) async {
       _configureTvViewport(tester);
@@ -457,10 +518,6 @@ void main() {
         PaintingBinding.instance.imageCache.maximumSizeBytes,
         equals(64 << 20),
       );
-
-      // OLED keep-awake invoked cleanly on launch.
-      expect(h.platform.keepAwakeCalls, greaterThanOrEqualTo(1));
-      expect(h.platform.lastKeepAwakeEnabled, isTrue);
 
       // Dark Gallery Mat computes low-luminance OLED-safe tint (HSL L <= 0.10).
       final matColor = computeDarkGalleryMatColor('#ffffff');
@@ -666,7 +723,11 @@ void main() {
     testWidgets('unsupported_system_locale_falls_back_to_english',
         (WidgetTester tester) async {
       _configureTvViewport(tester);
-      final h = _createHarness(systemLocale: const Locale('fr', 'FR'));
+      tester.binding.platformDispatcher.localesTestValue = [
+        const Locale('fr', 'FR')
+      ];
+      addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
+      final h = _createHarness();
 
       await _pumpGallery(
         tester,
@@ -1172,12 +1233,7 @@ void main() {
       );
     });
 
-    test('webos_platform_desktop_fallback_and_locale_parsing', () async {
-      final platform = WebOSPlatform();
-      // Method channel has no handler in test/desktop host; must not throw.
-      await platform.enableKeepAwake(enabled: true);
-      expect(await platform.detectSystemLocale(), isNull);
-
+    test('webos_platform_locale_parsing', () {
       expect(WebOSPlatform.parseLocaleTag('ko-KR'),
           equals(const Locale('ko', 'KR')));
       expect(WebOSPlatform.parseLocaleTag('en_US'),
@@ -1688,8 +1744,7 @@ void main() {
       final firstMixed =
           tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork;
       expect(
-        firstMixed.categories
-            .any((c) => c == 'landscapes' || c == 'ukiyo_e'),
+        firstMixed.categories.any((c) => c == 'landscapes' || c == 'ukiyo_e'),
         isTrue,
       );
 
@@ -1714,7 +1769,8 @@ void main() {
         seenIds.add(art.id);
         seenCategories.addAll(art.categories);
       }
-      expect(seenIds, containsAll(['land-yosemite', 'land-giverny', 'ukiyo-wave']));
+      expect(seenIds,
+          containsAll(['land-yosemite', 'land-giverny', 'ukiyo-wave']));
       expect(seenCategories, containsAll(['landscapes', 'ukiyo_e']));
 
       // Previous navigation inside cats: feed returns to previous matching item
@@ -1775,8 +1831,7 @@ void main() {
       expect(find.byType(ArtworkFrame), findsOneWidget);
     });
 
-    testWidgets(
-        'slow_next_image_keeps_current_artwork_visible_until_decoded',
+    testWidgets('slow_next_image_keeps_current_artwork_visible_until_decoded',
         (WidgetTester tester) async {
       _configureTvViewport(tester);
       PaintingBinding.instance.imageCache.clear();
@@ -1938,8 +1993,7 @@ void main() {
       expect(swappedHidden, isEmpty);
     });
 
-    testWidgets(
-        'lookahead_queue_precaches_exact_next_artwork_before_advance',
+    testWidgets('lookahead_queue_precaches_exact_next_artwork_before_advance',
         (WidgetTester tester) async {
       _configureTvViewport(tester);
       PaintingBinding.instance.imageCache.clear();
@@ -1967,9 +2021,8 @@ void main() {
       final firstId =
           tester.widget<ArtworkFrame>(find.byType(ArtworkFrame)).artwork.id;
       final requestedBeforeAdvance = List<String>.of(requestedIds);
-      final preloadedOthersBeforeAdvance = requestedBeforeAdvance
-          .where((id) => id != firstId)
-          .toSet();
+      final preloadedOthersBeforeAdvance =
+          requestedBeforeAdvance.where((id) => id != firstId).toSet();
 
       // Lookahead queue of length 3 preloads 3 distinct upcoming artworks before ArrowRight.
       expect(preloadedOthersBeforeAdvance.length, equals(3));
@@ -2061,14 +2114,15 @@ void main() {
       final feedRequests =
           requests.where((u) => u.path == '/api/feed').toList();
       expect(feedRequests, isNotEmpty);
-      expect(feedRequests.first.queryParameters['feed'], equals('cat:wildlife'));
+      expect(
+          feedRequests.first.queryParameters['feed'], equals('cat:wildlife'));
       expect(feedRequests.first.queryParameters['limit'], equals('60'));
       expect(
         feedRequests.first.queryParameters.containsKey('cursor'),
         isFalse,
       );
-      expect(requests.where((u) => u.path == '/api/manifest').length,
-          equals(1));
+      expect(
+          requests.where((u) => u.path == '/api/manifest').length, equals(1));
     });
 
     testWidgets('api_outage_keeps_playing_the_local_pool_without_retry_storm',

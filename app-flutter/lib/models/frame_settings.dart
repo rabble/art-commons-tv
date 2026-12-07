@@ -68,7 +68,6 @@ class FrameSettings {
     this.locationPillMode = LocationPillMode.always,
     this.localeOverride,
     this.activeFeedId = defaultFeedId,
-    this.keepAwake = true,
   });
 
   static const int defaultRotationSeconds = 90;
@@ -80,7 +79,6 @@ class FrameSettings {
   final LocationPillMode locationPillMode;
   final String? localeOverride;
   final String activeFeedId;
-  final bool keepAwake;
 
   FrameSettings copyWith({
     int? rotationSeconds,
@@ -89,7 +87,6 @@ class FrameSettings {
     String? localeOverride,
     bool clearLocaleOverride = false,
     String? activeFeedId,
-    bool? keepAwake,
   }) {
     return FrameSettings(
       rotationSeconds: rotationSeconds ?? this.rotationSeconds,
@@ -98,7 +95,6 @@ class FrameSettings {
       localeOverride:
           clearLocaleOverride ? null : (localeOverride ?? this.localeOverride),
       activeFeedId: activeFeedId ?? this.activeFeedId,
-      keepAwake: keepAwake ?? this.keepAwake,
     );
   }
 
@@ -109,7 +105,6 @@ class FrameSettings {
       'location_pill_mode': locationPillMode.name,
       'locale_override': localeOverride,
       'active_feed_id': activeFeedId,
-      'keep_awake': keepAwake,
     };
   }
 
@@ -144,16 +139,12 @@ class FrameSettings {
         ? rawFeed.trim()
         : defaultFeedId;
 
-    final rawKeepAwake = json['keep_awake'];
-    final keepAwake = rawKeepAwake is bool ? rawKeepAwake : true;
-
     return FrameSettings(
       rotationSeconds: rotationSeconds,
       matStyle: matStyle,
       locationPillMode: locationPillMode,
       localeOverride: localeOverride,
       activeFeedId: activeFeedId,
-      keepAwake: keepAwake,
     );
   }
 
@@ -165,8 +156,7 @@ class FrameSettings {
         other.matStyle == matStyle &&
         other.locationPillMode == locationPillMode &&
         other.localeOverride == localeOverride &&
-        other.activeFeedId == activeFeedId &&
-        other.keepAwake == keepAwake;
+        other.activeFeedId == activeFeedId;
   }
 
   @override
@@ -176,6 +166,5 @@ class FrameSettings {
         locationPillMode,
         localeOverride,
         activeFeedId,
-        keepAwake,
       );
 }

@@ -68,7 +68,6 @@
   var placardOverlayEl = document.getElementById('placard-overlay');
   var shelfOverlayEl = document.getElementById('shelf-overlay');
   var exitOverlayEl = document.getElementById('exit-overlay');
-  var keepaliveVideoEl = document.getElementById('keepalive-video');
 
   var storageRef = null;
   try {
@@ -106,13 +105,6 @@
       toast: null,
       cleanupSlot: null,
     },
-    keepalive: {
-      canvas: null,
-      ctx: null,
-      stream: null,
-      pulseTimer: null,
-      pulseFlip: false,
-    },
     upcomingQueue: [],
     preloadCache: {},
     feedController: null,
@@ -134,7 +126,6 @@
       locationPillMode: 'always',
       localeOverride: null,
       activeFeedId: 'for_you',
-      keepAwake: true,
     };
   }
 
@@ -167,7 +158,6 @@
         json.active_feed_id.trim().length > 0
         ? json.active_feed_id.trim()
         : defaults.activeFeedId;
-      var keep = typeof json.keep_awake === 'boolean' ? json.keep_awake : defaults.keepAwake;
 
       return {
         rotationSeconds: rot,
@@ -175,7 +165,6 @@
         locationPillMode: pill,
         localeOverride: locOv,
         activeFeedId: feed,
-        keepAwake: keep,
       };
     } catch (err) {
       return defaults;
@@ -193,7 +182,6 @@
           location_pill_mode: settings.locationPillMode,
           locale_override: settings.localeOverride,
           active_feed_id: settings.activeFeedId,
-          keep_awake: settings.keepAwake,
         })
       );
     } catch (err) {
@@ -1298,7 +1286,6 @@
       locationPillMode: hasOwn(patch, 'locationPillMode') ? patch.locationPillMode : prev.locationPillMode,
       localeOverride: hasOwn(patch, 'localeOverride') ? patch.localeOverride : prev.localeOverride,
       activeFeedId: hasOwn(patch, 'activeFeedId') ? patch.activeFeedId : prev.activeFeedId,
-      keepAwake: hasOwn(patch, 'keepAwake') ? patch.keepAwake : prev.keepAwake,
     };
     state.settings = next;
     saveSettings(next);
@@ -1311,9 +1298,6 @@
     }
     if (prev.locationPillMode !== next.locationPillMode || prev.localeOverride !== next.localeOverride) {
       renderLocationPill();
-    }
-    if (prev.keepAwake !== next.keepAwake) {
-      syncKeepAwake();
     }
     if (prev.localeOverride !== next.localeOverride) {
       document.title = t('app_title');
@@ -1722,34 +1706,6 @@
       });
     });
 
-    // Keep-awake row
-    var keepRow = document.createElement('div');
-    keepRow.className = 'setting-action-row';
-    var keepInfo = document.createElement('div');
-    keepInfo.className = 'setting-action-info';
-    var keepTitle = document.createElement('div');
-    keepTitle.className = 'setting-action-title';
-    keepTitle.textContent = t('settings_keepawake');
-    var keepDesc = document.createElement('div');
-    keepDesc.className = 'setting-action-desc';
-    keepDesc.textContent = t('settings_keepawake_desc');
-    keepInfo.appendChild(keepTitle);
-    keepInfo.appendChild(keepDesc);
-    keepRow.appendChild(keepInfo);
-    keepRow.appendChild(
-      makeChip({
-        label: t('settings_keepawake'),
-        icon: 'moon',
-        selected: state.settings.keepAwake,
-        focusId: 'settings-keepawake',
-        onClick: function () {
-          updateSettings({ keepAwake: !state.settings.keepAwake });
-          renderShelf('settings-keepawake');
-        },
-      })
-    );
-    settingsSec.appendChild(keepRow);
-
     // Reset taste row
     var resetRow = document.createElement('div');
     resetRow.className = 'setting-action-row';
@@ -1895,17 +1851,9 @@
 
   function exitApp() {
     try {
-      if (window.webOS && typeof window.webOS.platformBack === 'function') {
-        window.webOS.platformBack();
-        return;
-      }
-      if (window.PalmSystem && typeof window.PalmSystem.platformBack === 'function') {
-        window.PalmSystem.platformBack();
-        return;
-      }
       window.close();
     } catch (err) {
-      // Ignore desktop browser close restrictions
+      // Browsers may restrict closing a preview tab.
     }
   }
 
@@ -2015,75 +1963,6 @@
     }
   }
 
-  /* Configurable OLED Keep-Awake (Canvas captureStream -> silent muted video loop) */
-  function stopKeepAwake() {
-    if (state.keepalive.pulseTimer !== null) {
-      clearInterval(state.keepalive.pulseTimer);
-      state.keepalive.pulseTimer = null;
-    }
-    try {
-      keepaliveVideoEl.pause();
-    } catch (err) {
-      // Ignore
-    }
-    if (state.keepalive.stream && typeof state.keepalive.stream.getTracks === 'function') {
-      state.keepalive.stream.getTracks().forEach(function (track) {
-        track.stop();
-      });
-    }
-    state.keepalive.stream = null;
-    try {
-      keepaliveVideoEl.srcObject = null;
-    } catch (err) {
-      // Ignore
-    }
-  }
-
-  function startKeepAwake() {
-    stopKeepAwake();
-    try {
-      if (!state.keepalive.canvas) {
-        var c = document.createElement('canvas');
-        c.width = 2;
-        c.height = 2;
-        state.keepalive.canvas = c;
-        state.keepalive.ctx = c.getContext('2d');
-      }
-      var ctx = state.keepalive.ctx;
-      var drawFrame = function () {
-        if (!ctx) return;
-        state.keepalive.pulseFlip = !state.keepalive.pulseFlip;
-        ctx.fillStyle = state.keepalive.pulseFlip ? '#08080a' : '#09090b';
-        ctx.fillRect(0, 0, 2, 2);
-      };
-      drawFrame();
-
-      state.keepalive.pulseTimer = setInterval(drawFrame, 15000);
-
-      if (typeof state.keepalive.canvas.captureStream === 'function') {
-        var stream = state.keepalive.canvas.captureStream(1);
-        state.keepalive.stream = stream;
-        keepaliveVideoEl.muted = true;
-        keepaliveVideoEl.loop = true;
-        keepaliveVideoEl.srcObject = stream;
-        var playPromise = keepaliveVideoEl.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(function () {});
-        }
-      }
-    } catch (err) {
-      // Non-fatal on browsers/environments without captureStream
-    }
-  }
-
-  function syncKeepAwake() {
-    if (state.settings.keepAwake) {
-      startKeepAwake();
-    } else {
-      stopKeepAwake();
-    }
-  }
-
   function detectWebOSLocaleAsync() {
     try {
       if (window.webOS && window.webOS.service && typeof window.webOS.service.request === 'function') {
@@ -2128,6 +2007,10 @@
     }
     if (state.showPlacard) {
       closePlacard();
+      return;
+    }
+    if (window.PalmSystem && typeof window.PalmSystem.platformBack === 'function') {
+      window.webOS.platformBack();
       return;
     }
     openExitDialog();
@@ -2247,7 +2130,6 @@
   function boot() {
     document.title = t('app_title');
     wireEvents();
-    syncKeepAwake();
     detectWebOSLocaleAsync();
     rootEl.focus();
 
