@@ -483,6 +483,7 @@ def _cmd_sync_d1(args: argparse.Namespace) -> int:
                 version=version,
                 full=args.full,
                 include_unuploaded=args.include_unuploaded,
+                require_llm_tags=not args.allow_untagged,
                 wrangler=shlex.split(args.wrangler),
             )
         except ValueError as exc:
@@ -500,6 +501,43 @@ def _cmd_sync_d1(args: argparse.Namespace) -> int:
             "(run publish-r2, or --include-unuploaded for a local smoke test)"
         )
     return 0
+
+
+def _cmd_llm_tag(args: argparse.Namespace) -> int:
+    from commons_pipeline.llm_tag import DEFAULT_GATEWAY_URL, LLMTagger, run_llm_tagging
+
+    _configure_logging()
+    api_key = os.environ.get("LUNAROUTE_API_KEY", "").strip()
+    if not api_key:
+        raise SystemExit("LUNAROUTE_API_KEY is required (put it in the repo .env)")
+    base_url = os.environ.get("LUNAROUTE_BASE_URL", "").strip() or DEFAULT_GATEWAY_URL
+    tagger = LLMTagger(api_key=api_key, base_url=base_url, model=args.model)
+    statuses = tuple(s.strip() for s in args.statuses.split(",") if s.strip())
+
+    def fetch_thumb(url: str, dest: Path) -> bool:
+        try:
+            resp = httpx.get(url, headers={"User-Agent": DEFAULT_USER_AGENT}, timeout=30.0, follow_redirects=True)
+            resp.raise_for_status()
+            dest.write_bytes(resp.content)
+            return True
+        except httpx.HTTPError:
+            return False
+
+    with StateDB(args.state_db) as state:
+        stats = run_llm_tagging(
+            state,
+            Path(args.build_dir),
+            tagger,
+            statuses=statuses,
+            workers=args.workers,
+            limit=args.limit,
+            thumb_fetcher=fetch_thumb,
+        )
+    print(
+        f"llm-tag ({args.model}): tagged={stats.tagged} rejected={stats.rejected} kept={stats.kept} "
+        f"failed={stats.failed} missing_thumb={stats.missing_thumb} usage={tagger.usage}"
+    )
+    return 0 if not stats.failed else 2
 
 
 def _cmd_export_v1(args: argparse.Namespace) -> int:
@@ -676,6 +714,22 @@ def _add_bulk_parsers(sub: argparse._SubParsersAction) -> None:
     p_r2.add_argument("--catalog-version", type=int, default=1, help="Catalog version for --with-catalog")
     p_r2.set_defaults(func=_cmd_publish_r2)
 
+    p_tag = sub.add_parser(
+        "llm-tag",
+        help="Assign categories with a vision LLM (LunaRoute) and reject non-wall-worthy works (resumable)",
+    )
+    _add_state_db_arg(p_tag)
+    p_tag.add_argument("--build-dir", default=str(DEFAULT_BULK_BUILD_DIR), help="Build dir containing art/<id>/thumb.webp")
+    p_tag.add_argument("--model", default="glm-5.3-vision", help="Gateway model id (default glm-5.3-vision)")
+    p_tag.add_argument("--workers", type=int, default=4, help="Concurrent requests (429s back off all workers)")
+    p_tag.add_argument("--limit", type=int, default=None, help="Tag at most N works this run")
+    p_tag.add_argument(
+        "--statuses",
+        default="transcoded",
+        help="Comma-separated work statuses to tag (default transcoded; e.g. transcoded,uploaded)",
+    )
+    p_tag.set_defaults(func=_cmd_llm_tag)
+
     p_d1 = sub.add_parser("sync-d1", help="Write D1 seed SQL chunks and apply them with wrangler (resumable)")
     _add_state_db_arg(p_d1)
     p_d1.add_argument("--out-dir", default=str(DEFAULT_D1_SQL_DIR), help="Directory for chunk-NNNNN.sql files")
@@ -693,6 +747,11 @@ def _add_bulk_parsers(sub: argparse._SubParsersAction) -> None:
         "--include-unuploaded",
         action="store_true",
         help="local/emit-only: also sync built works not yet uploaded to R2 (smoke tests only)",
+    )
+    p_d1.add_argument(
+        "--allow-untagged",
+        action="store_true",
+        help="Also sync bulk-built works that have not been through llm-tag (not recommended)",
     )
     p_d1.add_argument(
         "--wrangler",

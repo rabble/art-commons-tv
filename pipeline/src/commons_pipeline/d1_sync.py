@@ -175,6 +175,7 @@ def sync_d1(
     runner: Runner = subprocess.run,
     full: bool = False,
     include_unuploaded: bool = False,
+    require_llm_tags: bool = True,
     wrangler_cwd: Path | None = None,
     wrangler: Sequence[str] = ("wrangler",),
 ) -> SyncResult:
@@ -189,6 +190,9 @@ def sync_d1(
     Only works already on R2 (`r2_uploaded=1`) are synced, so D1 never points at missing images.
     ``include_unuploaded`` (local/emit-only only) also takes built-but-not-uploaded works, for
     local smoke tests before any R2 upload.
+
+    ``require_llm_tags`` (default on) holds back bulk-built works that have not been through
+    ``llm-tag`` yet, so rule-classifier categories never reach D1. Imported works are exempt.
     """
     if mode not in ("local", "remote", "emit-only"):
         raise ValueError(f"Unknown mode {mode!r}")
@@ -225,7 +229,12 @@ def sync_d1(
             logger.info(
                 "sync-d1: skipping %d built works not yet on R2 (run publish-r2 first)", result.skipped_unuploaded
             )
-    for row in state.iter_pending_d1(target=target, include_synced=full, include_unuploaded=include_unuploaded):
+    for row in state.iter_pending_d1(
+        target=target,
+        include_synced=full,
+        include_unuploaded=include_unuploaded,
+        require_llm_tags=require_llm_tags,
+    ):
         art = row.curated()
         rand_key = row.rand_key if row.rand_key is not None else state.assign_rand_key(row.id)
         buffer.append(render_artwork_sql(art, rand_key, row.created_at or fallback_created_at))

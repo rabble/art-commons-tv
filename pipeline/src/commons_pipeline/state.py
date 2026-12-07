@@ -48,6 +48,14 @@ CREATE TABLE IF NOT EXISTS works (
 );
 CREATE INDEX IF NOT EXISTS idx_works_status_inst ON works(status, institution_slug);
 CREATE INDEX IF NOT EXISTS idx_works_publish ON works(r2_uploaded, d1_synced);
+CREATE TABLE IF NOT EXISTS llm_tags (
+  id TEXT PRIMARY KEY,
+  model TEXT NOT NULL,
+  categories_json TEXT NOT NULL,
+  wall_worthy INTEGER NOT NULL,
+  reason TEXT,
+  tagged_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS wikidata_cache (
   key TEXT PRIMARY KEY,
   value_json TEXT NOT NULL,
@@ -340,6 +348,7 @@ class StateDB:
         target: D1Target = "remote",
         include_synced: bool = False,
         include_unuploaded: bool = False,
+        require_llm_tags: bool = False,
         limit: int | None = None,
     ) -> Iterator[WorkRow]:
         """Uploaded works not yet synced to the given D1 target (or all uploaded works).
@@ -353,6 +362,10 @@ class StateDB:
             where = "r2_uploaded = 1 AND curated_json IS NOT NULL AND status IN ('uploaded', 'd1_synced')"
         if not include_synced:
             where += " AND d1_local_synced = 0" if target == "local" else " AND d1_synced = 0"
+        if require_llm_tags:
+            # Works built by the bulk pipeline must be LLM-tagged; imported works (no raw_json)
+            # carry curated categories already.
+            where += " AND (raw_json IS NULL OR id IN (SELECT id FROM llm_tags))"
         return self._iter_where(where, (), limit)
 
     def mark_d1_synced(self, ids: Iterable[str], *, target: D1Target = "remote") -> None:
@@ -383,6 +396,66 @@ class StateDB:
         for status, inst, n in rows:
             out.setdefault(status, {})[inst] = n
         return out
+
+    # -- LLM tags -------------------------------------------------------------------
+
+    def iter_untagged(self, statuses: Iterable[str], limit: int | None = None) -> Iterator[WorkRow]:
+        """Works in ``statuses`` with curated metadata and no LLM tag record yet."""
+        statuses = tuple(statuses)
+        marks = ", ".join("?" for _ in statuses)
+        where = f"status IN ({marks}) AND curated_json IS NOT NULL AND id NOT IN (SELECT id FROM llm_tags)"
+        return self._iter_where(where, statuses, limit)
+
+    def llm_tag_for(self, artwork_id: str) -> dict | None:
+        with self._lock:
+            found = self.conn.execute(
+                "SELECT model, categories_json, wall_worthy, reason, tagged_at FROM llm_tags WHERE id = ?",
+                (artwork_id,),
+            ).fetchone()
+        if not found:
+            return None
+        model, cats, worthy, reason, at = found
+        return {"model": model, "categories": json.loads(cats), "wall_worthy": bool(worthy), "reason": reason, "tagged_at": at}
+
+    def apply_llm_tags(
+        self, artwork_id: str, model: str, categories: list[str], wall_worthy: bool, reason: str
+    ) -> str:
+        """Record an LLM tagging result and apply it. Returns 'tagged', 'rejected' or 'kept'.
+
+        Usable categories replace the curated ones and re-queue the work for both D1 targets.
+        A not-wall-worthy verdict rejects works that are not yet live; works already uploaded
+        or synced are left as they are (removal from D1 is a manual decision) -> 'kept'.
+        """
+        now = utc_now_iso()
+        with self._lock:
+            row = self.get(artwork_id)
+            if row is None or row.curated_json is None:
+                raise KeyError(artwork_id)
+            self.conn.execute(
+                "INSERT OR REPLACE INTO llm_tags (id, model, categories_json, wall_worthy, reason, tagged_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (artwork_id, model, json.dumps(categories), int(wall_worthy), reason, now),
+            )
+            if wall_worthy and categories:
+                curated = row.curated().model_copy(update={"categories": categories})
+                curated = CuratedArtwork.model_validate(curated.model_dump())
+                self.conn.execute(
+                    "UPDATE works SET curated_json = ?, d1_synced = 0, d1_local_synced = 0, "
+                    "status = CASE WHEN status = 'd1_synced' THEN 'uploaded' ELSE status END, "
+                    "updated_at = ? WHERE id = ?",
+                    (_curated_to_json(curated), now, artwork_id),
+                )
+                outcome = "tagged"
+            elif not row.r2_uploaded and not row.d1_synced:
+                self.conn.execute(
+                    "UPDATE works SET status = 'rejected', error = ?, updated_at = ? WHERE id = ?",
+                    (f"llm: not wall-worthy ({reason})"[:500], now, artwork_id),
+                )
+                outcome = "rejected"
+            else:
+                outcome = "kept"
+            self._commit()
+        return outcome
 
     # -- rand_key -------------------------------------------------------------------
 

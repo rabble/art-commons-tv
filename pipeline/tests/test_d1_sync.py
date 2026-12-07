@@ -306,6 +306,12 @@ def test_include_unuploaded_for_local_smoke_only(tmp_path: Path) -> None:
         result = sync_d1(db, tmp_path / "sql", mode="local", version=1, runner=runner, wrangler_cwd=tmp_path)
         assert (result.synced, result.skipped_unuploaded) == (1, 1)
 
+        # Bulk-built works are held back until llm-tag has categorised them...
+        result = sync_d1(
+            db, tmp_path / "sql", mode="local", version=1, runner=runner, wrangler_cwd=tmp_path, include_unuploaded=True
+        )
+        assert (result.synced, result.skipped_unuploaded) == (0, 0)
+        db.apply_llm_tags("nga-9", "test-model", ["landscapes"], True, "")
         result = sync_d1(
             db, tmp_path / "sql", mode="local", version=1, runner=runner, wrangler_cwd=tmp_path, include_unuploaded=True
         )
