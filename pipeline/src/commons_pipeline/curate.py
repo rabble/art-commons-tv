@@ -630,8 +630,8 @@ _CATEGORY_RULES: tuple[tuple[CategorySlug, re.Pattern[str]], ...] = (
 )
 
 
-def classify_categories(work: RawWork) -> list[CategorySlug]:
-    """Map museum metadata onto one or more canonical Commons Frame category slugs."""
+def match_category_rules(work: RawWork) -> list[CategorySlug]:
+    """Categories whose metadata rules match, with no fallback (may be empty)."""
     text = " ".join(
         [
             work.title,
@@ -653,7 +653,13 @@ def classify_categories(work: RawWork) -> list[CategorySlug]:
     for slug, pattern in _CATEGORY_RULES:
         if slug not in matched and pattern.search(text):
             matched.append(slug)
+    valid_set = set(CATEGORY_SLUGS)
+    return [slug for slug in matched if slug in valid_set]
 
+
+def classify_categories(work: RawWork) -> list[CategorySlug]:
+    """Map museum metadata onto one or more canonical Commons Frame category slugs."""
+    matched = match_category_rules(work)
     if not matched:
         if work.institution_slug in ("nps", "loc"):
             matched.extend(["national_parks", "landscapes"])

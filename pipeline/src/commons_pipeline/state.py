@@ -23,6 +23,7 @@ STATUSES: tuple[str, ...] = (
     "uploaded",
     "d1_synced",
     "failed",
+    "deferred",  # held back by select-balanced; revived by a later, larger selection
 )
 BUILT_STATUSES: tuple[str, ...] = ("transcoded", "uploaded", "d1_synced")
 D1Target = Literal["local", "remote"]
@@ -325,8 +326,11 @@ class StateDB:
 
     # -- publish -------------------------------------------------------------------
 
-    def iter_pending_upload(self, limit: int | None = None) -> Iterator[WorkRow]:
-        return self._iter_where("status = 'transcoded' AND r2_uploaded = 0", (), limit)
+    def iter_pending_upload(self, limit: int | None = None, *, require_llm_tags: bool = False) -> Iterator[WorkRow]:
+        where = "status = 'transcoded' AND r2_uploaded = 0"
+        if require_llm_tags:
+            where += " AND (raw_json IS NULL OR id IN (SELECT id FROM llm_tags))"
+        return self._iter_where(where, (), limit)
 
     def mark_uploaded(self, ids: Iterable[str]) -> None:
         now = utc_now_iso()
@@ -396,6 +400,16 @@ class StateDB:
         for status, inst, n in rows:
             out.setdefault(status, {})[inst] = n
         return out
+
+    def set_status_many(self, ids: Iterable[str], status: str) -> None:
+        if status not in STATUSES:
+            raise ValueError(status)
+        now = utc_now_iso()
+        with self._lock:
+            self.conn.executemany(
+                "UPDATE works SET status = ?, updated_at = ? WHERE id = ?", [(status, now, i) for i in ids]
+            )
+            self._commit()
 
     # -- LLM tags -------------------------------------------------------------------
 

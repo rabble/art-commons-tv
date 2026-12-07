@@ -162,8 +162,12 @@ def publish_pending(
     prune_uploaded: bool = False,
     uploader: Uploader | None = None,
     batch_size: int = 200,
+    require_llm_tags: bool = False,
 ) -> PublishResult:
     """Upload `art/<id>/{display,thumb}.webp` for every transcoded, not-yet-uploaded work.
+
+    With ``require_llm_tags`` (the CLI default) bulk-built works must have been through
+    ``llm-tag`` first, matching the sync-d1 gate.
 
     A work counts as uploaded only when both objects succeed. Successes are marked
     `r2_uploaded=1` in batches of ``batch_size`` (and on any exit, including Ctrl-C), so a re-run
@@ -214,7 +218,7 @@ def publish_pending(
             return None
         return exc
 
-    pending_rows = (row.id for row in state.iter_pending_upload())
+    pending_rows = (row.id for row in state.iter_pending_upload(require_llm_tags=require_llm_tags))
     pool = cf.ThreadPoolExecutor(max_workers=workers, thread_name_prefix="publish-r2")
     pending: dict[cf.Future[str], str] = {}
     try:

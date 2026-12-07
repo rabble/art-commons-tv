@@ -456,6 +456,7 @@ def _cmd_publish_r2(args: argparse.Namespace) -> int:
             workers=args.workers,
             prune_uploaded=args.prune_uploaded,
             uploader=uploader,
+            require_llm_tags=not args.allow_untagged,
         )
         print(f"publish-r2: uploaded={result.uploaded} failed={len(result.failed)}")
         for artwork_id in result.failed[:20]:
@@ -538,6 +539,18 @@ def _cmd_llm_tag(args: argparse.Namespace) -> int:
         f"failed={stats.failed} missing_thumb={stats.missing_thumb} usage={tagger.usage}"
     )
     return 0 if not stats.failed else 2
+
+
+def _cmd_select_balanced(args: argparse.Namespace) -> int:
+    from commons_pipeline.balance import select_for_build, select_for_publish
+
+    with StateDB(args.state_db) as state:
+        fn = select_for_build if args.stage == "build" else select_for_publish
+        result = fn(state, args.target)
+    print(f"select-balanced ({args.stage}): selected={result.selected} deferred={result.deferred}")
+    for cat, n in sorted((result.by_category or {}).items(), key=lambda kv: -kv[1]):
+        print(f"  {cat:18} {n}")
+    return 0
 
 
 def _cmd_export_v1(args: argparse.Namespace) -> int:
@@ -707,6 +720,11 @@ def _add_bulk_parsers(sub: argparse._SubParsersAction) -> None:
     )
     p_r2.add_argument("--prune-uploaded", action="store_true", help="Delete local WebPs once marked uploaded")
     p_r2.add_argument(
+        "--allow-untagged",
+        action="store_true",
+        help="Also upload bulk-built works that have not been through llm-tag",
+    )
+    p_r2.add_argument(
         "--with-catalog",
         action="store_true",
         help="Also upload catalog/artworks-v<N>.json and catalog/manifest.json from --build-dir (see export-v1)",
@@ -729,6 +747,15 @@ def _add_bulk_parsers(sub: argparse._SubParsersAction) -> None:
         help="Comma-separated work statuses to tag (default transcoded; e.g. transcoded,uploaded)",
     )
     p_tag.set_defaults(func=_cmd_llm_tag)
+
+    p_bal = sub.add_parser(
+        "select-balanced",
+        help="Pick a category-balanced subset to build (rule signal) or publish (LLM tags); defer the rest",
+    )
+    _add_state_db_arg(p_bal)
+    p_bal.add_argument("--stage", choices=("build", "publish"), required=True)
+    p_bal.add_argument("--target", type=int, required=True, help="Number of works to keep selected")
+    p_bal.set_defaults(func=_cmd_select_balanced)
 
     p_d1 = sub.add_parser("sync-d1", help="Write D1 seed SQL chunks and apply them with wrangler (resumable)")
     _add_state_db_arg(p_d1)
