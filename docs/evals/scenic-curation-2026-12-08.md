@@ -57,3 +57,21 @@ Read-only independent review recommended approval with no blocking findings.
 The corrected IPK was installed on the physical Classic TV; its runtime reports
 203 starter works, neither excluded ID in that bundle, and a loaded artwork image.
 Flutter physical testing remains pending LG's app.
+
+## Applied correction
+
+The two exclusions were applied to remote D1 and local pipeline state. Remote counts
+are 203 artworks and 23 NPS works, with zero artwork/category rows for either excluded
+ID. Public v1 catalog and manifest both contain/count 203, and their SHA-256 matches.
+The deployed browser starter also contains 203 works. Cloudflare Worker version
+48ae8149-c519-4e19-836a-3364eac3801e serves the correction; its 21 tests passed.
+
+The physical TV was reloaded after the remote correction and displayed artwork with
+the 203-work starter and original frame settings. The installed IPK SHA-256 is
+2bae688a7fafd0d49aa55ff4fa8683afb90ce505a2593bae694de7d5d78ef4b6.
+
+A background review began with 347 staged NPS works and fixed cutoff
+2026-12-07T21:25:21Z. Its resumable status, PID and log are review-status.json,
+review.pid and review.log in the local evidence directory. It does not publish new
+artworks. Review completion and final retained counts must be read from that status;
+this report does not claim the background review has finished.
