@@ -16,7 +16,7 @@
 | Update and settings | Passed for settings | Updated installed app and relaunched; System Default language, 60-second rotation and New to You remained selected. Existing favorites were empty at update; nonempty favorites across package update are not claimed |
 | Art rendering | Passed for sampled works | TV screenshots and natural image dimensions; current app ready and gallery visible. Owner visually confirmed |
 | Placard and QR rendering | Passed | Inspector-delivered OK opened metadata and SVG QR with Close focused; phone scanning remains pending |
-| Overlay Back/focus | Passed via inspector input | Back closed placard/shelf and returned focus to gallery-root; physical remote confirmation recorded separately below |
+| Overlay Back/focus and root exit | Passed on tested TV | Inspector verified overlay dismissal/focus; owner confirmed physical OK/Info, Back, native LG exit prompt and cancellation sequence below |
 | English/Korean | Passed for app override | Korean characters rendered without missing-glyph boxes in TV capture. Korean override and paused rotation persisted across actual close/relaunch; then original preferences restored |
 | Favorite persistence | Passed across close/relaunch | Added one test favorite, observed snapshot and 1920px image, closed/relaunched app with LG CLI; favorite and image returned. Test favorite removed afterward |
 | Offline/reconnect | Passed for cached favorite | CDP app-scoped offline emulation: navigator.onLine false, API request failed ERR_INTERNET_DISCONNECTED, cached favorite stayed visible after reload. Restoring network and reloading returned online art. TV-wide network disconnect and an uncached-image cold boot remain separate checks |
@@ -29,7 +29,7 @@
 
 ## Physical remote confirmation
 
-Pending owner response to the requested real-remote sequence: OK/Info opens placard; Back closes it; root Back opens LG's system exit prompt; cancelling returns to the gallery. Do not mark these native system interactions passed solely from inspector-driven key events.
+Passed on the physical remote, confirmed by the owner on 2026-12-08: OK/Info opens the placard; Back closes it; root Back opens LG's system exit prompt; cancelling returns to the gallery. This is owner-observed physical-device evidence in addition to the inspector checks. It covers this sequence on the tested webOS 6.6 TV; actual Magic Remote pointer ergonomics, other OS families and unattended soak remain separate checks.
 
 ## Fix validation
 

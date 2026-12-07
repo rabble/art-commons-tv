@@ -20,7 +20,7 @@ Classic declares requiredACG = [settings.query] for its existing getSystemSettin
 | --- | --- | --- |
 | Gallery display | 90-second rotation, crossfades, dark mat, moving location pill, bounded image/rolling catalog pools | Multi-hour physical OLED soak, memory/thermal behavior, dimming and screensaver timing |
 | Startup and feeds | Bundled 205-work starter, local favorites snapshot, paged D1 API, offline/error recovery | Cold boot, disconnect/reconnect, feed switching, broken images and full favorites upgrade scenario on TV |
-| Classic remote | D-pad and pointer controls; overlays close before platform-owned root Back | Real Back/Info keys, Magic Remote, Home/foreground/background/resume on each supported OS family |
+| Classic remote | D-pad and pointer controls; overlays close before platform-owned root Back | Magic Remote pointer ergonomics, Home/foreground/background/resume and other OS families; physical Back/Info/exit cancellation passed on tested webOS 6.6 TV |
 | Native platform | Standard Flutter platform locale and SystemNavigator.pop after the custom confirmation; no private app channel or display-service bypass | Verify native embedder exit/locale behavior, storage persistence and LG plugin registration on TV |
 | Localization | English/Korean generated from shared strings; no keep-awake UI | Korean glyphs, focus, clipping and readability at TV distance |
 | Media | CC0/Public Domain validation, museum attribution and QR links | Visual content review and correct listing/age classification for the release catalog; check QR scanning on TV |
@@ -40,7 +40,7 @@ At the start of the 2026-12-07 inspection, only an older Classic IPK existed; no
 
 ## Classic physical-device results (2026-12-08)
 
-See [the device QA report](classic-device-qa-2026-12-08.md) for the NanoCell/webOS 6.6 test, captured TV rendering, persistence/offline checks and the navigation bug found and fixed. This LCD test does not establish OLED timing, every OS-family behavior or multi-hour stability. Physical remote confirmation is tracked separately from inspector input. Flutter physical-device QA is waiting for LG's app per owner direction; Classic can progress independently.
+See [the device QA report](classic-device-qa-2026-12-08.md) for the NanoCell/webOS 6.6 test, captured TV rendering, persistence/offline checks and the navigation bug found and fixed. This LCD test does not establish OLED timing, every OS-family behavior or multi-hour stability. The owner confirmed the physical OK/Info → Back → Back → cancel sequence on this TV; pointer ergonomics and broader device coverage remain separate from inspector input. Flutter physical-device QA is waiting for LG's app per owner direction; Classic can progress independently.
 
 ## Release sequence
 
