@@ -22,5 +22,5 @@ cp -R "${ROOT_DIR}/app-webos-classic/assets" "${PUBLIC_DIR}/app/assets"
 # Bilingual LG Seller Lounge Privacy Policy at /privacy-policy(.html)
 cp "${ROOT_DIR}/docs/lg-store/privacy-policy.html" "${PUBLIC_DIR}/privacy-policy.html"
 
-echo "==> Deploying Cloudflare Worker (artcommonstv.rabblelabs.com + media.artcommonstv.rabblelabs.com)..."
+echo "==> Deploying Cloudflare Worker (artcommonstv.rabblelabs.com + media.artcommonstv.rabblelabs.com/api/*)..."
 (cd "${CF_DIR}" && wrangler deploy "$@")

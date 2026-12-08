@@ -1,0 +1,14 @@
+{
+  "rules": [
+    {
+      "id": "public-read-cors",
+      "allowed": {
+        "origins": ["*"],
+        "methods": ["GET", "HEAD"],
+        "headers": ["Content-Type", "If-None-Match"]
+      },
+      "exposeHeaders": ["ETag", "Content-Type", "Cache-Control"],
+      "maxAgeSeconds": 86400
+    }
+  ]
+}

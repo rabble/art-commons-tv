@@ -1,9 +1,9 @@
 /**
  * Art Commons TV Cloudflare Worker
  *
- * - media.artcommonstv.rabblelabs.com -> Public R2 CDN for WebP artworks & catalog JSON (CORS enabled)
- * - artcommonstv.rabblelabs.com       -> Live Art Commons TV web gallery & bilingual privacy policy
- * - /api/* on both hosts               -> D1-backed catalog API (manifest, feed pages, artwork lookup)
+ * - media.artcommonstv.rabblelabs.com       -> Direct R2 Public Custom Domain for /art/* & /catalog/* (CORS configured on bucket)
+ * - media.artcommonstv.rabblelabs.com/api/* -> Worker route for D1-backed catalog API (manifest, feed pages, artwork lookup)
+ * - artcommonstv.rabblelabs.com             -> Live Art Commons TV web gallery, /api/*, & bilingual privacy policy
  */
 
 import { CORS_HEADERS, handleApiRequest } from './api.js';

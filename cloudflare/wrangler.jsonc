@@ -23,14 +23,17 @@
       "bucket_name": "art-commons-tv-media"
     }
   ],
+  // media.artcommonstv.rabblelabs.com is bound directly as an R2 Public Custom Domain
+  // on art-commons-tv-media so /art/* and /catalog/* bypass Worker invocations ($0/req).
+  // The Worker route below takes precedence on the same hostname for /api/*.
   "routes": [
     {
       "pattern": "artcommonstv.rabblelabs.com",
       "custom_domain": true
     },
     {
-      "pattern": "media.artcommonstv.rabblelabs.com",
-      "custom_domain": true
+      "pattern": "media.artcommonstv.rabblelabs.com/api/*",
+      "zone_name": "rabblelabs.com"
     }
   ]
 }
