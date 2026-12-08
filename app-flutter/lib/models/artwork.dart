@@ -41,7 +41,15 @@ class Artwork {
     required this.thumbUrl,
   });
 
-  static const Set<String> validLicenses = {'CC0 1.0', 'Public Domain'};
+  static const Set<String> validLicenses = {
+    'CC0 1.0',
+    'Public Domain',
+    'CC-BY 4.0',
+    'CC-BY 3.0',
+    'CC-BY-SA 4.0',
+    'CC-BY-SA 3.0',
+    'KOGL Type 1',
+  };
   static const Set<String> validAspectClasses = {
     'widescreen',
     'standard',
@@ -50,11 +58,23 @@ class Artwork {
   static const Set<String> validMoods = {'warm', 'cool', 'moody', 'bright'};
   static final RegExp _hexColorPattern = RegExp(r'^#[0-9a-fA-F]{6}$');
   static const Set<String> validInstitutionSlugs = {
+    'npm_taipei',
+    'palace_beijing',
+    'tnm_japan',
+    'nmk_korea',
+    'nm_delhi',
+    'mia_doha',
+    'munal_mexico',
+    'pinacoteca_sp',
+    'mnba_argentina',
+    'auckland_art',
+    'african_commons',
+    'rijksmuseum',
+    'smk_denmark',
     'met',
     'aic',
     'cma',
     'nga',
-    'rijksmuseum',
     'nps',
     'loc',
   };
@@ -67,6 +87,10 @@ class Artwork {
     'impressionism',
     'ukiyo_e',
     'east_asian_ink',
+    'south_asian',
+    'islamic_persian',
+    'latin_american',
+    'african_oceanic',
     'dutch_masters',
     'renaissance',
     'architecture',

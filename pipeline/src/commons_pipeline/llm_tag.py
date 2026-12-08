@@ -36,7 +36,11 @@ CATEGORY_GUIDE = """\
 - night_nocturnes: night scenes: moonlight, starry skies, lamp-, candle- or firelit darkness.
 - impressionism: Impressionist or Post-Impressionist style or artists (c. 1860-1910; broken brushwork, plein-air light).
 - ukiyo_e: Japanese woodblock prints (ukiyo-e, shin-hanga, Hokusai, Hiroshige, etc.).
-- east_asian_ink: Chinese, Japanese or Korean ink painting, hanging scrolls, handscrolls, brush-and-ink landscapes.
+- east_asian_ink: Chinese, Japanese or Korean ink painting, hanging scrolls, handscrolls, folding screens, brush-and-ink landscapes.
+- south_asian: Indian and South Asian art (Mughal, Rajput, Pahari, Kangra, Deccan miniatures, devotional paintings, Himalayan thangkas).
+- islamic_persian: Islamic, Persian, Ottoman and Arab art (Persian/Ottoman miniatures, illuminated folios, calligraphy, geometric art).
+- latin_american: Latin American art from Mexico, Brazil, Argentina, Peru and across Central/South America.
+- african_oceanic: African, Ancient Egyptian, Ethiopian, Māori, Pacific and Australasian art.
 - dutch_masters: Dutch and Flemish art, mainly 15th-17th century (Golden Age painting and prints).
 - renaissance: European Renaissance through Baroque (c. 1300-1750), including religious, mythological and classical subjects of that era.
 - architecture: buildings, city views, streets, interiors, bridges or ruins are the main subject.
@@ -54,7 +58,7 @@ Categories (use these exact slugs):
 
 Rules:
 - Choose 1-3 categories that a viewer browsing that category would be glad to see this work in, most fitting first.
-- Subject categories (what is depicted) and style/school categories (impressionism, ukiyo_e, east_asian_ink, dutch_masters, renaissance) can be combined.
+- Subject categories (what is depicted) and style/cultural categories (impressionism, ukiyo_e, east_asian_ink, south_asian, islamic_persian, latin_american, african_oceanic, dutch_masters, renaissance) can be combined.
 - Never use landscapes as a default: a portrait in front of a landscape is portraits.
 - Photographs must offer compelling composition, light, atmosphere or subject beauty that someone would choose to hang on a wall. Being public domain, high-resolution or taken in a national park is not enough. When photographic quality is doubtful, reject it.
 - Reject routine documentation: trail erosion/drainage/maintenance, construction or work crews, equipment, utility infrastructure, signs, maps, research/technical records, photo backs, labels, group/event photos and casual visitor or pet snapshots. For park photos, scenery or wild nature must be the main subject.

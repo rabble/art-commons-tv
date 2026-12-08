@@ -135,7 +135,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get placardPdBadge => '퍼블릭 도메인';
 
   @override
-  String get placardQrHint => 'QR 스캔으로 원문 소장 기록 보기';
+  String get placardQrHint => 'QR 스캔으로 원문 출처 및 상세 정보 보기';
+
+  @override
+  String get placardOpenSource => '작품 정보 및 출처 보기';
 
   @override
   String get placardLike => '즐겨찾기 추가';
@@ -228,11 +231,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      '아트 커먼즈 TV는 전 세계 공공 미술관과 기록관의 CC0 및 퍼블릭 도메인 예술 작품과 풍경 사진을 무료·무광고로 감상하는 오픈소스 갤러리입니다.';
+      '아트 커먼즈 TV는 전 세계 공공 미술관과 문화 아카이브의 오픈 액세스 및 퍼블릭 도메인 예술 작품을 무료·무광고로 감상하는 오픈소스 갤러리입니다.';
 
   @override
   String get aboutLicenseNote =>
-      '모든 수록 작품은 검증된 CC0 1.0 또는 퍼블릭 도메인이며, 앱 소스코드는 Apache-2.0 라이선스로 공개됩니다.';
+      '모든 수록 작품은 검증된 퍼블릭 도메인, CC0 1.0 또는 크리에이티브 커먼즈 저작자표시(CC-BY / CC-BY-SA) 라이선스이며 원문 출처를 제공합니다. 앱 소스코드는 Apache-2.0 라이선스입니다.';
 
   @override
   String get aboutPrivacyNote =>
@@ -261,6 +264,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get catEastAsianInk => '동아시아 수묵화와 두루마리';
+
+  @override
+  String get catSouthAsian => '남아시아 · 인도 미술';
+
+  @override
+  String get catIslamicPersian => '이슬람 · 페르시아 · 오스만 미술';
+
+  @override
+  String get catLatinAmerican => '라틴아메리카 미술';
+
+  @override
+  String get catAfricanOceanic => '아프리카 · 오세아니아 미술';
 
   @override
   String get catDutchMasters => '네덜란드 · 플랑드르 거장';
@@ -306,4 +321,40 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get instLoc => '미국 의회도서관';
+
+  @override
+  String get instNpmTaipei => '국립고궁박물원 (타이베이)';
+
+  @override
+  String get instPalaceBeijing => '고궁박물원 (베이징)';
+
+  @override
+  String get instTnmJapan => '도쿄 · 교토 국립박물관';
+
+  @override
+  String get instNmkKorea => '국립중앙박물관';
+
+  @override
+  String get instNmDelhi => '인도 국립박물관 (뉴델리)';
+
+  @override
+  String get instMiaDoha => '이슬람 미술관 · 페르시아 아카이브';
+
+  @override
+  String get instMunalMexico => '멕시코 국립미술관 (MUNAL)';
+
+  @override
+  String get instPinacotecaSp => '상파울루 피나코테카 미술관';
+
+  @override
+  String get instMnbaArgentina => '아르헨티나 국립미술관';
+
+  @override
+  String get instAucklandArt => '오클랜드 미술관 · 테 파파 (뉴질랜드)';
+
+  @override
+  String get instAfricanCommons => '아프리카 미술 · 문화유산 컬렉션';
+
+  @override
+  String get instSmkDenmark => '덴마크 국립미술관 (SMK)';
 }

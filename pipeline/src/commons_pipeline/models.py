@@ -25,6 +25,10 @@ CATEGORY_SLUGS: tuple[str, ...] = (
     "impressionism",
     "ukiyo_e",
     "east_asian_ink",
+    "south_asian",
+    "islamic_persian",
+    "latin_american",
+    "african_oceanic",
     "dutch_masters",
     "renaissance",
     "architecture",
@@ -44,6 +48,10 @@ CATEGORY_LABELS_EN: dict[str, str] = {
     "impressionism": "Impressionism",
     "ukiyo_e": "Japanese Woodblock Prints (Ukiyo-e)",
     "east_asian_ink": "East Asian Ink & Scrolls",
+    "south_asian": "South Asian & Indian Art",
+    "islamic_persian": "Islamic, Persian & Ottoman Art",
+    "latin_american": "Latin American Art",
+    "african_oceanic": "African & Oceanic Art",
     "dutch_masters": "Dutch & Flemish Masters",
     "renaissance": "Renaissance & Classical",
     "architecture": "Architecture & Historic Cities",
@@ -62,6 +70,18 @@ INSTITUTION_SLUGS: tuple[str, ...] = (
     "rijksmuseum",
     "nps",
     "loc",
+    "npm_taipei",
+    "palace_beijing",
+    "tnm_japan",
+    "nmk_korea",
+    "nm_delhi",
+    "mia_doha",
+    "munal_mexico",
+    "pinacoteca_sp",
+    "mnba_argentina",
+    "auckland_art",
+    "african_commons",
+    "smk_denmark",
 )
 
 INSTITUTION_NAMES: dict[str, str] = {
@@ -72,6 +92,18 @@ INSTITUTION_NAMES: dict[str, str] = {
     "rijksmuseum": "Rijksmuseum",
     "nps": "U.S. National Park Service",
     "loc": "Library of Congress",
+    "npm_taipei": "National Palace Museum (Taipei)",
+    "palace_beijing": "The Palace Museum (Beijing)",
+    "tnm_japan": "Tokyo & Kyoto National Museums",
+    "nmk_korea": "National Museum of Korea",
+    "nm_delhi": "National Museum, New Delhi",
+    "mia_doha": "Museum of Islamic Art & Persian Archives",
+    "munal_mexico": "Museo Nacional de Arte (Mexico)",
+    "pinacoteca_sp": "Pinacoteca de São Paulo",
+    "mnba_argentina": "Museo Nacional de Bellas Artes (Argentina)",
+    "auckland_art": "Auckland Art Gallery & Te Papa (NZ)",
+    "african_commons": "African Art & Heritage Collections",
+    "smk_denmark": "SMK — National Gallery of Denmark",
 }
 
 CategorySlug = Literal[
@@ -83,6 +115,10 @@ CategorySlug = Literal[
     "impressionism",
     "ukiyo_e",
     "east_asian_ink",
+    "south_asian",
+    "islamic_persian",
+    "latin_american",
+    "african_oceanic",
     "dutch_masters",
     "renaissance",
     "architecture",
@@ -93,8 +129,36 @@ CategorySlug = Literal[
     "portraits",
 ]
 
-InstitutionSlug = Literal["met", "aic", "cma", "nga", "rijksmuseum", "nps", "loc"]
-LicenseType = Literal["CC0 1.0", "Public Domain"]
+InstitutionSlug = Literal[
+    "met",
+    "aic",
+    "cma",
+    "nga",
+    "rijksmuseum",
+    "nps",
+    "loc",
+    "npm_taipei",
+    "palace_beijing",
+    "tnm_japan",
+    "nmk_korea",
+    "nm_delhi",
+    "mia_doha",
+    "munal_mexico",
+    "pinacoteca_sp",
+    "mnba_argentina",
+    "auckland_art",
+    "african_commons",
+    "smk_denmark",
+]
+LicenseType = Literal[
+    "CC0 1.0",
+    "Public Domain",
+    "CC-BY 4.0",
+    "CC-BY 3.0",
+    "CC-BY-SA 4.0",
+    "CC-BY-SA 3.0",
+    "KOGL Type 1",
+]
 AspectClass = Literal["widescreen", "standard", "portrait"]
 MoodType = Literal["warm", "cool", "moody", "bright"]
 

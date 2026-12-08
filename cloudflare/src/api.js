@@ -14,10 +14,16 @@ export const API_VERSION = 2;
 
 export const CATEGORY_SLUGS = new Set([
   'landscapes', 'national_parks', 'seascapes', 'skies_sunsets', 'night_nocturnes',
-  'impressionism', 'ukiyo_e', 'east_asian_ink', 'dutch_masters', 'renaissance',
+  'impressionism', 'ukiyo_e', 'east_asian_ink', 'south_asian', 'islamic_persian',
+  'latin_american', 'african_oceanic', 'dutch_masters', 'renaissance',
   'architecture', 'botanical', 'wildlife', 'still_life', 'abstract_modern', 'portraits',
 ]);
-export const INSTITUTION_SLUGS = new Set(['met', 'aic', 'cma', 'nga', 'rijksmuseum', 'nps', 'loc']);
+export const INSTITUTION_SLUGS = new Set([
+  'met', 'aic', 'cma', 'nga', 'rijksmuseum', 'nps', 'loc',
+  'npm_taipei', 'palace_beijing', 'tnm_japan', 'nmk_korea', 'nm_delhi',
+  'mia_doha', 'munal_mexico', 'pinacoteca_sp', 'mnba_argentina',
+  'auckland_art', 'african_commons', 'smk_denmark',
+]);
 
 export const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',

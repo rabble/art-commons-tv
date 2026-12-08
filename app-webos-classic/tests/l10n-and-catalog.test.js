@@ -13,6 +13,7 @@ const {
   resolveLocale,
   resolveLocation,
   resolveCdnUrl,
+  validateArtwork,
 } = require('../js/catalog.js');
 const {
   encodeQrMatrix,
@@ -65,12 +66,12 @@ function makeSampleArtwork(overrides) {
   return Object.assign(base, overrides || {});
 }
 
-test('generated l10n and starter catalog contain complete en/ko and 16 categories / 7 institutions', function () {
+test('generated l10n and starter catalog contain complete en/ko and 20 categories / 19 institutions', function () {
   assert.deepEqual(l10n.locales, ['en', 'ko']);
-  assert.equal(Object.keys(l10n.categories.en).length, 16);
-  assert.equal(Object.keys(l10n.categories.ko).length, 16);
-  assert.equal(Object.keys(l10n.institutions.en).length, 7);
-  assert.equal(Object.keys(l10n.institutions.ko).length, 7);
+  assert.equal(Object.keys(l10n.categories.en).length, 20);
+  assert.equal(Object.keys(l10n.categories.ko).length, 20);
+  assert.equal(Object.keys(l10n.institutions.en).length, 19);
+  assert.equal(Object.keys(l10n.institutions.ko).length, 19);
   assert.equal(l10n.ui.en.app_title, 'Art Commons TV');
   assert.equal(l10n.ui.ko.app_title, '아트 커먼즈 TV');
   assert.equal(l10n.ui.en.categories_clear, 'Clear');
@@ -84,6 +85,19 @@ test('generated l10n and starter catalog contain complete en/ko and 16 categorie
   starterCatalog.artworks.forEach(function (art) {
     assert.ok(art.license === 'CC0 1.0' || art.license === 'Public Domain');
   });
+
+  var ccByArt = makeSampleArtwork({
+    id: 'npm-taipei-wc-1',
+    institution_slug: 'npm_taipei',
+    license: 'CC-BY 4.0',
+    categories: ['east_asian_ink'],
+  });
+  var validated = validateArtwork(ccByArt, 'https://media.artcommonstv.rabblelabs.com');
+  assert.ok(validated);
+  assert.equal(validated.license, 'CC-BY 4.0');
+
+  var ncArt = makeSampleArtwork({ id: 'bad-nc', license: 'CC-BY-NC 4.0' });
+  assert.equal(validateArtwork(ncArt, 'https://media.artcommonstv.rabblelabs.com'), null);
 });
 
 test('resolveLocale supports ko-KR / ko_KR -> ko and falls back unsupported locales like fr-FR / de-DE -> en', function () {

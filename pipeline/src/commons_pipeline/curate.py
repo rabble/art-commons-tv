@@ -28,8 +28,63 @@ ALLOWED_LICENSES: frozenset[str] = frozenset(
         "cc0",
         "cc0-1.0",
         "public domain",
+        "cc-by 4.0",
+        "cc by 4.0",
+        "cc-by-4.0",
+        "cc-by 3.0",
+        "cc by 3.0",
+        "cc-by-3.0",
+        "cc-by-sa 4.0",
+        "cc by-sa 4.0",
+        "cc-by-sa-4.0",
+        "cc-by-sa 3.0",
+        "cc by-sa 3.0",
+        "cc-by-sa-3.0",
+        "kogl type 1",
     }
 )
+
+
+def normalize_license(raw: str | None) -> str | None:
+    """Map raw museum/Commons license strings to a canonical permissive license, or None."""
+    if not raw or not isinstance(raw, str):
+        return None
+    s = re.sub(r"\s+", " ", raw).strip().lower()
+    if not s:
+        return None
+    # Strictly reject NonCommercial, NoDerivatives, fair use, or restricted rights.
+    if re.search(
+        r"(?:\bnc\b|by-nc|non[\s-]?commercial|\bnd\b|by-nd|no[\s-]?deriv|"
+        r"all\s+rights\s+reserved|in\s+copyright|copyrighted|fair\s+use|restricted)",
+        s,
+    ):
+        return None
+    if "cc0" in s or "zero" in s and "creative commons" in s:
+        return "CC0 1.0"
+    if (
+        "public domain" in s
+        or s in {"pd", "pdm", "pd-art", "pd-old", "pd-us", "pd-1923", "pd-old-100", "pd-old-70", "unrestricted"}
+        or s.startswith("pd-")
+        or "no known copyright" in s
+    ):
+        return "Public Domain"
+    if "kogl" in s and ("1" in s or "type 1" in s):
+        return "KOGL Type 1"
+    if re.search(r"cc[\s-]?by[\s-]?sa", s):
+        if "4.0" in s or "4" in s:
+            return "CC-BY-SA 4.0"
+        if any(v in s for v in ("3.0", "2.5", "2.0", "1.0")):
+            return "CC-BY-SA 3.0"
+        return "CC-BY-SA 4.0"
+    if re.search(r"cc[\s-]?by\b|creative\s+commons\s+attribution", s):
+        if "4.0" in s or "4" in s:
+            return "CC-BY 4.0"
+        if any(v in s for v in ("3.0", "2.5", "2.0", "1.0")):
+            return "CC-BY 3.0"
+        return "CC-BY 4.0"
+    if "open government data" in s and "taiwan" in s:
+        return "CC-BY 4.0"
+    return None
 
 _EXCLUDED_OBJECT_RE = re.compile(
     r"\b("
@@ -74,7 +129,8 @@ _PICTURE_MEDIUM_OR_TYPE_RE = re.compile(
     r"prints?|woodblocks?|woodcuts?|etchings?|engravings?|lithographs?|mezzotints?|"
     r"aquatints?|screenprints?|drawings?|sketches?|charcoal|ink|"
     r"photographs?|photography|daguerreotypes?|albumen|cyanotypes?|tintypes?|"
-    r"scrolls?|hanging\s+scrolls?|handscrolls?"
+    r"scrolls?|hanging\s+scrolls?|handscrolls?|"
+    r"miniatures?|illuminat(?:ed|ion)|folios?|screens?|byobu|thangkas?|calligraphy|icons?"
     r")\b",
     re.IGNORECASE,
 )
@@ -82,7 +138,7 @@ _PICTURE_MEDIUM_OR_TYPE_RE = re.compile(
 _RESTRICTED_NOTICE_RE = re.compile(
     r"\b("
     r"in\s+copyright|all\s+rights\s+reserved|copyrighted|permission\s+required|"
-    r"restricted|cc\s+by-nc|cc\s+by-nd|non-commercial"
+    r"restricted|cc[\s-]+by-nc|cc[\s-]+by-nd|by-nc|by-nd|non-commercial"
     r")\b",
     re.IGNORECASE,
 )
@@ -285,6 +341,54 @@ PLACE_GAZETTEER: tuple[tuple[tuple[str, ...], dict[str, str]], ...] = (
         ("seoul",),
         {"en": "Seoul, South Korea", "ko": "대한민국 서울"},
     ),
+    (
+        ("taipei",),
+        {"en": "Taipei, Taiwan", "ko": "대만 타이베이"},
+    ),
+    (
+        ("beijing", "peking"),
+        {"en": "Beijing, China", "ko": "중국 베이징"},
+    ),
+    (
+        ("new delhi", "delhi"),
+        {"en": "Delhi, India", "ko": "인도 델리"},
+    ),
+    (
+        ("jaipur", "rajasthan"),
+        {"en": "Rajasthan, India", "ko": "인도 라자스탄"},
+    ),
+    (
+        ("istanbul", "constantinople"),
+        {"en": "Istanbul, Turkey", "ko": "튀르키예 이스탄불"},
+    ),
+    (
+        ("isfahan", "shiraz", "tehran", "persia"),
+        {"en": "Iran", "ko": "이란"},
+    ),
+    (
+        ("mexico city", "valley of mexico"),
+        {"en": "Mexico City, Mexico", "ko": "멕시코 멕시코시티"},
+    ),
+    (
+        ("rio de janeiro",),
+        {"en": "Rio de Janeiro, Brazil", "ko": "브라질 리우데자네이루"},
+    ),
+    (
+        ("sao paulo",),
+        {"en": "São Paulo, Brazil", "ko": "브라질 상파울루"},
+    ),
+    (
+        ("buenos aires",),
+        {"en": "Buenos Aires, Argentina", "ko": "아르헨티나 부에노스아이레스"},
+    ),
+    (
+        ("auckland", "milford sound", "aotearoa", "new zealand"),
+        {"en": "Aotearoa New Zealand", "ko": "뉴질랜드"},
+    ),
+    (
+        ("cairo", "nile", "thebes", "luxor"),
+        {"en": "Egypt", "ko": "이집트"},
+    ),
 )
 
 
@@ -444,9 +548,8 @@ def validate_depicted_location(
 
 
 def is_wall_worthy(work: RawWork) -> bool:
-    """Return True only when the artwork is verified CC0/PD, high-res, and wall-displayable."""
-    normalized_license = work.license.strip().lower()
-    if normalized_license not in ALLOWED_LICENSES:
+    """Return True only when the artwork has a permissive open license, high-res image, and wall-displayable form."""
+    if normalize_license(work.license) is None:
         return False
     if _RESTRICTED_NOTICE_RE.search(work.attribution_text):
         return False
@@ -460,15 +563,21 @@ def is_wall_worthy(work: RawWork) -> bool:
         return False
 
     object_medium_text = " ".join(part for part in (work.object_type, work.medium) if part)
+    is_known_picture = bool(_PICTURE_MEDIUM_OR_TYPE_RE.search(object_medium_text))
     if object_medium_text and _EXCLUDED_OBJECT_RE.search(object_medium_text):
-        return False
+        # Allow illuminated miniatures/paintings from manuscripts, while still blocking raw text/codex scans.
+        if not (
+            is_known_picture
+            and re.search(r"\b(miniatures?|illuminat|paintings?|calligraphy|scrolls?|folios?)\b", object_medium_text, re.IGNORECASE)
+            and not re.search(r"\b(coins?|ceramics?|pottery|porcelain|armor|swords?|furniture|jewel|vases?|bowls?|sculptures?|statues?|text\s+scan)\b", object_medium_text, re.IGNORECASE)
+        ):
+            return False
     if work.object_type and _EXCLUDED_STRUCTURAL_OBJECT_RE.search(work.object_type):
         return False
 
     if _EXCLUDED_ARCHIVAL_TITLE_RE.search(work.title):
         return False
 
-    is_known_picture = bool(_PICTURE_MEDIUM_OR_TYPE_RE.search(object_medium_text))
     if not is_known_picture:
         combined = " ".join(part for part in [work.department, work.title, *work.subjects] if part)
         if _EXCLUDED_OBJECT_RE.search(combined):
@@ -502,7 +611,45 @@ _CATEGORY_RULES: tuple[tuple[CategorySlug, re.Pattern[str]], ...] = (
         "east_asian_ink",
         re.compile(
             r"\b(ink\s+wash|ink-wash|hanging\s+scroll|handscroll|haboku|sumi-?e|"
-            r"literati|shan\s+shui|ink\s+on\s+paper|ink\s+on\s+silk)\b",
+            r"literati|shan\s+shui|ink\s+on\s+paper|ink\s+on\s+silk|joseon|ming\s+dynasty|"
+            r"qing\s+dynasty|song\s+dynasty|yuan\s+dynasty|tang\s+dynasty|byobu|folding\s+screen)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "south_asian",
+        re.compile(
+            r"\b(mughal|rajput|pahari|kangra|deccan|mewar|kishangarh|bundi|jaipur|"
+            r"basohli|guler|indian\s+miniature|ragamala|krishna|radha|shiva|vishnu|"
+            r"ramayana|mahabharata|hindustan|south\s+asian|bengal\s+school|tanjore|thangka)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "islamic_persian",
+        re.compile(
+            r"\b(persian\s+miniature|ottoman\s+miniature|safavid|qajar|timurid|il-?khanid|"
+            r"shahnameh|khamsa|nizami|islamic\s+calligraphy|quran|qur'an|kufic|naskh|nastaliq|"
+            r"arabesque|iznik|topkapi|golestan|isfahan|shiraz|tabriz|herat)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "latin_american",
+        re.compile(
+            r"\b(mexican|brazilian|argentine|argentinian|peruvian|colombian|chilean|"
+            r"latin\s+american|andean|cusco\s+school|new\s+spain|novohispanic|"
+            r"velasco|portinari|tarsila|berni|blanes|figari|pueyrred[oó]n|almeida\s+j[uú]nior|"
+            r"victor\s+meirelles|pedro\s+am[eé]rico|pinacoteca|munal)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "african_oceanic",
+        re.compile(
+            r"\b(african|ethiopian|coptic|ancient\s+egyptian|nubian|benin|yoruba|asante|"
+            r"south\s+african|maghreb|moroccan|m[aā]ori|polynesian|pacific\s+island|"
+            r"oceania|oceanic|aboriginal|aotearoa|new\s+zealand|lindauer|goldie)\b",
             re.IGNORECASE,
         ),
     ),
@@ -649,6 +796,14 @@ def match_category_rules(work: RawWork) -> list[CategorySlug]:
     matched: list[CategorySlug] = []
     if work.institution_slug == "nps":
         matched.append("national_parks")
+    elif work.institution_slug == "nm_delhi":
+        matched.append("south_asian")
+    elif work.institution_slug == "mia_doha":
+        matched.append("islamic_persian")
+    elif work.institution_slug in ("munal_mexico", "pinacoteca_sp", "mnba_argentina"):
+        matched.append("latin_american")
+    elif work.institution_slug in ("african_commons", "auckland_art"):
+        matched.append("african_oceanic")
 
     for slug, pattern in _CATEGORY_RULES:
         if slug not in matched and pattern.search(text):
@@ -767,7 +922,7 @@ def curate_work(
     else:
         dominant_hex, mood = "#4a4e54", "cool"
 
-    license_value: str = "CC0 1.0" if "cc0" in work.license.lower() else "Public Domain"
+    license_value = normalize_license(work.license) or "Public Domain"
     medium = work.medium.strip() or work.object_type.strip() or "Mixed media"
     attribution = (
         work.attribution_text.strip()

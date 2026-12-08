@@ -353,8 +353,14 @@ abstract class AppLocalizations {
   /// No description provided for @placardQrHint.
   ///
   /// In en, this message translates to:
-  /// **'Scan to explore original museum record'**
+  /// **'Scan for original source & credit'**
   String get placardQrHint;
+
+  /// No description provided for @placardOpenSource.
+  ///
+  /// In en, this message translates to:
+  /// **'More Info & Source'**
+  String get placardOpenSource;
 
   /// No description provided for @placardLike.
   ///
@@ -533,13 +539,13 @@ abstract class AppLocalizations {
   /// No description provided for @aboutBody.
   ///
   /// In en, this message translates to:
-  /// **'Art Commons TV is a free, ad-free, open-source gallery showcasing CC0 and Public Domain art and landscape photography from public museums and archives worldwide.'**
+  /// **'Art Commons TV is a free, ad-free, open-source gallery showcasing open-access and Public Domain art and photography from museums and cultural archives across the world.'**
   String get aboutBody;
 
   /// No description provided for @aboutLicenseNote.
   ///
   /// In en, this message translates to:
-  /// **'All artworks are verified CC0 1.0 or Public Domain. Source code is Apache-2.0 licensed.'**
+  /// **'All artworks are verified Public Domain, CC0 1.0, or Creative Commons Attribution (CC-BY / CC-BY-SA) with direct source links. Source code is Apache-2.0 licensed.'**
   String get aboutLicenseNote;
 
   /// No description provided for @aboutPrivacyNote.
@@ -595,6 +601,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'East Asian Ink & Scrolls'**
   String get catEastAsianInk;
+
+  /// No description provided for @catSouthAsian.
+  ///
+  /// In en, this message translates to:
+  /// **'South Asian & Indian Art'**
+  String get catSouthAsian;
+
+  /// No description provided for @catIslamicPersian.
+  ///
+  /// In en, this message translates to:
+  /// **'Islamic, Persian & Ottoman Art'**
+  String get catIslamicPersian;
+
+  /// No description provided for @catLatinAmerican.
+  ///
+  /// In en, this message translates to:
+  /// **'Latin American Art'**
+  String get catLatinAmerican;
+
+  /// No description provided for @catAfricanOceanic.
+  ///
+  /// In en, this message translates to:
+  /// **'African & Oceanic Art'**
+  String get catAfricanOceanic;
 
   /// No description provided for @catDutchMasters.
   ///
@@ -685,6 +715,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Library of Congress'**
   String get instLoc;
+
+  /// No description provided for @instNpmTaipei.
+  ///
+  /// In en, this message translates to:
+  /// **'National Palace Museum (Taipei)'**
+  String get instNpmTaipei;
+
+  /// No description provided for @instPalaceBeijing.
+  ///
+  /// In en, this message translates to:
+  /// **'The Palace Museum (Beijing)'**
+  String get instPalaceBeijing;
+
+  /// No description provided for @instTnmJapan.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokyo & Kyoto National Museums'**
+  String get instTnmJapan;
+
+  /// No description provided for @instNmkKorea.
+  ///
+  /// In en, this message translates to:
+  /// **'National Museum of Korea'**
+  String get instNmkKorea;
+
+  /// No description provided for @instNmDelhi.
+  ///
+  /// In en, this message translates to:
+  /// **'National Museum, New Delhi'**
+  String get instNmDelhi;
+
+  /// No description provided for @instMiaDoha.
+  ///
+  /// In en, this message translates to:
+  /// **'Museum of Islamic Art & Persian Archives'**
+  String get instMiaDoha;
+
+  /// No description provided for @instMunalMexico.
+  ///
+  /// In en, this message translates to:
+  /// **'Museo Nacional de Arte (Mexico)'**
+  String get instMunalMexico;
+
+  /// No description provided for @instPinacotecaSp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinacoteca de São Paulo'**
+  String get instPinacotecaSp;
+
+  /// No description provided for @instMnbaArgentina.
+  ///
+  /// In en, this message translates to:
+  /// **'Museo Nacional de Bellas Artes (Argentina)'**
+  String get instMnbaArgentina;
+
+  /// No description provided for @instAucklandArt.
+  ///
+  /// In en, this message translates to:
+  /// **'Auckland Art Gallery & Te Papa (NZ)'**
+  String get instAucklandArt;
+
+  /// No description provided for @instAfricanCommons.
+  ///
+  /// In en, this message translates to:
+  /// **'African Art & Heritage Collections'**
+  String get instAfricanCommons;
+
+  /// No description provided for @instSmkDenmark.
+  ///
+  /// In en, this message translates to:
+  /// **'SMK — National Gallery of Denmark'**
+  String get instSmkDenmark;
 }
 
 class _AppLocalizationsDelegate

@@ -27,7 +27,7 @@ from typing import Any
 
 import httpx
 
-from commons_pipeline.curate import ALLOWED_LICENSES, is_wall_worthy
+from commons_pipeline.curate import ALLOWED_LICENSES, is_wall_worthy, normalize_license
 from commons_pipeline.models import RawWork
 
 logger = logging.getLogger(__name__)
@@ -219,7 +219,7 @@ def meets_resolution_floor(width: int, height: int) -> bool:
 
 
 def is_allowed_license(work: RawWork) -> bool:
-    return work.license.strip().lower() in ALLOWED_LICENSES
+    return normalize_license(work.license) is not None
 
 
 def metadata_wall_worthy(work: RawWork) -> bool:
@@ -411,6 +411,47 @@ def _nps(
     )
 
 
+def _smk(
+    client: httpx.Client,
+    *,
+    limit: int | None = None,
+    cache_dir: Path,
+    prefilter: bool = True,
+    skip_ids: Container[str] | None = None,
+    **kwargs: Any,
+) -> Iterator[RawWork]:
+    from commons_pipeline.sources.smk import iter_smk_bulk
+
+    yield from harvest(
+        iter_smk_bulk(client, **kwargs),
+        limit=limit,
+        prefilter=prefilter,
+        skip_ids=skip_ids,
+    )
+
+
+def _make_wikimedia_harvester(slug: str) -> Callable[..., Iterator[RawWork]]:
+    def _runner(
+        client: httpx.Client,
+        *,
+        limit: int | None = None,
+        cache_dir: Path,
+        prefilter: bool = True,
+        skip_ids: Container[str] | None = None,
+        **kwargs: Any,
+    ) -> Iterator[RawWork]:
+        from commons_pipeline.sources.wikimedia import iter_wikimedia_collection_bulk
+
+        yield from harvest(
+            iter_wikimedia_collection_bulk(slug, client, **kwargs),
+            limit=limit,
+            prefilter=prefilter,
+            skip_ids=skip_ids,
+        )
+
+    return _runner
+
+
 BULK_HARVESTERS: dict[str, Callable[..., Iterator[RawWork]]] = {
     "nga": _nga,
     "met": _met,
@@ -419,6 +460,18 @@ BULK_HARVESTERS: dict[str, Callable[..., Iterator[RawWork]]] = {
     "rijksmuseum": _rijksmuseum,
     "loc": _loc,
     "nps": _nps,
+    "npm_taipei": _make_wikimedia_harvester("npm_taipei"),
+    "palace_beijing": _make_wikimedia_harvester("palace_beijing"),
+    "tnm_japan": _make_wikimedia_harvester("tnm_japan"),
+    "nmk_korea": _make_wikimedia_harvester("nmk_korea"),
+    "nm_delhi": _make_wikimedia_harvester("nm_delhi"),
+    "mia_doha": _make_wikimedia_harvester("mia_doha"),
+    "munal_mexico": _make_wikimedia_harvester("munal_mexico"),
+    "pinacoteca_sp": _make_wikimedia_harvester("pinacoteca_sp"),
+    "mnba_argentina": _make_wikimedia_harvester("mnba_argentina"),
+    "auckland_art": _make_wikimedia_harvester("auckland_art"),
+    "african_commons": _make_wikimedia_harvester("african_commons"),
+    "smk_denmark": _smk,
 }
 
 

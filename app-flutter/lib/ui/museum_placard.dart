@@ -33,8 +33,11 @@ class MuseumPlacard extends StatelessWidget {
         ? artwork.sourceInstitution
         : (tryInstitutionLabel(l10n, artwork.institutionSlug) ??
             artwork.sourceInstitution);
-    final licenseLabel =
-        artwork.isCc0 ? l10n.placardCc0Badge : l10n.placardPdBadge;
+    final licenseLabel = artwork.isCc0
+        ? l10n.placardCc0Badge
+        : artwork.license == 'Public Domain'
+            ? l10n.placardPdBadge
+            : artwork.license;
 
     return FocusScope(
       autofocus: true,
@@ -369,8 +372,30 @@ class _QrRecordCardState extends State<_QrRecordCard> {
               color: CommonsTheme.textSecondary,
             ),
           ),
+          if (_displayHost(widget.url).isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              _displayHost(widget.url),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                color: CommonsTheme.accentGold,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  static final RegExp _wwwPrefix = RegExp(r'^www\.');
+
+  static String _displayHost(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null || uri.host.isEmpty) return '';
+    return uri.host.replaceFirst(_wwwPrefix, '');
   }
 }

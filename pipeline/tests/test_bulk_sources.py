@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 
-from commons_pipeline.models import RawWork
+from commons_pipeline.models import INSTITUTION_SLUGS, RawWork
 from commons_pipeline.sources.artic import ARTIC_LISTING_URL
 from commons_pipeline.sources.bulk import (
     BULK_HARVESTERS,
@@ -50,7 +50,7 @@ def _ids(works: list[RawWork]) -> list[str]:
 
 
 def test_registry_has_every_institution_and_is_lazy(tmp_path: Path) -> None:
-    assert set(BULK_HARVESTERS) == {"nga", "met", "cma", "aic", "rijksmuseum", "loc", "nps"}
+    assert set(BULK_HARVESTERS) == set(INSTITUTION_SLUGS)
     rec = Recorder(lambda request: httpx.Response(500))
     for slug, harvester in BULK_HARVESTERS.items():
         gen = harvester(rec.client(), limit=5, cache_dir=tmp_path)
@@ -159,7 +159,7 @@ def test_harvest_dedupes_gates_license_and_wall_worthiness_and_caps() -> None:
         for work in [
             _work("met-1"),
             _work("met-1"),
-            _work("met-2", license="CC BY 4.0"),
+            _work("met-2", license="CC BY-NC 4.0"),
             _work("met-3", object_type="Coin", medium="Gold"),
             _work("met-4", license="Public Domain"),
             _work("met-5"),

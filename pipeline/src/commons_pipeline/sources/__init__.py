@@ -71,6 +71,8 @@ def fetch_all_sources(
     from commons_pipeline.sources.met import fetch_met
     from commons_pipeline.sources.nga import fetch_nga
     from commons_pipeline.sources.rijksmuseum import fetch_rijksmuseum
+    from commons_pipeline.sources.smk import fetch_smk
+    from commons_pipeline.sources.wikimedia import WIKIMEDIA_COLLECTIONS, fetch_wikimedia_collection
 
     registry = {
         "cma": lambda c: fetch_cleveland(query=query, limit=limit_per_source, client=c),
@@ -90,7 +92,12 @@ def fetch_all_sources(
         ),
         "loc": lambda c: fetch_loc(query=query, limit=limit_per_source, client=c),
         "nps": lambda c: fetch_nps(query=query, limit=limit_per_source, client=c),
+        "smk_denmark": lambda c: fetch_smk(query=query, limit=limit_per_source, client=c),
     }
+    for wm_slug in WIKIMEDIA_COLLECTIONS:
+        registry[wm_slug] = lambda c, s=wm_slug: fetch_wikimedia_collection(
+            s, limit=limit_per_source, client=c
+        )
 
     selected = list(registry.keys()) if not sources or "all" in sources else sources
     owns_client = client is None

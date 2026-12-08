@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPECTED_CATEGORIES = {
+CORE_STARTER_CATEGORIES = {
     "landscapes",
     "national_parks",
     "seascapes",
@@ -23,7 +23,36 @@ EXPECTED_CATEGORIES = {
     "abstract_modern",
     "portraits",
 }
-EXPECTED_INSTITUTIONS = {"met", "aic", "cma", "nga", "rijksmuseum", "nps", "loc"}
+EXPECTED_CATEGORIES = CORE_STARTER_CATEGORIES | {
+    "south_asian",
+    "islamic_persian",
+    "latin_american",
+    "african_oceanic",
+}
+CORE_STARTER_INSTITUTIONS = {"met", "aic", "cma", "nga", "rijksmuseum", "nps", "loc"}
+EXPECTED_INSTITUTIONS = CORE_STARTER_INSTITUTIONS | {
+    "npm_taipei",
+    "palace_beijing",
+    "tnm_japan",
+    "nmk_korea",
+    "nm_delhi",
+    "mia_doha",
+    "munal_mexico",
+    "pinacoteca_sp",
+    "mnba_argentina",
+    "auckland_art",
+    "african_commons",
+    "smk_denmark",
+}
+EXPECTED_LICENSES = {
+    "CC0 1.0",
+    "Public Domain",
+    "CC-BY 4.0",
+    "CC-BY 3.0",
+    "CC-BY-SA 4.0",
+    "CC-BY-SA 3.0",
+    "KOGL Type 1",
+}
 REQUIRED_ARTWORK_FIELDS = {
     "id",
     "title",
@@ -113,7 +142,7 @@ def test_catalog_schema_defines_canonical_contract():
         "standard",
         "portrait",
     }
-    assert set(artwork_def["properties"]["license"]["enum"]) == {"CC0 1.0", "Public Domain"}
+    assert set(artwork_def["properties"]["license"]["enum"]) == EXPECTED_LICENSES
     assert "manifest" in schema["$defs"]
     assert "catalog" in schema["$defs"]
 
@@ -123,7 +152,7 @@ def test_starter_catalog_has_verified_cc0_and_localized_landscapes():
     assert catalog["version"] == 1
     artworks = catalog["artworks"]
     assert 150 <= len(artworks) <= 250
-    category_counts = {slug: 0 for slug in EXPECTED_CATEGORIES}
+    category_counts = {slug: 0 for slug in CORE_STARTER_CATEGORIES}
     seen_institutions = set()
     seen_aspects = set()
     seen_ids = set()
@@ -134,7 +163,7 @@ def test_starter_catalog_has_verified_cc0_and_localized_landscapes():
         assert REQUIRED_ARTWORK_FIELDS <= set(art.keys())
         assert art["id"] not in seen_ids
         seen_ids.add(art["id"])
-        assert art["license"] in {"CC0 1.0", "Public Domain"}
+        assert art["license"] in EXPECTED_LICENSES
         assert art["institution_slug"] in EXPECTED_INSTITUTIONS
         seen_institutions.add(art["institution_slug"])
         assert art["source_url"].startswith("https://")
@@ -148,7 +177,8 @@ def test_starter_catalog_has_verified_cc0_and_localized_landscapes():
         assert art["mood"] in {"warm", "cool", "moody", "bright"}
         assert art["categories"] and set(art["categories"]) <= EXPECTED_CATEGORIES
         for cat in art["categories"]:
-            category_counts[cat] += 1
+            if cat in category_counts:
+                category_counts[cat] += 1
         assert isinstance(art["tags"], list) and len(art["tags"]) >= 2
 
         loc = art.get("depicted_location")
@@ -160,7 +190,7 @@ def test_starter_catalog_has_verified_cc0_and_localized_landscapes():
                 landscape_with_ko += 1
 
     assert all(count >= 10 for count in category_counts.values()), category_counts
-    assert seen_institutions == EXPECTED_INSTITUTIONS
+    assert CORE_STARTER_INSTITUTIONS <= seen_institutions
     assert seen_aspects == {"widescreen", "standard", "portrait"}
     assert landscape_with_ko >= 4
     assert non_landscape_null >= 4
@@ -213,8 +243,8 @@ def test_generator_emits_arb_and_classic_bundles():
                 "const l10n = require('./app-webos-classic/js/l10n.generated.js');"
                 "const cat = require('./app-webos-classic/js/starter-catalog.generated.js');"
                 "assert.ok(l10n.ui && l10n.ui.en && l10n.ui.ko);"
-                "assert.equal(Object.keys(l10n.categories.en).length, 16);"
-                "assert.equal(Object.keys(l10n.institutions.en).length, 7);"
+                "assert.equal(Object.keys(l10n.categories.en).length, 20);"
+                "assert.equal(Object.keys(l10n.institutions.en).length, 19);"
                 f"assert.equal(cat.artworks.length, {len(starter_json['artworks'])});"
             ),
         ],

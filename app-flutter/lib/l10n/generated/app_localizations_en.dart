@@ -136,7 +136,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placardPdBadge => 'Public Domain';
 
   @override
-  String get placardQrHint => 'Scan to explore original museum record';
+  String get placardQrHint => 'Scan for original source & credit';
+
+  @override
+  String get placardOpenSource => 'More Info & Source';
 
   @override
   String get placardLike => 'Add to Favorites';
@@ -232,11 +235,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'Art Commons TV is a free, ad-free, open-source gallery showcasing CC0 and Public Domain art and landscape photography from public museums and archives worldwide.';
+      'Art Commons TV is a free, ad-free, open-source gallery showcasing open-access and Public Domain art and photography from museums and cultural archives across the world.';
 
   @override
   String get aboutLicenseNote =>
-      'All artworks are verified CC0 1.0 or Public Domain. Source code is Apache-2.0 licensed.';
+      'All artworks are verified Public Domain, CC0 1.0, or Creative Commons Attribution (CC-BY / CC-BY-SA) with direct source links. Source code is Apache-2.0 licensed.';
 
   @override
   String get aboutPrivacyNote =>
@@ -265,6 +268,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catEastAsianInk => 'East Asian Ink & Scrolls';
+
+  @override
+  String get catSouthAsian => 'South Asian & Indian Art';
+
+  @override
+  String get catIslamicPersian => 'Islamic, Persian & Ottoman Art';
+
+  @override
+  String get catLatinAmerican => 'Latin American Art';
+
+  @override
+  String get catAfricanOceanic => 'African & Oceanic Art';
 
   @override
   String get catDutchMasters => 'Dutch & Flemish Masters';
@@ -310,4 +325,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get instLoc => 'Library of Congress';
+
+  @override
+  String get instNpmTaipei => 'National Palace Museum (Taipei)';
+
+  @override
+  String get instPalaceBeijing => 'The Palace Museum (Beijing)';
+
+  @override
+  String get instTnmJapan => 'Tokyo & Kyoto National Museums';
+
+  @override
+  String get instNmkKorea => 'National Museum of Korea';
+
+  @override
+  String get instNmDelhi => 'National Museum, New Delhi';
+
+  @override
+  String get instMiaDoha => 'Museum of Islamic Art & Persian Archives';
+
+  @override
+  String get instMunalMexico => 'Museo Nacional de Arte (Mexico)';
+
+  @override
+  String get instPinacotecaSp => 'Pinacoteca de São Paulo';
+
+  @override
+  String get instMnbaArgentina => 'Museo Nacional de Bellas Artes (Argentina)';
+
+  @override
+  String get instAucklandArt => 'Auckland Art Gallery & Te Papa (NZ)';
+
+  @override
+  String get instAfricanCommons => 'African Art & Heritage Collections';
+
+  @override
+  String get instSmkDenmark => 'SMK — National Gallery of Denmark';
 }

@@ -15,6 +15,10 @@
     'impressionism',
     'ukiyo_e',
     'east_asian_ink',
+    'south_asian',
+    'islamic_persian',
+    'latin_american',
+    'african_oceanic',
     'dutch_masters',
     'renaissance',
     'architecture',
@@ -25,11 +29,23 @@
     'portraits',
   ];
   var INSTITUTION_SLUGS = [
+    'npm_taipei',
+    'palace_beijing',
+    'tnm_japan',
+    'nmk_korea',
+    'nm_delhi',
+    'mia_doha',
+    'munal_mexico',
+    'pinacoteca_sp',
+    'mnba_argentina',
+    'auckland_art',
+    'african_commons',
+    'rijksmuseum',
+    'smk_denmark',
     'met',
     'aic',
     'cma',
     'nga',
-    'rijksmuseum',
     'nps',
     'loc',
   ];
@@ -1424,7 +1440,12 @@
     var lang = getActiveLang();
     var loc = CatalogModule.resolveLocation(art, lang);
     var instDisplay = tInstitution(art.institution_slug, art.source_institution);
-    var licenseLabel = art.license === 'CC0 1.0' ? t('placard_cc0_badge') : t('placard_pd_badge');
+    var licenseLabel =
+      art.license === 'CC0 1.0'
+        ? t('placard_cc0_badge')
+        : art.license === 'Public Domain'
+          ? t('placard_pd_badge')
+          : art.license;
     var isFav = tasteEngine.isFavorite(art.id);
 
     clearEl(placardOverlayEl);
@@ -1535,6 +1556,28 @@
     qrHint.className = 'qr-hint';
     qrHint.textContent = t('placard_qr_hint');
     qrCol.appendChild(qrHint);
+
+    if (art.source_url && art.source_url.indexOf('https://') === 0) {
+      var sourceHost = '';
+      try {
+        sourceHost = new URL(art.source_url).hostname.replace(/^www\./, '');
+      } catch (err) {
+        sourceHost = '';
+      }
+      var sourceLink = document.createElement('a');
+      sourceLink.className = 'placard-source-link';
+      sourceLink.href = art.source_url;
+      sourceLink.target = '_blank';
+      sourceLink.rel = 'noopener noreferrer';
+      sourceLink.textContent = t('placard_open_source') + ' \u2197';
+      qrCol.appendChild(sourceLink);
+      if (sourceHost) {
+        var hostP = document.createElement('p');
+        hostP.className = 'placard-source-host';
+        hostP.textContent = sourceHost;
+        qrCol.appendChild(hostP);
+      }
+    }
 
     layout.appendChild(metaCol);
     layout.appendChild(qrCol);

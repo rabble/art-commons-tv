@@ -694,7 +694,7 @@ void main() {
       expect(find.text('Favorites'), findsOneWidget);
       expect(find.text('New to You'), findsOneWidget);
 
-      // All 16 categories rendered
+      // All 20 categories rendered
       final expectedCategoryLabels = <String>[
         'Landscapes',
         'National Parks & Wild Nature',
@@ -704,6 +704,10 @@ void main() {
         'Impressionism',
         'Japanese Woodblock Prints (Ukiyo-e)',
         'East Asian Ink & Scrolls',
+        'South Asian & Indian Art',
+        'Islamic, Persian & Ottoman Art',
+        'Latin American Art',
+        'African & Oceanic Art',
         'Dutch & Flemish Masters',
         'Renaissance & Classical',
         'Architecture & Historic Cities',
@@ -719,8 +723,14 @@ void main() {
         expect(find.text(label), findsOneWidget);
       }
 
-      // All 7 institutions rendered
+      // Global & core institutions rendered
       for (final inst in <String>[
+        'National Palace Museum (Taipei)',
+        'National Museum of Korea',
+        'National Museum, New Delhi',
+        'Museo Nacional de Arte (Mexico)',
+        'Auckland Art Gallery & Te Papa (NZ)',
+        'SMK — National Gallery of Denmark',
         'The Metropolitan Museum of Art',
         'Art Institute of Chicago',
         'Cleveland Museum of Art',

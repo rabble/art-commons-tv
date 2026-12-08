@@ -14,7 +14,15 @@
   var CACHE_KEY = 'commons_frame.cached_catalog.v1';
   var CACHE_SHA_KEY = 'commons_frame.cached_catalog_sha.v1';
   var DEFAULT_TIMEOUT_MS = 3000;
-  var VALID_LICENSES = new Set(['CC0 1.0', 'Public Domain']);
+  var VALID_LICENSES = new Set([
+    'CC0 1.0',
+    'Public Domain',
+    'CC-BY 4.0',
+    'CC-BY 3.0',
+    'CC-BY-SA 4.0',
+    'CC-BY-SA 3.0',
+    'KOGL Type 1',
+  ]);
   var VALID_ASPECT_CLASSES = new Set(['widescreen', 'standard', 'portrait']);
   var VALID_MOODS = new Set(['warm', 'cool', 'moody', 'bright']);
   var HEX_PATTERN = /^#[0-9a-fA-F]{6}$/;
