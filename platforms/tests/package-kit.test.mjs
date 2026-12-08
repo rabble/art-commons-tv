@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, writeFile, rm, chmod } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm, chmod, cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,10 +77,15 @@ test('partial package availability determines architecture and LG status', async
 test('website-only deploy preserves the current published kit rather than a cached local kit', async () => {
   const platformDir=fileURLToPath(new URL('../',import.meta.url));
   const repo=resolve(platformDir,'..');
+  const realPublicIndex=join(repo,'cloudflare/public/index.html');
+  const before=await readFile(realPublicIndex).catch(()=>null);
   const temp=await mkdtemp(join(tmpdir(),'art-tv-deploy-'));
   try {
-    const web=join(temp,'web'), artifacts=join(temp,'artifacts'), live=join(temp,'current'), bin=join(temp,'bin');
+    const web=join(temp,'web'), artifacts=join(temp,'artifacts'), live=join(temp,'current'), bin=join(temp,'bin'), checkout=join(temp,'checkout');
     await mkdir(artifacts);await mkdir(bin);
+    for(const folder of ['scripts','platforms','docs/lg-store','cloudflare']) await mkdir(join(checkout,folder),{recursive:true});
+    for(const folder of ['site','app-webos-classic']) await cp(join(repo,folder),join(checkout,folder),{recursive:true});
+    for(const file of ['scripts/deploy-cloudflare.sh','platforms/restore-kit.py','platforms/kit_integrity.py','docs/lg-store/privacy-policy.html']) await cp(join(repo,file),join(checkout,file));
     for(const target of ['webos','tizen','vidaa','vizio','whale','titan','tivo']){
       await mkdir(join(web,target),{recursive:true});
       await writeFile(join(web,target,'index.html'),'<h1>Published release B</h1>');
@@ -91,9 +96,10 @@ test('website-only deploy preserves the current published kit rather than a cach
     await writeFile(curl,'#!/usr/bin/env node\nconst fs=require("node:fs"),path=require("node:path");const a=process.argv.slice(2);fs.copyFileSync(path.join(process.env.TEST_TV_KIT_LIVE,path.basename(new URL(a[a.length-1]).pathname)),a[a.indexOf("--output")+1]);\n');
     await writeFile(wrangler,'#!/bin/sh\nexit 0\n');
     await chmod(curl,0o755);await chmod(wrangler,0o755);
-    execFileSync('bash',['scripts/deploy-cloudflare.sh','--dry-run'],{cwd:repo,env:{...process.env,PATH:bin+':'+process.env.PATH,TEST_TV_KIT_LIVE:live},stdio:'pipe'});
-    const deployed=JSON.parse(await readFile(join(repo,'cloudflare/public/test-kit/build-manifest.json'),'utf8'));
+    execFileSync('bash',['scripts/deploy-cloudflare.sh','--dry-run'],{cwd:checkout,env:{...process.env,PATH:bin+':'+process.env.PATH,TEST_TV_KIT_LIVE:live},stdio:'pipe'});
+    const deployed=JSON.parse(await readFile(join(checkout,'cloudflare/public/test-kit/build-manifest.json'),'utf8'));
     assert.equal(deployed.previews[0].source_revision,'published-B');
-    execFileSync('python3',[join(platformDir,'kit_integrity.py'),join(repo,'cloudflare/public/test-kit')],{stdio:'pipe'});
+    execFileSync('python3',[join(platformDir,'kit_integrity.py'),join(checkout,'cloudflare/public/test-kit')],{stdio:'pipe'});
+    assert.deepEqual(await readFile(realPublicIndex).catch(()=>null),before,'test must not alter the actual Wrangler public assets');
   } finally {await rm(temp,{recursive:true,force:true});}
 });
