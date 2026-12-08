@@ -43,9 +43,9 @@ def normalize_nga_record(item: dict[str, Any]) -> RawWork | None:
     if not object_id or not uuid or not title:
         return None
 
-    image_url = str(item.get("iiifurl") or f"{NGA_IIIF_BASE}/{uuid}/full/!1920,1920/0/default.jpg").strip()
+    image_url = str(item.get("iiifurl") or f"{NGA_IIIF_BASE}/{uuid}/full/!3840,3840/0/default.jpg").strip()
     if image_url.endswith(f"/{uuid}"):
-        image_url = f"{image_url}/full/!1920,1920/0/default.jpg"
+        image_url = f"{image_url}/full/!3840,3840/0/default.jpg"
     thumb_url = str(item.get("iiifthumburl") or f"{NGA_IIIF_BASE}/{uuid}/full/!480,480/0/default.jpg").strip()
     if thumb_url.endswith(f"/{uuid}"):
         thumb_url = f"{thumb_url}/full/!480,480/0/default.jpg"

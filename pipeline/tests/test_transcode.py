@@ -80,9 +80,9 @@ def _assert_matches_schema_def(payload: Any, def_name: str) -> None:
     validate(payload, defs[def_name])
 
 
-def test_transcode_creates_1920_and_480_webp_and_contact_sheet(tmp_path: Path):
+def test_transcode_creates_4k_and_480_webp_and_contact_sheet(tmp_path: Path):
     src_png = tmp_path / "source.png"
-    Image.new("RGBA", (3000, 2000), (190, 120, 70, 255)).save(src_png)
+    Image.new("RGBA", (4800, 3200), (190, 120, 70, 255)).save(src_png)
 
     out_dir = tmp_path / "build"
     display_path, thumb_path = transcode_artwork(src_png, out_dir, "nps-yosemite-1")
@@ -95,8 +95,8 @@ def test_transcode_creates_1920_and_480_webp_and_contact_sheet(tmp_path: Path):
     with Image.open(display_path) as d_img:
         assert d_img.format == "WEBP"
         assert d_img.mode == "RGB"
-        assert max(d_img.size) == 1920
-        assert d_img.size == (1920, 1280)
+        assert max(d_img.size) == 3840
+        assert d_img.size == (3840, 2560)
 
     with Image.open(thumb_path) as t_img:
         assert t_img.format == "WEBP"
@@ -267,8 +267,8 @@ def test_cli_curate_build_and_contact_sheet_offline(tmp_path: Path):
     _assert_matches_schema_def(built_raw, "catalog")
     assert len(built_raw["artworks"]) == 2
     art = built_raw["artworks"][0]
-    assert art["width"] == 1920
-    assert art["height"] == 1280
+    assert art["width"] == 2400
+    assert art["height"] == 1600
     assert art["aspect_class"] == "widescreen"
     assert art["image_url"] == "https://commons.b-cdn.net/art/aic-27992/display.webp"
     assert art["thumb_url"] == "https://commons.b-cdn.net/art/aic-27992/thumb.webp"

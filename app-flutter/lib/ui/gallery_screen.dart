@@ -146,14 +146,30 @@ class _GalleryScreenState extends State<GalleryScreen>
     if (oldWidget.settings.rotationSeconds != widget.settings.rotationSeconds) {
       _rearmTimersForCurrent();
     }
-    if (oldWidget.settings.activeFeedId != widget.settings.activeFeedId &&
+    if ((oldWidget.settings.activeFeedId != widget.settings.activeFeedId ||
+            oldWidget.settings.aspectFilter != widget.settings.aspectFilter) &&
         _catalog != null) {
+      final aspectChangedOnly =
+          oldWidget.settings.activeFeedId == widget.settings.activeFeedId;
       _cancelPendingImageLoad();
       _clearUpcomingQueue();
       _failedArtworkIdsInStreak.clear();
       _consecutiveImageErrors = 0;
       _allImagesFailed = false;
-      _selectInitialForActiveFeed();
+      if (aspectChangedOnly &&
+          widget.settings.aspectFilter == AspectFilter.all &&
+          _currentArtwork != null) {
+        _fillUpcomingQueue();
+        _maybeTopUp();
+      } else {
+        _selectInitialForActiveFeed();
+        if (aspectChangedOnly) {
+          final ctrl = _feedController;
+          if (ctrl != null) {
+            unawaited(ctrl.fetchNextPage());
+          }
+        }
+      }
     }
   }
 
@@ -221,6 +237,7 @@ class _GalleryScreenState extends State<GalleryScreen>
       client: api,
       engine: widget.tasteEngine,
       getFeedId: () => widget.settings.activeFeedId,
+      getAspectFilter: () => widget.settings.aspectFilter,
       getPool: () => _catalog?.artworks ?? const <Artwork>[],
       setPool: _applyPool,
       isProtected: _isPoolProtected,
@@ -317,6 +334,13 @@ class _GalleryScreenState extends State<GalleryScreen>
     return true;
   }
 
+  List<Artwork> _filteredPool(List<Artwork> source) {
+    if (widget.settings.aspectFilter != AspectFilter.widescreen) {
+      return source;
+    }
+    return source.where((art) => art.canFillScreen).toList(growable: false);
+  }
+
   /// Picks the next work for the active feed from the pool, falling back to
   /// restored starter works so the screen never blanks while offline.
   Artwork? _nextFromPool({Artwork? current}) {
@@ -324,11 +348,14 @@ class _GalleryScreenState extends State<GalleryScreen>
     if (catalog == null) return null;
     final feedId = widget.settings.activeFeedId;
     final engine = widget.tasteEngine;
-    var next =
-        engine.nextArtwork(catalog.artworks, feedId: feedId, current: current);
+    var next = engine.nextArtwork(
+      _filteredPool(catalog.artworks),
+      feedId: feedId,
+      current: current,
+    );
     if (next == null && _restoreStarterForActiveFeed()) {
       next = engine.nextArtwork(
-        _catalog!.artworks,
+        _filteredPool(_catalog!.artworks),
         feedId: feedId,
         current: current,
       );
@@ -651,6 +678,10 @@ class _GalleryScreenState extends State<GalleryScreen>
   }
 
   bool _matchesFeed(Artwork art, String feedId) {
+    if (widget.settings.aspectFilter == AspectFilter.widescreen &&
+        !art.canFillScreen) {
+      return false;
+    }
     return artworkMatchesFeed(
       art,
       feedId,
@@ -824,7 +855,7 @@ class _GalleryScreenState extends State<GalleryScreen>
     }
 
     if (next == null) {
-      final remainingPool = catalog.artworks
+      final remainingPool = _filteredPool(catalog.artworks)
           .where((art) => !_failedArtworkIdsInStreak.contains(art.id))
           .toList(growable: false);
       if (remainingPool.isEmpty) {

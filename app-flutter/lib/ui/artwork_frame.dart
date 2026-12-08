@@ -10,14 +10,13 @@ import 'package:flutter/material.dart';
 typedef ImageProviderBuilder = ImageProvider<Object> Function(Artwork artwork);
 
 /// Default production image provider backed by [NetworkImage], wrapped with
-/// [ResizeImage] sized to the 1080p TV display bounds so portrait/matted
-/// artworks decode directly at target size (~2-4x lower GPU texture RAM,
-/// keeping more artworks warm inside the 64 MB imageCache with fewer R2
-/// re-downloads).
+/// [ResizeImage] capped to 4K UHD TV display bounds (3840x2160 full-bleed,
+/// 3340x1880 matted) so 4K artworks keep crisp native detail while oversized
+/// scans cannot exhaust TV GPU memory.
 ImageProvider<Object> defaultImageProviderBuilder(Artwork artwork) {
   final base = NetworkImage(artwork.imageUrl);
-  final maxW = artwork.isWidescreen ? 1920 : 1670;
-  final maxH = artwork.isWidescreen ? 1080 : 940;
+  final maxW = artwork.canFillScreen ? 3840 : 3340;
+  final maxH = artwork.canFillScreen ? 2160 : 1880;
   if (artwork.width <= maxW && artwork.height <= maxH) {
     return base;
   }
@@ -37,11 +36,11 @@ ImageProvider<Object> defaultImageProviderBuilder(Artwork artwork) {
   );
 }
 
-/// Caps Flutter's global decoded image cache for multi-hour OLED TV stability.
+/// Caps Flutter's global decoded image cache for multi-hour 4K OLED TV stability.
 void configureImageCache() {
   final cache = PaintingBinding.instance.imageCache;
   cache.maximumSize = 20;
-  cache.maximumSizeBytes = 64 << 20;
+  cache.maximumSizeBytes = 128 << 20;
 }
 
 /// Renders the current [Artwork] inside an OLED-safe gallery mat (or
@@ -174,14 +173,23 @@ class _FramedArtworkCanvasState extends State<_FramedArtworkCanvas> {
 
   @override
   Widget build(BuildContext context) {
-    final useFullBleed =
-        widget.matStyle == MatStyle.fullBleed || widget.artwork.isWidescreen;
+    final wantsFullBleed = widget.matStyle == MatStyle.fullBleed;
+    final autoFullBleed = widget.artwork.canFillScreen;
 
-    if (useFullBleed) {
+    if (autoFullBleed || (wantsFullBleed && widget.artwork.canSafeCover)) {
       return SizedBox.expand(
         child: ColoredBox(
           color: CommonsTheme.canvasBackground,
           child: _buildImage(BoxFit.cover),
+        ),
+      );
+    }
+
+    if (wantsFullBleed) {
+      return SizedBox.expand(
+        child: ColoredBox(
+          color: CommonsTheme.canvasBackground,
+          child: _buildImage(BoxFit.contain),
         ),
       );
     }

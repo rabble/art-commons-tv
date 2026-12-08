@@ -85,7 +85,8 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
         default_subjects=("chinese art", "east asian ink", "painting", "scroll"),
         commons_categories=(
             "Category:Paintings in the National Palace Museum",
-            "Category:Calligraphy in the National Palace Museum",
+            "Category:Shan shui",
+            "Category:Landscape paintings of China",
         ),
         wikidata_qids=("Q540668",),
         subcat_depth=1,
@@ -96,6 +97,7 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
         default_subjects=("chinese art", "east asian ink", "painting", "scroll"),
         commons_categories=(
             "Category:Paintings in the Palace Museum",
+            "Category:Chinese landscape paintings",
         ),
         wikidata_qids=("Q2047427",),
         subcat_depth=1,
@@ -105,8 +107,11 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
         culture="Japanese",
         default_subjects=("japanese art", "painting", "scroll", "byobu"),
         commons_categories=(
+            "Category:Byōbu",
             "Category:Paintings in the Tokyo National Museum",
             "Category:Paintings in the Kyoto National Museum",
+            "Category:Landscape paintings of Japan",
+            "Category:Shin-hanga",
         ),
         wikidata_qids=("Q653433", "Q147286"),
         subcat_depth=1,
@@ -118,6 +123,8 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
         commons_categories=(
             "Category:Paintings in the National Museum of Korea",
             "Category:Paintings of the Joseon Dynasty",
+            "Category:Korean folding screens",
+            "Category:Landscape paintings of Korea",
         ),
         wikidata_qids=("Q494407",),
         subcat_depth=1,
@@ -130,6 +137,8 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
             "Category:Paintings in the National Museum, New Delhi",
             "Category:Mughal miniatures",
             "Category:Paintings from India",
+            "Category:Landscape paintings of India",
+            "Category:Company paintings",
         ),
         wikidata_qids=("Q1356138",),
         subcat_depth=1,
@@ -142,6 +151,8 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
             "Category:Paintings in the Museum of Islamic Art, Doha",
             "Category:Persian miniatures",
             "Category:Ottoman miniatures",
+            "Category:Paintings of Istanbul",
+            "Category:Landscape paintings of Iran",
         ),
         wikidata_qids=("Q1148353",),
         subcat_depth=1,
@@ -152,6 +163,8 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
         default_subjects=("mexican", "latin american", "painting"),
         commons_categories=(
             "Category:Paintings in the Museo Nacional de Arte",
+            "Category:Paintings by José María Velasco",
+            "Category:Landscape paintings of Mexico",
         ),
         wikidata_qids=("Q1138147",),
         subcat_depth=1,
@@ -163,6 +176,7 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
         commons_categories=(
             "Category:Paintings in the Pinacoteca do Estado de São Paulo",
             "Category:Paintings in the Museu Nacional de Belas Artes",
+            "Category:Landscape paintings of Brazil",
         ),
         wikidata_qids=("Q2095209",),
         subcat_depth=1,
@@ -173,6 +187,8 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
         default_subjects=("argentine", "latin american", "painting"),
         commons_categories=(
             "Category:Paintings in the Museo Nacional de Bellas Artes (Argentina)",
+            "Category:Landscape paintings of Argentina",
+            "Category:Paintings of Peru",
         ),
         wikidata_qids=("Q1848918",),
         subcat_depth=1,
@@ -182,6 +198,8 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
         culture="New Zealand, Māori & Oceanic",
         default_subjects=("new zealand", "oceanic", "aotearoa", "painting"),
         commons_categories=(
+            "Category:Landscape paintings of New Zealand",
+            "Category:Landscape paintings of Australia",
             "Category:Paintings in the Auckland Art Gallery",
             "Category:Paintings in the National Gallery of Australia",
             "Category:Paintings from New Zealand",
@@ -194,9 +212,11 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
         culture="African",
         default_subjects=("african", "painting"),
         commons_categories=(
+            "Category:Landscape paintings of Africa",
+            "Category:Landscape paintings of Egypt",
+            "Category:Landscape paintings of South Africa",
             "Category:Paintings from Africa",
             "Category:Ancient Egyptian paintings",
-            "Category:Paintings from Egypt",
         ),
         wikidata_qids=("Q1419469",),
         subcat_depth=1,
@@ -315,7 +335,7 @@ def _build_raw_work_from_page(
     if canonical_license is None:
         return None
 
-    # Use 2048px JPEG thumbnail for huge originals or TIFFs (fast & reliable, still >=1600px)
+    # Use 3840px 4K JPEG thumbnail for huge originals or TIFFs (fast & reliable, preserves 4K UHD detail)
     orig_url = str(ii.get("url") or "").strip()
     thumb_url = str(ii.get("thumburl") or "").strip()
     thumb_w = safe_int(ii.get("thumbwidth"))
@@ -323,7 +343,7 @@ def _build_raw_work_from_page(
 
     use_thumb = (
         thumb_url.startswith("https://")
-        and (mime == "image/tiff" or max(orig_w, orig_h) > 2600)
+        and (mime == "image/tiff" or max(orig_w, orig_h) > 4200)
         and max(thumb_w, thumb_h) >= MIN_LONG_EDGE
         and min(thumb_w, thumb_h) >= MIN_SHORT_EDGE
     )
@@ -542,7 +562,7 @@ def _batch_imageinfo(
             "titles": "|".join(file_titles),
             "prop": "imageinfo",
             "iiprop": "url|size|mime|extmetadata",
-            "iiurlwidth": "2048",
+            "iiurlwidth": "3840",
             "format": "json",
         },
     )

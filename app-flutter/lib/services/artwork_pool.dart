@@ -134,6 +134,7 @@ class FeedController {
     required FeedApiClient client,
     required TasteEngine engine,
     required String Function() getFeedId,
+    AspectFilter Function()? getAspectFilter,
     required List<Artwork> Function() getPool,
     required void Function(List<Artwork> pool) setPool,
     required bool Function(String id) isProtected,
@@ -147,6 +148,7 @@ class FeedController {
   })  : _client = client,
         _engine = engine,
         _getFeedId = getFeedId,
+        _getAspectFilter = getAspectFilter ?? _defaultAspectFilter,
         _getPool = getPool,
         _setPool = setPool,
         _isProtected = isProtected,
@@ -154,9 +156,12 @@ class FeedController {
         _createTimer = createTimer ?? Timer.new,
         _random = random ?? Random();
 
+  static AspectFilter _defaultAspectFilter() => AspectFilter.all;
+
   final FeedApiClient _client;
   final TasteEngine _engine;
   final String Function() _getFeedId;
+  final AspectFilter Function() _getAspectFilter;
   final List<Artwork> Function() _getPool;
   final void Function(List<Artwork> pool) _setPool;
   final bool Function(String id) _isProtected;
@@ -207,9 +212,11 @@ class FeedController {
   /// Eligible unseen, unhidden works in the pool for the active feed.
   int countEligible() {
     final feedId = _getFeedId();
+    final widescreenOnly = _getAspectFilter() == AspectFilter.widescreen;
     var count = 0;
     for (final art in _getPool()) {
       if (_engine.isHidden(art.id) || _engine.hasSeen(art.id)) continue;
+      if (widescreenOnly && !art.canFillScreen) continue;
       if (artworkMatchesFeed(
         art,
         feedId,
@@ -240,19 +247,24 @@ class FeedController {
   Future<bool> fetchNextPage() async {
     if (_disposed || _paused || _inFlight || !_client.isEnabled) return false;
     final feedId = _getFeedId();
+    final aspectFilter = _getAspectFilter();
+    final aspectParam =
+        aspectFilter == AspectFilter.widescreen ? 'widescreen' : null;
     final param = apiFeedParam(feedId);
     if (param == null) return false;
+    final feedKey =
+        aspectParam == null ? feedId : '$feedId|$aspectParam';
     final retryAfter = _retryAfter;
     if (retryAfter != null && _now().isBefore(retryAfter)) return false;
     final idleUntil = _idleUntil;
-    if (_idleFeedId == feedId &&
+    if (_idleFeedId == feedKey &&
         idleUntil != null &&
         _now().isBefore(idleUntil)) {
       return false;
     }
 
-    if (_cursorFeedId != feedId) {
-      _cursorFeedId = feedId;
+    if (_cursorFeedId != feedKey) {
+      _cursorFeedId = feedKey;
       _cursor = null;
     }
 
@@ -263,6 +275,7 @@ class FeedController {
       page = await _client.fetchFeedPage(
         param,
         limit: pageSize,
+        aspect: aspectParam,
         cursor: _cursor,
         seed: seed,
       );
@@ -283,9 +296,9 @@ class FeedController {
     _retryAfter = null;
     _cancelRetryTimer();
 
-    if (_getFeedId() != feedId) {
-      // The user switched feeds mid-flight: drop the stale page and fetch for
-      // the new feed instead.
+    if (_getFeedId() != feedId || _getAspectFilter() != aspectFilter) {
+      // The user switched feeds or aspect filter mid-flight: drop the stale
+      // page and fetch for the new selection instead.
       unawaited(maybeTopUp());
       return false;
     }
@@ -298,7 +311,7 @@ class FeedController {
     if (!hasNew) {
       // Small or exhausted feed (ring wrapped onto works we already hold):
       // pause this feed so consumption does not turn into a request loop.
-      _idleFeedId = feedId;
+      _idleFeedId = feedKey;
       _idleUntil = _now().add(retryBackoff);
     }
     _setPool(mergeIntoPool(

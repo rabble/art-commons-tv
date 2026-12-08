@@ -27,7 +27,7 @@ from typing import Any
 
 import httpx
 
-from commons_pipeline.curate import ALLOWED_LICENSES, is_wall_worthy, normalize_license
+from commons_pipeline.curate import ALLOWED_LICENSES, classify_aspect, is_wall_worthy, normalize_license
 from commons_pipeline.models import RawWork
 
 logger = logging.getLogger(__name__)
@@ -238,6 +238,7 @@ def harvest(
     limit: int | None = None,
     prefilter: bool = True,
     skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
 ) -> Iterator[RawWork]:
     """Dedupe, license-gate, optionally wall-worthiness-gate, and cap a work stream.
 
@@ -262,6 +263,11 @@ def harvest(
                 continue
             if prefilter and not metadata_wall_worthy(work):
                 continue
+            if aspect_only is not None:
+                if work.width <= 0 or work.height <= 0:
+                    continue
+                if classify_aspect(work.width, work.height) != aspect_only:
+                    continue
             yield work
             yielded += 1
             if limit is not None and yielded >= limit:
@@ -285,6 +291,7 @@ def _nga(
     cache_dir: Path,
     prefilter: bool = True,
     skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
     **kwargs: Any,
 ) -> Iterator[RawWork]:
     from commons_pipeline.sources.nga import iter_nga_bulk
@@ -294,6 +301,7 @@ def _nga(
         limit=limit,
         prefilter=prefilter,
         skip_ids=skip_ids,
+        aspect_only=aspect_only,
     )
 
 
@@ -304,6 +312,7 @@ def _met(
     cache_dir: Path,
     prefilter: bool = True,
     skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
     **kwargs: Any,
 ) -> Iterator[RawWork]:
     from commons_pipeline.sources.met import iter_met_bulk
@@ -313,6 +322,7 @@ def _met(
         limit=limit,
         prefilter=prefilter,
         skip_ids=skip_ids,
+        aspect_only=aspect_only,
     )
 
 
@@ -323,6 +333,7 @@ def _cma(
     cache_dir: Path,
     prefilter: bool = True,
     skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
     **kwargs: Any,
 ) -> Iterator[RawWork]:
     from commons_pipeline.sources.cleveland import iter_cleveland_bulk
@@ -332,6 +343,7 @@ def _cma(
         limit=limit,
         prefilter=prefilter,
         skip_ids=skip_ids,
+        aspect_only=aspect_only,
     )
 
 
@@ -342,6 +354,7 @@ def _aic(
     cache_dir: Path,
     prefilter: bool = True,
     skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
     **kwargs: Any,
 ) -> Iterator[RawWork]:
     from commons_pipeline.sources.artic import iter_artic_bulk
@@ -351,6 +364,7 @@ def _aic(
         limit=limit,
         prefilter=prefilter,
         skip_ids=skip_ids,
+        aspect_only=aspect_only,
     )
 
 
@@ -361,6 +375,7 @@ def _rijksmuseum(
     cache_dir: Path,
     prefilter: bool = True,
     skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
     **kwargs: Any,
 ) -> Iterator[RawWork]:
     from commons_pipeline.sources.rijksmuseum import iter_rijksmuseum_bulk
@@ -370,6 +385,7 @@ def _rijksmuseum(
         limit=limit,
         prefilter=prefilter,
         skip_ids=skip_ids,
+        aspect_only=aspect_only,
     )
 
 
@@ -380,6 +396,7 @@ def _loc(
     cache_dir: Path,
     prefilter: bool = True,
     skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
     **kwargs: Any,
 ) -> Iterator[RawWork]:
     from commons_pipeline.sources.loc_nps import iter_loc_bulk
@@ -389,6 +406,7 @@ def _loc(
         limit=limit,
         prefilter=prefilter,
         skip_ids=skip_ids,
+        aspect_only=aspect_only,
     )
 
 
@@ -399,6 +417,7 @@ def _nps(
     cache_dir: Path,
     prefilter: bool = True,
     skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
     **kwargs: Any,
 ) -> Iterator[RawWork]:
     from commons_pipeline.sources.loc_nps import iter_nps_bulk
@@ -408,6 +427,7 @@ def _nps(
         limit=limit,
         prefilter=prefilter,
         skip_ids=skip_ids,
+        aspect_only=aspect_only,
     )
 
 
@@ -418,6 +438,7 @@ def _smk(
     cache_dir: Path,
     prefilter: bool = True,
     skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
     **kwargs: Any,
 ) -> Iterator[RawWork]:
     from commons_pipeline.sources.smk import iter_smk_bulk
@@ -427,6 +448,7 @@ def _smk(
         limit=limit,
         prefilter=prefilter,
         skip_ids=skip_ids,
+        aspect_only=aspect_only,
     )
 
 
@@ -438,15 +460,19 @@ def _make_wikimedia_harvester(slug: str) -> Callable[..., Iterator[RawWork]]:
         cache_dir: Path,
         prefilter: bool = True,
         skip_ids: Container[str] | None = None,
+        aspect_only: str | None = None,
         **kwargs: Any,
     ) -> Iterator[RawWork]:
         from commons_pipeline.sources.wikimedia import iter_wikimedia_collection_bulk
 
+        if aspect_only == "widescreen" and "max_candidates" not in kwargs:
+            kwargs["max_candidates"] = 2000
         yield from harvest(
             iter_wikimedia_collection_bulk(slug, client, **kwargs),
             limit=limit,
             prefilter=prefilter,
             skip_ids=skip_ids,
+            aspect_only=aspect_only,
         )
 
     return _runner

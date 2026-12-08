@@ -124,6 +124,25 @@ class Artwork {
 
   bool get isCc0 => license == 'CC0 1.0';
   bool get isWidescreen => aspectClass == 'widescreen';
+
+  /// True when the artwork's real pixel dimensions naturally fill a 16:9 TV
+  /// screen edge-to-edge without heavy cropping or low-res vertical upscaling.
+  bool get canFillScreen {
+    if (width <= 0 || height <= 0) return false;
+    final ratio = width / height;
+    final minEdge = width < height ? width : height;
+    return ratio >= 1.42 && ratio <= 2.25 && minEdge >= 600;
+  }
+
+  /// True when `BoxFit.cover` in Fill Screen mode crops at most ~25% instead
+  /// of zooming into a thin strip of an extreme portrait or handscroll.
+  bool get canSafeCover {
+    if (width <= 0 || height <= 0) return false;
+    final ratio = width / height;
+    final minEdge = width < height ? width : height;
+    return ratio >= 1.25 && ratio <= 2.35 && minEdge >= 600;
+  }
+
   bool get hasVerifiedLocation => localizedLocation('en') != null;
 
   /// Returns a localized depicted location string for [langCode], normalizing

@@ -78,6 +78,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get matFullBleed => '화면 가득 채우기';
 
   @override
+  String get settingsAspectFilter => '화면 맞춤 필터';
+
+  @override
+  String get aspectAll => '모든 작품';
+
+  @override
+  String get aspectWidescreen => '전체 화면 작품만 (16:9)';
+
+  @override
   String get settingsLocationPill => '풍경 위치 표시';
 
   @override

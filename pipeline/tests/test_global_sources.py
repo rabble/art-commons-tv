@@ -185,7 +185,28 @@ def test_smk_item_to_raw_work() -> None:
     assert work.title == "Wood with Crooked Tree"
     assert work.license == "CC0 1.0"
     assert work.source_url == "https://open.smk.dk/artwork/image/KMS8914"
-    assert work.image_url == "https://iip.smk.dk/iiif/jp2/kms8914.tif.jp2/full/!2048,2048/0/default.jpg"
+    assert work.image_url == "https://iip.smk.dk/iiif/jp2/kms8914.tif.jp2/full/!3840,3840/0/default.jpg"
+
+
+def test_aspect_bounds_reject_extreme_ribbons_and_bound_widescreen() -> None:
+    from commons_pipeline.curate import classify_aspect
+
+    assert classify_aspect(3840, 2160) == "widescreen"
+    assert classify_aspect(3000, 1500) == "widescreen"
+    # Wide panoramas >2.20 must NOT be auto-cropped as full-bleed widescreen.
+    assert classify_aspect(2400, 1000) == "standard"
+
+    ribbon = RawWork(
+        id="palace-beijing-wc-ribbon",
+        title="Ultra Wide Handscroll",
+        institution_slug="palace_beijing",
+        license="Public Domain",
+        source_url="https://commons.wikimedia.org/wiki/File:Scroll.jpg",
+        image_url="https://upload.wikimedia.org/wikipedia/commons/Scroll.jpg",
+        width=19200,
+        height=590,
+    )
+    assert not is_wall_worthy(ribbon)
 
 
 def test_all_19_institutions_and_20_categories_registered() -> None:

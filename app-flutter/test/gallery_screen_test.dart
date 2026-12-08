@@ -546,11 +546,11 @@ void main() {
       expect(find.byType(LandscapeLocationPill), findsOneWidget);
       expect(find.text('Yosemite Valley, California'), findsOneWidget);
 
-      // Multi-hour OLED TV imageCache safety caps are enforced.
+      // Multi-hour 4K OLED TV imageCache safety caps are enforced.
       expect(PaintingBinding.instance.imageCache.maximumSize, equals(20));
       expect(
         PaintingBinding.instance.imageCache.maximumSizeBytes,
-        equals(64 << 20),
+        equals(128 << 20),
       );
 
       // Dark Gallery Mat computes low-luminance OLED-safe tint (HSL L <= 0.10).
@@ -2452,17 +2452,29 @@ void main() {
       expect(defaultImageProviderBuilder(widescreen), isA<NetworkImage>());
 
       final portrait = _makeArtwork(
-        id: 'portrait-1920h',
-        title: 'Tall Portrait',
+        id: 'portrait-2600h',
+        title: 'Tall 4K Portrait',
         aspectClass: 'portrait',
-        width: 1330,
-        height: 1920,
+        width: 1800,
+        height: 2600,
       );
       final provider = defaultImageProviderBuilder(portrait);
       expect(provider, isA<ResizeImage>());
       final resized = provider as ResizeImage;
-      expect(resized.height, equals(940));
+      expect(resized.height, equals(1880));
       expect(resized.width, isNull);
+
+      final extremeScroll = _makeArtwork(
+        id: 'scroll-ribbon',
+        title: 'Ultra Wide Scroll',
+        aspectClass: 'widescreen',
+        width: 1920,
+        height: 59,
+      );
+      expect(extremeScroll.canFillScreen, isFalse);
+      expect(extremeScroll.canSafeCover, isFalse);
+      expect(widescreen.canFillScreen, isTrue);
+      expect(widescreen.canSafeCover, isTrue);
     });
   });
 }

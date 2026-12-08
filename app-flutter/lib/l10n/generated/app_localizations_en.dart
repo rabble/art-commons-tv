@@ -78,6 +78,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get matFullBleed => 'Fill Screen';
 
   @override
+  String get settingsAspectFilter => 'Display Fit';
+
+  @override
+  String get aspectAll => 'All Artworks';
+
+  @override
+  String get aspectWidescreen => 'Full-Screen Only (16:9)';
+
+  @override
   String get settingsLocationPill => 'Landscape Location Pill';
 
   @override

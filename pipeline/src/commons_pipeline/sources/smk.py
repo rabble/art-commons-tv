@@ -95,7 +95,7 @@ def _item_to_raw_work(item: dict[str, Any]) -> RawWork | None:
     iiif_id = str(item.get("image_iiif_id") or "").strip().rstrip("/")
     native_url = str(item.get("image_native") or "").strip()
     if iiif_id.startswith("https://"):
-        image_url = f"{iiif_id}/full/!2048,2048/0/default.jpg"
+        image_url = f"{iiif_id}/full/!3840,3840/0/default.jpg"
         thumb_url = f"{iiif_id}/full/!600,600/0/default.jpg"
     elif native_url.startswith("https://"):
         image_url = native_url

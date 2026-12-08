@@ -25,6 +25,8 @@ export const INSTITUTION_SLUGS = new Set([
   'auckland_art', 'african_commons', 'smk_denmark',
 ]);
 
+export const ASPECT_CLASSES = new Set(['widescreen', 'standard', 'portrait']);
+
 export const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
@@ -145,12 +147,21 @@ export function parseFeedParams(searchParams) {
     if (limit < 1 || limit > MAX_LIMIT) throw new ApiError(400, 'limit must be an integer in [1, 120]');
   }
 
+  const rawAspect = (searchParams.get('aspect') || '').trim().toLowerCase();
+  let aspect = null;
+  if (rawAspect && rawAspect !== 'all') {
+    if (!ASPECT_CLASSES.has(rawAspect)) {
+      throw new ApiError(400, `unsupported aspect: ${rawAspect}`);
+    }
+    aspect = rawAspect;
+  }
+
   const cursor = parseRingInt(searchParams, 'cursor');
   const seed = parseRingInt(searchParams, 'seed');
   const explicit = cursor !== null || seed !== null;
   const resolvedSeed = seed !== null ? seed : cursor !== null ? cursor : randomSeed();
   const start = cursor !== null ? cursor : resolvedSeed;
-  return { feed, kind, slugs, limit, start, seed: resolvedSeed, explicit };
+  return { feed, kind, slugs, aspect, limit, start, seed: resolvedSeed, explicit };
 }
 
 /**
@@ -159,14 +170,30 @@ export function parseFeedParams(searchParams) {
  */
 function sliceStatements(db, params, forward, limit) {
   const op = forward ? '>=' : '<';
-  const { kind, slugs, start } = params;
+  const { kind, slugs, aspect, start } = params;
   if (kind === 'all') {
+    if (aspect) {
+      return [
+        db.prepare(
+          `SELECT ${COLS} FROM artworks WHERE aspect_class = ?1 AND rand_key ${op} ?2
+           ORDER BY rand_key LIMIT ?3`
+        ).bind(aspect, start, limit),
+      ];
+    }
     return [
       db.prepare(`SELECT ${COLS} FROM artworks WHERE rand_key ${op} ?1 ORDER BY rand_key LIMIT ?2`)
         .bind(start, limit),
     ];
   }
   if (kind === 'inst') {
+    if (aspect) {
+      return [
+        db.prepare(
+          `SELECT ${COLS} FROM artworks WHERE institution_slug = ?1 AND aspect_class = ?2 AND rand_key ${op} ?3
+           ORDER BY rand_key LIMIT ?4`
+        ).bind(slugs[0], aspect, start, limit),
+      ];
+    }
     return [
       db.prepare(
         `SELECT ${COLS} FROM artworks WHERE institution_slug = ?1 AND rand_key ${op} ?2
@@ -175,6 +202,15 @@ function sliceStatements(db, params, forward, limit) {
     ];
   }
   // cat / cats: one indexed range per slug, each capped at `limit`; merged by the caller.
+  if (aspect) {
+    return slugs.map((slug) =>
+      db.prepare(
+        `SELECT ${A_COLS} FROM artwork_categories c JOIN artworks a ON a.id = c.artwork_id
+         WHERE c.category_slug = ?1 AND a.aspect_class = ?2 AND c.rand_key ${op} ?3
+         ORDER BY c.rand_key LIMIT ?4`
+      ).bind(slug, aspect, start, limit)
+    );
+  }
   return slugs.map((slug) =>
     db.prepare(
       `SELECT ${A_COLS} FROM artwork_categories c JOIN artworks a ON a.id = c.artwork_id
@@ -210,6 +246,7 @@ function metaFromRows(rows) {
     total_count: Number.isInteger(meta.total_count) ? meta.total_count : 0,
     counts_by_category: counts(meta.counts_by_category),
     counts_by_institution: counts(meta.counts_by_institution),
+    counts_by_aspect: counts(meta.counts_by_aspect),
   };
 }
 

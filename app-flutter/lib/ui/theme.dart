@@ -287,6 +287,14 @@ String matStyleLabel(AppLocalizations l10n, MatStyle style) {
   };
 }
 
+/// Returns the localized label for an [AspectFilter].
+String aspectFilterLabel(AppLocalizations l10n, AspectFilter mode) {
+  return switch (mode) {
+    AspectFilter.all => l10n.aspectAll,
+    AspectFilter.widescreen => l10n.aspectWidescreen,
+  };
+}
+
 /// Returns the localized label for a [LocationPillMode].
 String locationPillModeLabel(AppLocalizations l10n, LocationPillMode mode) {
   return switch (mode) {

@@ -59,6 +59,9 @@ META_REFRESH_SQL = f"""INSERT INTO catalog_meta (key, value_json, updated_at) VA
   ('counts_by_institution', (SELECT COALESCE(json_group_object(institution_slug, n), '{{}}') FROM (
     SELECT institution_slug, COUNT(*) AS n FROM artworks
     GROUP BY institution_slug ORDER BY institution_slug)), {_NOW_SQL}),
+  ('counts_by_aspect', (SELECT COALESCE(json_group_object(aspect_class, n), '{{}}') FROM (
+    SELECT aspect_class, COUNT(*) AS n FROM artworks
+    GROUP BY aspect_class ORDER BY aspect_class)), {_NOW_SQL}),
   ('generated_at', json_quote({_NOW_SQL}), {_NOW_SQL})
 ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at;
 """

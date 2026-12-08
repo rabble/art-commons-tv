@@ -304,6 +304,29 @@ class _BottomShelfState extends State<BottomShelf> {
 
                             const SizedBox(height: 18),
                             _SettingGroupLabel(
+                                label: l10n.settingsAspectFilter),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: AspectFilter.values
+                                  .map(
+                                    (mode) => CommonsFocusChip(
+                                      label: aspectFilterLabel(l10n, mode),
+                                      selected:
+                                          widget.settings.aspectFilter == mode,
+                                      onPressed: () => widget.onUpdateSettings(
+                                        widget.settings.copyWith(
+                                          aspectFilter: mode,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(growable: false),
+                            ),
+
+                            const SizedBox(height: 18),
+                            _SettingGroupLabel(
                                 label: l10n.settingsLocationPill),
                             const SizedBox(height: 10),
                             Wrap(

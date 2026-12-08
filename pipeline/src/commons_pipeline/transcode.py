@@ -11,8 +11,8 @@ from PIL import Image, ImageCms, ImageOps
 
 from commons_pipeline.models import CATEGORY_LABELS_EN, CuratedArtwork
 
-DISPLAY_MAX_EDGE = 1920
-DISPLAY_WEBP_QUALITY = 84
+DISPLAY_MAX_EDGE = 3840
+DISPLAY_WEBP_QUALITY = 88
 THUMB_WIDTH = 480
 THUMB_WEBP_QUALITY = 80
 _SRGB_PROFILE = ImageCms.createProfile("sRGB")
@@ -51,7 +51,7 @@ def _to_srgb_rgb(image_path: Path) -> Image.Image:
 
 
 def transcode_artwork(src_path: Path, out_dir: Path, artwork_id: str) -> tuple[Path, Path]:
-    """Transcode a source image into display.webp (<=1920px q84 sRGB) and thumb.webp (480px)."""
+    """Transcode a source image into display.webp (<=3840px 4K UHD q88 sRGB) and thumb.webp (480px)."""
     rgb = _to_srgb_rgb(src_path)
     width, height = rgb.size
 

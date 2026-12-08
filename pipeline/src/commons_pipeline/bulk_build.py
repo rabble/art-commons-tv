@@ -67,6 +67,7 @@ def run_harvest(
     cache_dir: Path,
     http_factory: Callable[[], httpx.Client] | None = None,
     skip_known: bool = True,
+    aspect_only: str | None = None,
 ) -> dict[str, HarvestStats]:
     """Stream each selected bulk harvester into the state DB as `discovered` rows.
 
@@ -91,6 +92,8 @@ def run_harvest(
             kwargs: dict[str, object] = {"limit": max_per_source, "cache_dir": cache_dir}
             if skip_known and _accepts_kwarg(harvester, "skip_ids"):
                 kwargs["skip_ids"] = frozenset(state.known_ids(slug))
+            if aspect_only is not None and _accepts_kwarg(harvester, "aspect_only"):
+                kwargs["aspect_only"] = aspect_only
             iterator = harvester(client, **kwargs)
             exhausted = False
             while not exhausted:

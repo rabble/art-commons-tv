@@ -201,7 +201,7 @@ def test_sources_normalize_api_payloads():
     assert len(nga_works) == 1
     assert nga_works[0].id == "nga-166428"
     assert nga_works[0].institution_slug == "nga"
-    assert nga_works[0].image_url == "https://api.nga.gov/iiif/b5657933-52bc-4bfa-9bb9-12ea235e7198/full/!1920,1920/0/default.jpg"
+    assert nga_works[0].image_url == "https://api.nga.gov/iiif/b5657933-52bc-4bfa-9bb9-12ea235e7198/full/!3840,3840/0/default.jpg"
     assert nga_works[0].thumb_url == "https://api.nga.gov/iiif/b5657933-52bc-4bfa-9bb9-12ea235e7198/full/!480,480/0/default.jpg"
 
     # 5. Rijksmuseum
@@ -260,7 +260,7 @@ def test_sources_normalize_api_payloads():
     assert rijks_works[0].id == "rijks-sk-a-2344"
     assert rijks_works[0].institution_slug == "rijksmuseum"
     assert rijks_works[0].license == "CC0 1.0"
-    assert rijks_works[0].image_url == "https://iiif.micr.io/QkOGy/full/1920,/0/default.jpg"
+    assert rijks_works[0].image_url == "https://iiif.micr.io/QkOGy/full/3840,/0/default.jpg"
 
     # Missing objectTypes must NOT fabricate "Painting" / allow 3D artifacts past is_wall_worthy
     untyped_vase = normalize_rijksmuseum_item(
@@ -583,5 +583,5 @@ def test_rijksmuseum_410_falls_back_to_linked_art():
     assert works[0].id == "rijks-sk-a-1935"
     assert works[0].artist == "Rembrandt van Rijn"
     assert works[0].license == "CC0 1.0"
-    assert works[0].image_url == "https://iiif.micr.io/hodeb/full/1920,/0/default.jpg"
+    assert works[0].image_url == "https://iiif.micr.io/hodeb/full/3840,/0/default.jpg"
     assert works[0].thumb_url == "https://iiif.micr.io/hodeb/full/480,/0/default.jpg"

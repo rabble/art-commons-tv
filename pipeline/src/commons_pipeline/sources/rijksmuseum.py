@@ -61,7 +61,7 @@ def normalize_rijksmuseum_item(item: dict[str, Any]) -> RawWork | None:
     web_image = item.get("webImage") or {}
     iiif_id = str(item.get("iiifId") or "").strip()
     if iiif_id:
-        image_url = f"https://iiif.micr.io/{iiif_id}/full/1920,/0/default.jpg"
+        image_url = f"https://iiif.micr.io/{iiif_id}/full/3840,/0/default.jpg"
         thumb_url = f"https://iiif.micr.io/{iiif_id}/full/480,/0/default.jpg"
     else:
         image_url = str(web_image.get("url") or "").strip()
@@ -304,7 +304,7 @@ def _resolve_linked_art_entry(
     match = _IIIF_MICR_FULL_RE.match(raw_img)
     if match:
         iiif_prefix = match.group(1)
-        image_url = f"{iiif_prefix}/full/1920,/0/default.jpg"
+        image_url = f"{iiif_prefix}/full/3840,/0/default.jpg"
         thumb_url = f"{iiif_prefix}/full/480,/0/default.jpg"
     else:
         image_url = raw_img

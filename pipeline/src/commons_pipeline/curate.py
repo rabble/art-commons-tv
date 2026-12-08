@@ -559,7 +559,18 @@ def is_wall_worthy(work: RawWork) -> bool:
 
     if work.width <= 0 or work.height <= 0:
         return False
-    if max(work.width, work.height) < 1600 or min(work.width, work.height) < 500:
+    long_edge = max(work.width, work.height)
+    short_edge = min(work.width, work.height)
+    if long_edge < 1600 or short_edge < 500:
+        return False
+    # Reject extreme ribbon handscrolls or super-tall narrow banners that turn into
+    # low-res smears or severe crops on a 16:9 TV.
+    ratio = work.width / work.height
+    if ratio > 2.60 or ratio < 0.38:
+        return False
+    # Post-transcode TV display short edge (long edge capped at 1920px) must stay crisp.
+    scaled_short_edge = short_edge * min(1.0, 1920.0 / long_edge)
+    if scaled_short_edge < 600.0:
         return False
 
     object_medium_text = " ".join(part for part in (work.object_type, work.medium) if part)
@@ -587,11 +598,15 @@ def is_wall_worthy(work: RawWork) -> bool:
 
 
 def classify_aspect(width: int, height: int) -> AspectClass:
-    """Classify artwork dimensions into widescreen, standard, or portrait aspect classes."""
+    """Classify artwork dimensions into widescreen, standard, or portrait aspect classes.
+
+    ``widescreen`` is reserved for true TV full-bleed ratios (1.46–2.20) that fill
+    a 16:9 display cleanly without excessive edge cropping or zoom distortion.
+    """
     if width <= 0 or height <= 0:
         raise ValueError(f"Dimensions must be positive integers, got {width}x{height}")
     ratio = width / height
-    if ratio >= 1.46:
+    if 1.46 <= ratio <= 2.20:
         return "widescreen"
     if ratio < 1.0:
         return "portrait"

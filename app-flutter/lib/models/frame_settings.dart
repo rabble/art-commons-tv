@@ -53,6 +53,12 @@ enum MatStyle {
   fullBleed,
 }
 
+/// Optional screen-fit filter limiting playback to full-screen 16:9 artworks.
+enum AspectFilter {
+  all,
+  widescreen,
+}
+
 /// Visibility behavior for the landscape depicted-location pill.
 enum LocationPillMode {
   always,
@@ -65,6 +71,7 @@ class FrameSettings {
   const FrameSettings({
     this.rotationSeconds = defaultRotationSeconds,
     this.matStyle = MatStyle.darkGallery,
+    this.aspectFilter = AspectFilter.all,
     this.locationPillMode = LocationPillMode.always,
     this.localeOverride,
     this.activeFeedId = defaultFeedId,
@@ -76,6 +83,7 @@ class FrameSettings {
 
   final int rotationSeconds;
   final MatStyle matStyle;
+  final AspectFilter aspectFilter;
   final LocationPillMode locationPillMode;
   final String? localeOverride;
   final String activeFeedId;
@@ -83,6 +91,7 @@ class FrameSettings {
   FrameSettings copyWith({
     int? rotationSeconds,
     MatStyle? matStyle,
+    AspectFilter? aspectFilter,
     LocationPillMode? locationPillMode,
     String? localeOverride,
     bool clearLocaleOverride = false,
@@ -91,6 +100,7 @@ class FrameSettings {
     return FrameSettings(
       rotationSeconds: rotationSeconds ?? this.rotationSeconds,
       matStyle: matStyle ?? this.matStyle,
+      aspectFilter: aspectFilter ?? this.aspectFilter,
       locationPillMode: locationPillMode ?? this.locationPillMode,
       localeOverride:
           clearLocaleOverride ? null : (localeOverride ?? this.localeOverride),
@@ -102,6 +112,7 @@ class FrameSettings {
     return {
       'rotation_seconds': rotationSeconds,
       'mat_style': matStyle.name,
+      'aspect_filter': aspectFilter.name,
       'location_pill_mode': locationPillMode.name,
       'locale_override': localeOverride,
       'active_feed_id': activeFeedId,
@@ -123,6 +134,12 @@ class FrameSettings {
       orElse: () => MatStyle.darkGallery,
     );
 
+    final rawAspect = json['aspect_filter'];
+    final aspectFilter = AspectFilter.values.firstWhere(
+      (mode) => mode.name == rawAspect,
+      orElse: () => AspectFilter.all,
+    );
+
     final rawPill = json['location_pill_mode'];
     final locationPillMode = LocationPillMode.values.firstWhere(
       (mode) => mode.name == rawPill,
@@ -142,6 +159,7 @@ class FrameSettings {
     return FrameSettings(
       rotationSeconds: rotationSeconds,
       matStyle: matStyle,
+      aspectFilter: aspectFilter,
       locationPillMode: locationPillMode,
       localeOverride: localeOverride,
       activeFeedId: activeFeedId,
@@ -154,6 +172,7 @@ class FrameSettings {
     return other is FrameSettings &&
         other.rotationSeconds == rotationSeconds &&
         other.matStyle == matStyle &&
+        other.aspectFilter == aspectFilter &&
         other.locationPillMode == locationPillMode &&
         other.localeOverride == localeOverride &&
         other.activeFeedId == activeFeedId;
@@ -163,6 +182,7 @@ class FrameSettings {
   int get hashCode => Object.hash(
         rotationSeconds,
         matStyle,
+        aspectFilter,
         locationPillMode,
         localeOverride,
         activeFeedId,

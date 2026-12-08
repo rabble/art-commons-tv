@@ -236,6 +236,24 @@ abstract class AppLocalizations {
   /// **'Fill Screen'**
   String get matFullBleed;
 
+  /// No description provided for @settingsAspectFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Display Fit'**
+  String get settingsAspectFilter;
+
+  /// No description provided for @aspectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All Artworks'**
+  String get aspectAll;
+
+  /// No description provided for @aspectWidescreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full-Screen Only (16:9)'**
+  String get aspectWidescreen;
+
   /// No description provided for @settingsLocationPill.
   ///
   /// In en, this message translates to:

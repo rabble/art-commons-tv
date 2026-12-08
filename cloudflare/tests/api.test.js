@@ -309,3 +309,22 @@ test('worker routes /api/* before the media host R2 branch on both hostnames', a
   );
   assert.equal(media.status, 404);
 });
+
+test('aspect=widescreen filters for_you, cat:, and inst: feeds and rejects invalid aspect', async () => {
+  const { env } = setup(60);
+  const allWs = await call(env, '/api/feed?feed=for_you&aspect=widescreen&cursor=0&limit=60');
+  assert.equal(allWs.res.status, 200);
+  assert.ok(allWs.body.artworks.length > 0);
+  assert.ok(allWs.body.artworks.every((a) => a.aspect_class === 'widescreen'));
+
+  const catWs = await call(env, '/api/feed?feed=cat:landscapes&aspect=widescreen&cursor=0&limit=60');
+  assert.equal(catWs.res.status, 200);
+  assert.ok(catWs.body.artworks.every((a) => a.aspect_class === 'widescreen' && a.categories.includes('landscapes')));
+
+  const instWs = await call(env, '/api/feed?feed=inst:met&aspect=widescreen&cursor=0&limit=60');
+  assert.equal(instWs.res.status, 200);
+  assert.ok(instWs.body.artworks.every((a) => a.aspect_class === 'widescreen' && a.institution_slug === 'met'));
+
+  const badAspect = await call(env, '/api/feed?feed=for_you&aspect=panoramic&cursor=0');
+  assert.equal(badAspect.res.status, 400);
+});

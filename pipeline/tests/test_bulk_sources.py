@@ -201,7 +201,7 @@ def test_nga_bulk_joins_csvs_filters_and_orders_passes(tmp_path: Path) -> None:
     assert _ids(works) == ["nga-101", "nga-106", "nga-105"]
     river = works[0]
     uuid = "aaaa0001-0000-0000-0000-000000000001"
-    assert river.image_url == f"https://api.nga.gov/iiif/{uuid}/full/!1920,1920/0/default.jpg"
+    assert river.image_url == f"https://api.nga.gov/iiif/{uuid}/full/!3840,3840/0/default.jpg"
     assert river.thumb_url == f"https://api.nga.gov/iiif/{uuid}/full/!200,200/0/default.jpg"
     assert "0bj" not in river.image_url  # objects.csv uuid is not the IIIF image id
     assert (river.width, river.height) == (4000, 3000)
@@ -526,7 +526,7 @@ def test_rijksmuseum_bulk_follows_next_links_per_type_and_dedupes_hits(tmp_path:
         )
     )
     assert _ids(works) == ["rijks-sk-a-1", "rijks-sk-a-3"]
-    assert works[0].image_url == "https://iiif.micr.io/m1/full/1920,/0/default.jpg"
+    assert works[0].image_url == "https://iiif.micr.io/m1/full/3840,/0/default.jpg"
     assert works[0].artist == "Test Painter"
     assert rec.urls().count("https://id.rijksmuseum.nl/obj1") == 1
     search_calls = [r for r in rec.requests if str(r.url).startswith(search_base)]

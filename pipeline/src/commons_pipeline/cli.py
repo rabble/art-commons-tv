@@ -390,6 +390,7 @@ def _cmd_harvest(args: argparse.Namespace) -> int:
                 max_per_source=args.max_per_source,
                 cache_dir=Path(args.cache_dir),
                 skip_known=not args.refresh,
+                aspect_only=args.aspect_only,
             )
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
@@ -686,6 +687,12 @@ def _add_bulk_parsers(sub: argparse._SubParsersAction) -> None:
     p_harvest = sub.add_parser("harvest", help="Bulk-harvest source records into the state DB as 'discovered'")
     p_harvest.add_argument("--sources", default="all", help="Comma-separated bulk source slugs or 'all'")
     p_harvest.add_argument("--max-per-source", type=int, default=None, help="Max records yielded per source")
+    p_harvest.add_argument(
+        "--aspect-only",
+        choices=("widescreen", "standard", "portrait"),
+        default=None,
+        help="Optional aspect-class filter during harvest (e.g. widescreen for 16:9 TV full-bleed)",
+    )
     p_harvest.add_argument(
         "--cache-dir",
         default=str(DEFAULT_HARVEST_CACHE_DIR),

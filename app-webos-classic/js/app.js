@@ -5,6 +5,7 @@
   var SETTINGS_KEY = 'commons_frame.frame_settings.v1';
   var VALID_ROTATION_CHOICES = [60, 90, 120, 300, 900, 0];
   var VALID_MAT_STYLES = ['darkGallery', 'warmLinen', 'fullBleed'];
+  var VALID_ASPECT_FILTERS = ['all', 'widescreen'];
   var VALID_PILL_MODES = ['always', 'fade15s', 'off'];
   var CATEGORY_SLUGS = [
     'landscapes',
@@ -152,6 +153,7 @@
     return {
       rotationSeconds: 90,
       matStyle: 'darkGallery',
+      aspectFilter: 'all',
       locationPillMode: 'always',
       localeOverride: null,
       activeFeedId: 'for_you',
@@ -175,6 +177,10 @@
         VALID_MAT_STYLES.indexOf(json.mat_style) !== -1
         ? json.mat_style
         : defaults.matStyle;
+      var aspect = typeof json.aspect_filter === 'string' &&
+        VALID_ASPECT_FILTERS.indexOf(json.aspect_filter) !== -1
+        ? json.aspect_filter
+        : defaults.aspectFilter;
       var pill = typeof json.location_pill_mode === 'string' &&
         VALID_PILL_MODES.indexOf(json.location_pill_mode) !== -1
         ? json.location_pill_mode
@@ -191,6 +197,7 @@
       return {
         rotationSeconds: rot,
         matStyle: mat,
+        aspectFilter: aspect,
         locationPillMode: pill,
         localeOverride: locOv,
         activeFeedId: feed,
@@ -208,6 +215,7 @@
         JSON.stringify({
           rotation_seconds: settings.rotationSeconds,
           mat_style: settings.matStyle,
+          aspect_filter: settings.aspectFilter,
           location_pill_mode: settings.locationPillMode,
           locale_override: settings.localeOverride,
           active_feed_id: settings.activeFeedId,
@@ -502,15 +510,56 @@
     }
   }
 
+  function aspectFilterLabel(mode) {
+    return mode === 'widescreen' ? t('aspect_widescreen') : t('aspect_all');
+  }
+
+  function canFillScreen(artwork) {
+    if (!artwork || typeof artwork.width !== 'number' || typeof artwork.height !== 'number') {
+      return false;
+    }
+    if (artwork.width <= 0 || artwork.height <= 0) return false;
+    var ratio = artwork.width / artwork.height;
+    return ratio >= 1.42 && ratio <= 2.25 && Math.min(artwork.width, artwork.height) >= 600;
+  }
+
+  function canSafeCover(artwork) {
+    if (!artwork || typeof artwork.width !== 'number' || typeof artwork.height !== 'number') {
+      return false;
+    }
+    if (artwork.width <= 0 || artwork.height <= 0) return false;
+    var ratio = artwork.width / artwork.height;
+    return ratio >= 1.25 && ratio <= 2.35 && Math.min(artwork.width, artwork.height) >= 600;
+  }
+
+  function matchesAspectFilter(artwork) {
+    return state.settings.aspectFilter !== 'widescreen' || canFillScreen(artwork);
+  }
+
+  function getFilteredPool(artworks) {
+    if (!Array.isArray(artworks)) return [];
+    if (state.settings.aspectFilter !== 'widescreen') return artworks;
+    return artworks.filter(canFillScreen);
+  }
+
   function applyLayerFraming(layerEl, artwork) {
     layerEl.classList.remove('is-full-bleed');
+    layerEl.classList.remove('is-full-bleed-contain');
     layerEl.classList.remove('is-warm-linen');
 
-    var useFullBleed =
-      state.settings.matStyle === 'fullBleed' || artwork.aspect_class === 'widescreen';
+    var wantsFullBleed = state.settings.matStyle === 'fullBleed';
+    var autoFullBleed = canFillScreen(artwork);
 
-    if (useFullBleed) {
+    if (autoFullBleed || (wantsFullBleed && canSafeCover(artwork))) {
       layerEl.classList.add('is-full-bleed');
+      layerEl.style.backgroundColor = '#08080a';
+      return;
+    }
+
+    // Extreme portraits or wide scrolls in Fill Screen mode stay uncropped on pure black
+    // instead of zooming 10x-35x with object-fit: cover.
+    if (wantsFullBleed) {
+      layerEl.classList.add('is-full-bleed-contain');
       layerEl.style.backgroundColor = '#08080a';
       return;
     }
@@ -1004,7 +1053,7 @@
     }
 
     if (!next) {
-      var remainingPool = state.catalog.artworks.filter(function (art) {
+      var remainingPool = getFilteredPool(state.catalog.artworks).filter(function (art) {
         return !state.failedArtworkIdsInStreak.has(art.id);
       });
       if (remainingPool.length === 0) {
@@ -1028,6 +1077,7 @@
   }
 
   function matchesFeed(art, feedId) {
+    if (!matchesAspectFilter(art)) return false;
     if (feedId === 'for_you') return true;
     if (feedId === 'favorites') return tasteEngine.isFavorite(art.id);
     if (feedId === 'new_to_you') return !tasteEngine.hasSeen(art.id);
@@ -1077,7 +1127,7 @@
       fillUpcomingQueue();
       return;
     }
-    var next = tasteEngine.nextArtwork(state.catalog.artworks, {
+    var next = tasteEngine.nextArtwork(getFilteredPool(state.catalog.artworks), {
       feedId: state.settings.activeFeedId,
     });
     if (next) {
@@ -1174,6 +1224,7 @@
       fetchImpl: fetchImpl,
       base: baseUrl,
       getFeedId: function () { return state.settings.activeFeedId; },
+      getAspectFilter: function () { return state.settings.aspectFilter; },
       getPool: function () { return state.catalog ? state.catalog.artworks : []; },
       setPool: function (pool) {
         if (state.catalog) {
@@ -1216,9 +1267,9 @@
 
   function nextFromPool(current) {
     var options = { feedId: state.settings.activeFeedId, current: current || null };
-    var next = tasteEngine.nextArtwork(state.catalog.artworks, options);
+    var next = tasteEngine.nextArtwork(getFilteredPool(state.catalog.artworks), options);
     if (!next && restoreStarterForActiveFeed()) {
-      next = tasteEngine.nextArtwork(state.catalog.artworks, options);
+      next = tasteEngine.nextArtwork(getFilteredPool(state.catalog.artworks), options);
     }
     return next;
   }
@@ -1401,6 +1452,7 @@
     var next = {
       rotationSeconds: hasOwn(patch, 'rotationSeconds') ? patch.rotationSeconds : prev.rotationSeconds,
       matStyle: hasOwn(patch, 'matStyle') ? patch.matStyle : prev.matStyle,
+      aspectFilter: hasOwn(patch, 'aspectFilter') ? patch.aspectFilter : prev.aspectFilter,
       locationPillMode: hasOwn(patch, 'locationPillMode') ? patch.locationPillMode : prev.locationPillMode,
       localeOverride: hasOwn(patch, 'localeOverride') ? patch.localeOverride : prev.localeOverride,
       activeFeedId: hasOwn(patch, 'activeFeedId') ? patch.activeFeedId : prev.activeFeedId,
@@ -1413,6 +1465,17 @@
     }
     if (prev.matStyle !== next.matStyle) {
       refreshActiveLayerFraming();
+    }
+    if (prev.aspectFilter !== next.aspectFilter) {
+      clearUpcomingQueue();
+      if (state.feedController) {
+        state.feedController.maybeTopUp({ force: true });
+      }
+      if (next.aspectFilter === 'widescreen' && (!state.currentArtwork || !canFillScreen(state.currentArtwork))) {
+        selectInitialForActiveFeed();
+      } else {
+        fillUpcomingQueue();
+      }
     }
     if (prev.locationPillMode !== next.locationPillMode || prev.localeOverride !== next.localeOverride) {
       renderLocationPill();
@@ -1677,6 +1740,10 @@
       setChipSelected(shelfChipsById['mat-' + style], state.settings.matStyle === style);
     });
 
+    VALID_ASPECT_FILTERS.forEach(function (mode) {
+      setChipSelected(shelfChipsById['aspect-' + mode], state.settings.aspectFilter === mode);
+    });
+
     VALID_PILL_MODES.forEach(function (mode) {
       setChipSelected(shelfChipsById['pill-' + mode], state.settings.locationPillMode === mode);
     });
@@ -1914,6 +1981,23 @@
             focusId: fid,
             onClick: function () {
               updateSettings({ matStyle: style });
+              renderShelf(fid);
+            },
+          })
+        );
+      });
+    });
+
+    addSettingGroup('settings_aspect_filter', function (wrap) {
+      VALID_ASPECT_FILTERS.forEach(function (mode) {
+        var fid = 'aspect-' + mode;
+        wrap.appendChild(
+          makeShelfChip({
+            label: aspectFilterLabel(mode),
+            selected: state.settings.aspectFilter === mode,
+            focusId: fid,
+            onClick: function () {
+              updateSettings({ aspectFilter: mode });
               renderShelf(fid);
             },
           })
