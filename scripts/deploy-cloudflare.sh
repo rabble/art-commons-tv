@@ -11,6 +11,7 @@ mkdir -p "${PUBLIC_DIR}/app"
 
 # Main project website at /
 cp "${ROOT_DIR}/site/index.html" "${PUBLIC_DIR}/index.html"
+cp -R "${ROOT_DIR}/site/assets" "${PUBLIC_DIR}/assets"
 
 # Live web gallery at /app/
 cp "${ROOT_DIR}/app-webos-classic/index.html" "${PUBLIC_DIR}/app/index.html"
@@ -22,4 +23,4 @@ cp -R "${ROOT_DIR}/app-webos-classic/assets" "${PUBLIC_DIR}/app/assets"
 cp "${ROOT_DIR}/docs/lg-store/privacy-policy.html" "${PUBLIC_DIR}/privacy-policy.html"
 
 echo "==> Deploying Cloudflare Worker (artcommonstv.rabblelabs.com + media.artcommonstv.rabblelabs.com)..."
-(cd "${CF_DIR}" && wrangler deploy)
+(cd "${CF_DIR}" && wrangler deploy "$@")
