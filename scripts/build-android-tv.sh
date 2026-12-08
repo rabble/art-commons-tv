@@ -83,4 +83,5 @@ fi
 "$android_tools/apksigner" verify "$build_dir/signed.apk"
 "$android_tools/zipalign" -c 4 "$build_dir/signed.apk"
 mv -f -- "$build_dir/signed.apk" "$apk"
+python3 "$root/platforms/write-build-provenance.py" "$apk"
 printf 'Built %s\n' "$apk"

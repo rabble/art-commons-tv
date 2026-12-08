@@ -11,6 +11,7 @@ node platforms/build-web.mjs all
 bash scripts/build-classic-ipk.sh
 mkdir -p dist/tv
 cp dist/org.commonsframe.tv.classic_1.0.0_all.ipk dist/tv/
+python3 platforms/write-build-provenance.py dist/tv/org.commonsframe.tv.classic_1.0.0_all.ipk
 if [[ "${1:-}" != "--web-only" ]]; then
   bash scripts/build-android-tv.sh
   bash scripts/build-roku-tv.sh

@@ -32,8 +32,10 @@ export async function buildWeb(target, destination) {
   }
   await writeFile(join(out, 'index.html'), html);
   let revision = 'unknown';
+  let dirty = null;
   try { revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(); } catch (_) {}
-  await writeFile(join(out, 'build-info.json'), JSON.stringify({ product: 'Art Commons TV', platform: target, revision, generated_at: new Date().toISOString(), validation: 'candidate; physical-device verification required' }, null, 2) + '\n');
+  try { dirty = !!execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim(); } catch (_) {}
+  await writeFile(join(out, 'build-info.json'), JSON.stringify({ product: 'Art Commons TV', platform: target, revision, source_dirty: dirty, generated_at: new Date().toISOString(), validation: 'candidate; physical-device verification required' }, null, 2) + '\n');
   return out;
 }
 

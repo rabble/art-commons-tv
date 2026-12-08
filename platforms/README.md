@@ -16,6 +16,16 @@ Output is build/tv/<target>. Android and Vega have native wrapper build scripts;
 Roku has its own runtime. Run their README instructions, then assemble the download
 kit with `python3 platforms/package-kit.py`. The assembler includes only real files,
 checksums and source/build identifiers. It does not infer hardware test results.
+Assembly runs in a fresh temporary directory and preserves the previous kit if
+an input or validation fails. The manifest records assembly revision separately
+from preview/native provenance; older artifacts without verified build metadata
+have an unknown source revision rather than inheriting the assembly checkout.
+
+To publish a new kit, use `bash scripts/deploy-cloudflare.sh --with-local-test-kit`
+after assembly. A normal website-only deployment always restores the latest live
+kit into fresh staging, preserving its downloads even if the checkout has an old
+local kit. Both modes verify all hosted files against the complete archive before
+deployment. `--dry-run` may follow `--with-local-test-kit` for a local-kit rehearsal.
 
 ## Platform installation
 

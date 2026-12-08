@@ -33,5 +33,6 @@ done
 mkdir -p "$OUTPUT_DIR"
 for arch in "${NATIVE_ARCHES[@]}"; do
   cp "build/${arch}-release/art-commons-tv-vega_${arch}.vpkg" "$OUTPUT_DIR/art-commons-tv-vega-$arch.vpkg"
+  python3 "$ROOT_DIR/platforms/write-build-provenance.py" "$OUTPUT_DIR/art-commons-tv-vega-$arch.vpkg"
   printf "%s\n" "$OUTPUT_DIR/art-commons-tv-vega-$arch.vpkg"
 done
