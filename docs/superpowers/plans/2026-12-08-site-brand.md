@@ -10,15 +10,15 @@ remain separate from the Classic application.
 
 ## Work
 
-- [ ] Rebuild site/index.html with warm art-led layout, accurate marketing,
+- [x] Rebuild site/index.html with warm art-led layout, accurate marketing,
   availability, source attribution, FAQ and accessible artwork selection.
-- [ ] Add site/assets styles, script, framed-window identity, locally hosted fonts
+- [x] Add site/assets styles, script, framed-window identity, locally hosted fonts
   with licenses, and a designed social image.
-- [ ] Update scripts/deploy-cloudflare.sh to include website assets.
-- [ ] Verify real desktop/mobile browser rendering and behavior, reduced motion,
+- [x] Update scripts/deploy-cloudflare.sh to include website assets.
+- [x] Verify real desktop/mobile browser rendering and behavior, reduced motion,
   no-JavaScript access, asset loading, links and overflow; run Cloudflare tests.
-- [ ] Request whole-change review, fix confirmed defects, commit and deploy.
-- [ ] Verify live site, gallery and privacy routes, then report the shipped result.
+- [x] Request whole-change review, fix confirmed defects, commit and deploy.
+- [x] Verify live site, gallery and privacy routes, then report the shipped result.
 
 ## Review focus
 
@@ -31,5 +31,5 @@ complete marketing content and navigation usable in HTML.
 ## Execution notes
 
 Implement inline in the isolated site-brand worktree. The owner's request authorizes
-the existing-site refresh; avoid additional process-only approval stops. Preference
-question remains optional and can steer the work while it is in progress.
+the existing-site refresh. The owner selected the warm museum direction during
+implementation. Verification and release evidence: docs/evals/site-brand-2026-12-08.md.
