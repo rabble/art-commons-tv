@@ -1,0 +1,12 @@
+{
+  "name": "art-commons-tv-roku",
+  "private": true,
+  "scripts": {
+    "build": "bsc --project bsconfig.json",
+    "test": "node tests/run.mjs"
+  },
+  "devDependencies": {
+    "brighterscript": "0.73.8",
+    "brs": "0.45.0"
+  }
+}

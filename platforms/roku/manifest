@@ -1,0 +1,13 @@
+title=Art Commons TV
+major_version=1
+minor_version=0
+build_version=1
+mm_icon_focus_hd=pkg:/images/icon-hd.png
+mm_icon_focus_fhd=pkg:/images/icon-fhd.png
+splash_screen_hd=pkg:/images/splash-hd.jpg
+splash_screen_sd=pkg:/images/splash-sd.jpg
+splash_screen_fhd=pkg:/images/splash-fhd.jpg
+splash_color=#121214
+splash_min_time=0
+ui_resolutions=fhd
+rsg_version=1.2

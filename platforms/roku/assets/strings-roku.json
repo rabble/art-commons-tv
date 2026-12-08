@@ -1,0 +1,14 @@
+{
+  "en": {
+    "loading_artwork": "Loading artwork…",
+    "remove_favorite": "Remove from Favorites",
+    "favorite_limit": "Remove a favorite to make room for another.",
+    "save_failed": "This Roku could not save your changes."
+  },
+  "ko": {
+    "loading_artwork": "작품을 불러오는 중…",
+    "remove_favorite": "즐겨찾기에서 제거",
+    "favorite_limit": "즐겨찾기를 추가하려면 기존 작품을 하나 삭제하세요.",
+    "save_failed": "이 Roku 기기에 변경 사항을 저장할 수 없습니다."
+  }
+}

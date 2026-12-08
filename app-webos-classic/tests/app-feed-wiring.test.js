@@ -172,12 +172,14 @@ function bootApp(options) {
     COMMONS_CDN_BASE_URL: options.base,
   };
   if (options.platformBack) sandbox.PalmSystem = { platformBack: options.platformBack };
+  if (options.platform) sandbox.COMMONS_TV_PLATFORM = options.platform;
   if (options.close) sandbox.close = options.close;
   if (options.fetch) sandbox.fetch = options.fetch;
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
   [
     'webOSTV.js',
+    'tv-platform.js',
     'l10n.generated.js',
     'starter-catalog.generated.js',
     'taste-engine.js',
@@ -497,6 +499,17 @@ test('desktop gallery keeps a cancellable exit confirmation', function () {
   app.sendKey(27, 'Escape');
   assert.equal(app.exitVisible(), false);
   assert.equal(closes, 0);
+});
+
+test('Samsung Return closes the shelf before showing the cancellable root exit', function () {
+  const app = bootApp({ storage: createMemoryStorage(), base: '', platform: 'tizen' });
+  app.sendKey(40, 'ArrowDown');
+  app.sendKey(10009, 'Unidentified');
+  assert.equal(app.exitVisible(), false);
+  app.sendKey(10009, 'Unidentified');
+  assert.equal(app.exitVisible(), true);
+  app.sendKey(10009, 'Unidentified');
+  assert.equal(app.exitVisible(), false);
 });
 
 test('legacy keep_awake preference cannot start a video bypass or expose its switch', function () {

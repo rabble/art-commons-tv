@@ -1,0 +1,15 @@
+.kit-main { max-width: 1080px; }.site-header nav { font-size: 13px; }
+.kit-intro { padding-block: 70px 55px; max-width: 770px; }
+.kit-intro h1 { font-size: clamp(45px,6vw,76px); margin-top: 20px; }
+.kit-intro > p:not(.eyebrow) { max-width: 610px; margin-top: 24px; color: var(--muted); }
+.kit-actions { display:flex; align-items:center; flex-wrap:wrap; gap:20px; margin-top:28px; }
+.kit-intro p.kit-note { font-size:12px; max-width:650px; }
+.kit-section-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; border-bottom:1px solid var(--line); padding-bottom:20px; }
+.kit-section-heading h2,.kit-testing h2 { font-size:clamp(38px,5vw,56px); }
+.platform-row { display:grid; grid-template-columns: .7fr 1.3fr; gap:45px; padding-block:30px; border-bottom:1px solid var(--line); }
+.platform-row h3 { font:30px/1.15 var(--serif); }.platform-row .build-kind { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--orange); margin-top:11px; }
+.platform-row p { color:var(--muted); font-size:13px; }.platform-actions { display:flex; gap:10px 23px; flex-wrap:wrap; margin-top:17px; }.platform-actions a { font-size:12px; text-decoration:underline; text-underline-offset:4px; }
+.kit-testing { padding-block:65px; max-width:760px; }.kit-testing h2 { margin-top:15px; }.kit-testing ul { padding-left:20px; margin-block:25px; }.kit-testing li { padding-left:7px; margin-bottom:13px; font-size:14px; }.kit-testing>p:not(.eyebrow) { color:var(--muted); font-size:13px; }.kit-testing>.text-link { margin-top:20px; }
+.kit-footer { padding-block:24px 35px; border-top:1px solid var(--line); display:flex; gap:25px; flex-wrap:wrap; font-size:12px; }
+@media(max-width:700px) { .platform-row { grid-template-columns:1fr; gap:15px; }.kit-intro { padding-block:45px; }.kit-main { width:calc(100% - 40px); }.kit-section-heading { align-items:flex-start; }.kit-section-heading .text-link { font-size:11px; }.site-header nav { gap:16px; font-size:11px; }.site-header .brand>span { font-size:23px; }.kit-intro h1 { font-size:clamp(43px,9vw,63px); } }
+@media(max-width:400px) { .site-header { flex-wrap:wrap; }.site-header nav { width:100%; justify-content:flex-end; }.kit-intro h1 { font-size:42px; } }

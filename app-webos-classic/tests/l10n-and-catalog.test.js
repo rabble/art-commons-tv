@@ -1001,7 +1001,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
   sandbox.globalThis = sandbox;
 
   const loadOrder = [
-    'webOSTV.js',
+    'webOSTV.js', 'tv-platform.js',
     'l10n.generated.js',
     'starter-catalog.generated.js',
     'taste-engine.js',
@@ -1336,7 +1336,7 @@ test('app.js defers recordShown until onload and guards 1-item manual skip', fun
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
 
-  ['webOSTV.js', 'l10n.generated.js', 'taste-engine.js', 'catalog.js', 'feed-client.js', 'qr.js', 'app.js'].forEach(
+  ['webOSTV.js', 'tv-platform.js', 'l10n.generated.js', 'taste-engine.js', 'catalog.js', 'feed-client.js', 'qr.js', 'app.js'].forEach(
     function (file) {
       vm.runInNewContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), sandbox, { filename: file });
     }
@@ -1540,7 +1540,7 @@ test('app.js supports multi-category toggling in shelf, preserves focus, and cle
   sandbox.globalThis = sandbox;
 
   [
-    'webOSTV.js',
+    'webOSTV.js', 'tv-platform.js',
     'l10n.generated.js',
     'starter-catalog.generated.js',
     'taste-engine.js',
@@ -1870,7 +1870,7 @@ test('app.js deterministic upcomingQueue preloads exact next artworks before Arr
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
 
-  ['webOSTV.js', 'l10n.generated.js', 'taste-engine.js', 'catalog.js', 'feed-client.js', 'qr.js', 'app.js'].forEach(
+  ['webOSTV.js', 'tv-platform.js', 'l10n.generated.js', 'taste-engine.js', 'catalog.js', 'feed-client.js', 'qr.js', 'app.js'].forEach(
     function (file) {
       vm.runInNewContext(fs.readFileSync(path.join(jsDir, file), 'utf8'), sandbox, { filename: file });
     }

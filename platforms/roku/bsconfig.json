@@ -1,0 +1,16 @@
+{
+  "rootDir": "../..",
+  "minFirmwareVersion": "9.4",
+  "outFile": "../../dist/tv/art-commons-tv-roku.zip",
+  "stagingFolderPath": "build/staging",
+  "files": [
+    { "src": "platforms/roku/manifest", "dest": "manifest" },
+    { "src": "platforms/roku/source/**/*", "dest": "source" },
+    { "src": "platforms/roku/components/**/*", "dest": "components" },
+    { "src": "platforms/roku/assets/**/*", "dest": "assets" },
+    { "src": "platforms/roku/images/**/*", "dest": "images" },
+    { "src": "shared/catalog/starter-catalog.json", "dest": "assets/starter-catalog.json" },
+    { "src": "shared/l10n/strings.json", "dest": "assets/strings.json" },
+    { "src": "LICENSE", "dest": "LICENSE" }
+  ]
+}

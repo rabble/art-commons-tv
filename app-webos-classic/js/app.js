@@ -49,6 +49,7 @@
   var CatalogModule = window.CommonsCatalog;
   var FeedModule = window.CommonsFeed || null;
   var QrModule = window.CommonsQR;
+  var TVPlatform = window.CommonsTVPlatform;
 
   var KEY_LEFT = 37;
   var KEY_UP = 38;
@@ -2060,7 +2061,7 @@
   function exitApp() {
     tasteEngine.flush();
     try {
-      window.close();
+      TVPlatform.exitApp();
     } catch (err) {
       // Browsers may restrict closing a preview tab.
     }
@@ -2218,9 +2219,9 @@
       closePlacard();
       return;
     }
-    if (window.PalmSystem && typeof window.PalmSystem.platformBack === 'function') {
+    if (TVPlatform.name === 'webos' && window.PalmSystem && typeof window.PalmSystem.platformBack === 'function') {
       tasteEngine.flush();
-      window.webOS.platformBack();
+      TVPlatform.rootBack();
       return;
     }
     openExitDialog();
@@ -2272,7 +2273,7 @@
 
   function handleKeyDown(e) {
     var code = e.keyCode || e.which;
-    var keyName = e.key || '';
+    var keyName = TVPlatform.keyName(e);
 
     if (
       code === KEY_WEBOS_BACK ||
@@ -2376,6 +2377,7 @@
 
   function boot() {
     document.title = t('app_title');
+    TVPlatform.init();
     wireEvents();
     detectWebOSLocaleAsync();
     rootEl.focus();
@@ -2398,6 +2400,7 @@
 
     // Rolling pool: /api/manifest + /api/feed pages, topped up after each display and feed switch.
     startFeedController(cdnBaseUrl);
+    TVPlatform.setBackHandler(handleBackPressed);
   }
 
   boot();

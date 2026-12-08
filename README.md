@@ -1,8 +1,12 @@
 # Art Commons TV
 
-**Free, ad-free, open-source public domain art on your LG TV — celebrating LG's official `flutter-webos` support and the global cultural commons.**
+**Free, ad-free, open-source public-domain art for your TV and the global cultural commons.**
 
 Art Commons TV transforms any LG Smart TV into a quiet, living museum wall. Launch straight into full-screen CC0 and Public Domain masterpieces and wild national park landscapes with **zero accounts, zero subscriptions, zero ads, and zero always-on backend servers**.
+
+Team device builds now extend beyond LG. Open the [TV test kit](https://artcommonstv.rabblelabs.com/test-kit/) for Android/Google TV, Fire OS, Vega, Roku, Samsung Tizen, VIDAA/HomeOS, VIZIO/SmartCast, Whale, Titan and TiVo/Vewd downloads or hosted candidates. Each entry distinguishes build, emulator and physical-device evidence. These are development builds, not approved store releases. Apple TV and casting are separate future work.
+
+Build instructions and shared-client architecture: [platforms/README.md](platforms/README.md). With the listed native SDKs installed, run `bash scripts/build-tv-test-kit.sh`; use `--web-only` to assemble web candidates plus any already-built device packages. Output is build/team-test-kit, including the complete ZIP and SHA-256 manifest. Website-only deploys preserve the existing published kit automatically if no local kit is staged.
 
 ---
 

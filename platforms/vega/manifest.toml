@@ -1,0 +1,24 @@
+schema-version = 1
+
+[package]
+id = "org.commonsframe.tv.vega"
+title = "Art Commons TV"
+version = "1.0.0"
+build-number = 1
+icon = "@image/launcher.png"
+
+[os.version]
+min = "2.0"
+target = "2.0"
+
+[[components.interactive]]
+id = "org.commonsframe.tv.vega.main"
+runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_4@IReactNativeKepler_0"
+launch-type = "singleton"
+categories = ["com.amazon.category.main"]
+
+[[wants.service]]
+id = "com.amazon.webview.renderer_service"
+
+[[wants.service]]
+id = "com.amazon.kepler.ucc.publisher"

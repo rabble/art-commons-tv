@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="GalleryScene" extends="Scene">
+    <interface>
+        <field id="startup" type="assocarray" onChange="OnStartup" />
+        <field id="preferencesChanged" type="string" />
+        <field id="saveFailed" type="boolean" alwaysNotify="true" onChange="OnSaveFailed" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/GalleryModel.brs" />
+    <script type="text/brightscript" uri="pkg:/components/GalleryScene.brs" />
+    <script type="text/brightscript" uri="pkg:/components/GalleryMenu.brs" />
+    <children>
+        <Font id="koHeading" uri="pkg:/assets/fonts/NotoSansKR-Regular.ttf" size="37" />
+        <Font id="koBody" uri="pkg:/assets/fonts/NotoSansKR-Regular.ttf" size="26" />
+
+        <Rectangle width="1920" height="1080" color="0x1C1814FF" />
+        <Rectangle translation="[24,24]" width="1872" height="1032" color="0x393027FF" />
+        <Rectangle translation="[26,26]" width="1868" height="1028" color="0x121110FF" />
+        <Poster id="preview" translation="[48,48]" width="1824" height="984" loadWidth="1824" loadHeight="984"
+            loadDisplayMode="scaleToFit" />
+        <Poster id="artwork" translation="[48,48]" width="1824" height="984" loadWidth="1824" loadHeight="984"
+            loadDisplayMode="scaleToFit" />
+
+        <Group id="emptyState" visible="false">
+            <Label id="emptyTitle" translation="[380,434]" width="1160" height="82"
+                horizAlign="center" font="font:LargeBoldSystemFont" color="0xFAF1DEFF" />
+            <Label id="emptyHint" translation="[380,543]" width="1160" height="78"
+                horizAlign="center" wrap="true" maxLines="2" font="font:SmallSystemFont" color="0xD3C4AEFF" />
+        </Group>
+        <Label id="loading" translation="[320,473]" width="1280" height="134"
+            horizAlign="center" font="font:SmallSystemFont" color="0xD3C4AEFF" visible="false" />
+        <Group id="hints" visible="false">
+            <Rectangle translation="[260,966]" width="1400" height="55" color="0x16130FEB" />
+            <Label id="hintText" translation="[280,972]" width="1360" height="43"
+                horizAlign="center" font="font:SmallSystemFont" color="0xF0E2CBFF" />
+        </Group>
+        <Group id="notice" visible="false">
+            <Rectangle translation="[430,70]" width="1060" height="60" color="0x16130FF2" />
+            <Label id="noticeText" translation="[448,78]" width="1024" height="44"
+                horizAlign="center" font="font:SmallSystemFont" color="0xF0E2CBFF" />
+        </Group>
+
+        <Group id="overlay" visible="false">
+            <Rectangle width="1920" height="1080" color="0x100D0A88" />
+            <Rectangle translation="[1090,60]" width="750" height="960" color="0x1D1712FF" />
+            <Rectangle translation="[1090,60]" width="4" height="960" color="0xB58C55FF" />
+            <Label id="panelTitle" translation="[1142,107]" width="650" height="61"
+                font="font:MediumBoldSystemFont" color="0xE8BF88FF" />
+            <Label id="panelSubtitle" translation="[1142,170]" width="650" height="42"
+                font="font:SmallSystemFont" color="0xD3C4AEFF" />
+            <Group id="placard" visible="false">
+                <Label id="artTitle" translation="[1142,190]" width="650" height="126" wrap="true" maxLines="2"
+                    font="font:LargeBoldSystemFont" color="0xFAF1DEFF" />
+                <Label id="artByline" translation="[1142,328]" width="650" height="72" wrap="true" maxLines="2"
+                    font="font:SmallBoldSystemFont" color="0xF1E5D2FF" />
+                <Label id="artMedium" translation="[1142,412]" width="650" height="67" wrap="true" maxLines="2"
+                    font="font:SmallSystemFont" color="0xD3C4AEFF" />
+                <Label id="artCollection" translation="[1142,486]" width="650" height="77" wrap="true" maxLines="2"
+                    font="font:SmallSystemFont" color="0xF1E5D2FF" />
+                <Label id="artLocation" translation="[1142,573]" width="650" height="80" wrap="true" maxLines="2"
+                    font="font:SmallSystemFont" color="0xD3C4AEFF" />
+                <Label id="artLicense" translation="[1142,665]" width="650" height="38"
+                    font="font:SmallBoldSystemFont" color="0xE8BF88FF" />
+                <Label id="artSource" translation="[1142,711]" width="650" height="66" wrap="true" maxLines="2"
+                    font="font:SmallestSystemFont" color="0xD3C4AEFF" />
+            </Group>
+            <LabelList id="menu" translation="[1138,228]" itemSize="[654,62]" itemSpacing="[0,6]"
+                vertFocusAnimationStyle="floatingFocus" numRows="10"
+                font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont"
+                focusBitmapBlendColor="0xE8BF88FF" color="0xF1E5D2FF" focusedColor="0x1D1712FF" />
+        </Group>
+
+        <Timer id="rotation" repeat="false" />
+        <Timer id="loadTimeout" repeat="false" />
+        <Timer id="retry" duration="45" repeat="false" />
+        <Timer id="hintTimeout" duration="7" repeat="false" />
+        <Timer id="noticeTimeout" duration="4" repeat="false" />
+    </children>
+</component>
