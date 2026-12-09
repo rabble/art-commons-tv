@@ -5,8 +5,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+import 'app_localizations_fr.dart';
+import 'app_localizations_ja.dart';
 import 'app_localizations_ko.dart';
+import 'app_localizations_pt.dart';
+import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
 
@@ -94,8 +100,14 @@ abstract class AppLocalizations {
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
+    Locale('de'),
     Locale('en'),
-    Locale('ko')
+    Locale('es'),
+    Locale('fr'),
+    Locale('ja'),
+    Locale('ko'),
+    Locale('pt'),
+    Locale('zh')
   ];
 
   /// No description provided for @appTitle.
@@ -134,6 +146,18 @@ abstract class AppLocalizations {
   /// **'Feeds'**
   String get shelfFeeds;
 
+  /// No description provided for @shelfExhibitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Curated Exhibitions'**
+  String get shelfExhibitions;
+
+  /// No description provided for @shelfPalettes.
+  ///
+  /// In en, this message translates to:
+  /// **'Color Palettes'**
+  String get shelfPalettes;
+
   /// No description provided for @shelfCategories.
   ///
   /// In en, this message translates to:
@@ -157,6 +181,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Museums & Archives'**
   String get shelfInstitutions;
+
+  /// No description provided for @shelfRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Remote'**
+  String get shelfRemote;
 
   /// No description provided for @shelfSettings.
   ///
@@ -230,11 +260,131 @@ abstract class AppLocalizations {
   /// **'Warm Linen Mat'**
   String get matWarmLinen;
 
+  /// No description provided for @matMuseumWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'Museum White Mat'**
+  String get matMuseumWhite;
+
+  /// No description provided for @matCharcoalMatte.
+  ///
+  /// In en, this message translates to:
+  /// **'Charcoal Matte'**
+  String get matCharcoalMatte;
+
   /// No description provided for @matFullBleed.
   ///
   /// In en, this message translates to:
   /// **'Fill Screen'**
   String get matFullBleed;
+
+  /// No description provided for @settingsDiptych.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait Diptych'**
+  String get settingsDiptych;
+
+  /// No description provided for @diptychAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Pair'**
+  String get diptychAuto;
+
+  /// No description provided for @diptychOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Single Frame'**
+  String get diptychOff;
+
+  /// No description provided for @settingsNightDim.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening Dimming'**
+  String get settingsNightDim;
+
+  /// No description provided for @dimOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get dimOff;
+
+  /// No description provided for @dimAutoDusk.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto at Dusk'**
+  String get dimAutoDusk;
+
+  /// No description provided for @dim70.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft (70%)'**
+  String get dim70;
+
+  /// No description provided for @dim45.
+  ///
+  /// In en, this message translates to:
+  /// **'Night (45%)'**
+  String get dim45;
+
+  /// No description provided for @settingsClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient Clock'**
+  String get settingsClock;
+
+  /// No description provided for @clockOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get clockOff;
+
+  /// No description provided for @clockMinimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal Corner'**
+  String get clockMinimal;
+
+  /// No description provided for @settingsAmbientAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient Sound'**
+  String get settingsAmbientAudio;
+
+  /// No description provided for @audioOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get audioOff;
+
+  /// No description provided for @audioMuseumHush.
+  ///
+  /// In en, this message translates to:
+  /// **'Museum Hush'**
+  String get audioMuseumHush;
+
+  /// No description provided for @audioGentleRain.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle Rain'**
+  String get audioGentleRain;
+
+  /// No description provided for @settingsPinArtwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold Current Artwork'**
+  String get settingsPinArtwork;
+
+  /// No description provided for @pinActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get pinActive;
+
+  /// No description provided for @pinOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotating'**
+  String get pinOff;
 
   /// No description provided for @settingsAspectFilter.
   ///
@@ -302,6 +452,42 @@ abstract class AppLocalizations {
   /// **'한국어'**
   String get languageKo;
 
+  /// No description provided for @languageEs.
+  ///
+  /// In en, this message translates to:
+  /// **'Español'**
+  String get languageEs;
+
+  /// No description provided for @languageFr.
+  ///
+  /// In en, this message translates to:
+  /// **'Français'**
+  String get languageFr;
+
+  /// No description provided for @languageDe.
+  ///
+  /// In en, this message translates to:
+  /// **'Deutsch'**
+  String get languageDe;
+
+  /// No description provided for @languageJa.
+  ///
+  /// In en, this message translates to:
+  /// **'日本語'**
+  String get languageJa;
+
+  /// No description provided for @languagePt.
+  ///
+  /// In en, this message translates to:
+  /// **'Português'**
+  String get languagePt;
+
+  /// No description provided for @languageZh.
+  ///
+  /// In en, this message translates to:
+  /// **'中文'**
+  String get languageZh;
+
   /// No description provided for @settingsResetTaste.
   ///
   /// In en, this message translates to:
@@ -319,6 +505,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset Now'**
   String get settingsResetConfirm;
+
+  /// No description provided for @paletteWarmEarth.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm Earth & Ochre'**
+  String get paletteWarmEarth;
+
+  /// No description provided for @paletteDeepBlues.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep Blues & Nocturne'**
+  String get paletteDeepBlues;
+
+  /// No description provided for @paletteMutedNeutrals.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted Neutrals & Stone'**
+  String get paletteMutedNeutrals;
+
+  /// No description provided for @paletteLushGreens.
+  ///
+  /// In en, this message translates to:
+  /// **'Lush Greens & Foliage'**
+  String get paletteLushGreens;
+
+  /// No description provided for @paletteBoldVivid.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold & Vivid'**
+  String get paletteBoldVivid;
+
+  /// No description provided for @paletteMonochromeInk.
+  ///
+  /// In en, this message translates to:
+  /// **'Monochrome & Ink'**
+  String get paletteMonochromeInk;
+
+  /// No description provided for @exhIconicMasterpieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Iconic Masterpieces'**
+  String get exhIconicMasterpieces;
+
+  /// No description provided for @exhEdoRainMist.
+  ///
+  /// In en, this message translates to:
+  /// **'Edo Rain & Mist'**
+  String get exhEdoRainMist;
+
+  /// No description provided for @exhParksGoldenHour.
+  ///
+  /// In en, this message translates to:
+  /// **'National Parks at Golden Hour'**
+  String get exhParksGoldenHour;
+
+  /// No description provided for @exhQuietDutchInteriors.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet Dutch Interiors'**
+  String get exhQuietDutchInteriors;
+
+  /// No description provided for @exhGreatSeascapes.
+  ///
+  /// In en, this message translates to:
+  /// **'Great Seascapes'**
+  String get exhGreatSeascapes;
+
+  /// No description provided for @exhNightCandlelight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night & Candlelight'**
+  String get exhNightCandlelight;
+
+  /// No description provided for @exhBotanicalPlates.
+  ///
+  /// In en, this message translates to:
+  /// **'Botanical Plates'**
+  String get exhBotanicalPlates;
+
+  /// No description provided for @exhModernAbstraction.
+  ///
+  /// In en, this message translates to:
+  /// **'Modern & Geometric Abstraction'**
+  String get exhModernAbstraction;
+
+  /// No description provided for @exhSacredArchitecture.
+  ///
+  /// In en, this message translates to:
+  /// **'Sacred & Historic Architecture'**
+  String get exhSacredArchitecture;
+
+  /// No description provided for @exhGlobalPortraits.
+  ///
+  /// In en, this message translates to:
+  /// **'Portraits Across Centuries'**
+  String get exhGlobalPortraits;
+
+  /// No description provided for @exhWinterSnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Winter & Quiet Snow'**
+  String get exhWinterSnow;
+
+  /// No description provided for @exhAutumnGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Autumn Gold'**
+  String get exhAutumnGold;
+
+  /// No description provided for @remoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Control From Your Phone'**
+  String get remoteTitle;
+
+  /// No description provided for @remoteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse, search, and send artworks to this TV — no account or app required.'**
+  String get remoteSubtitle;
+
+  /// No description provided for @remoteCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing Code'**
+  String get remoteCodeLabel;
+
+  /// No description provided for @remoteScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR or visit artcommonstv.rabblelabs.com/remote'**
+  String get remoteScanHint;
+
+  /// No description provided for @remoteConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing active — listening for phone'**
+  String get remoteConnected;
+
+  /// No description provided for @remoteDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paired'**
+  String get remoteDisconnected;
+
+  /// No description provided for @remoteNewCode.
+  ///
+  /// In en, this message translates to:
+  /// **'New Code'**
+  String get remoteNewCode;
+
+  /// No description provided for @remoteDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get remoteDisconnect;
 
   /// No description provided for @placardTitle.
   ///
@@ -404,6 +746,18 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get placardClose;
 
+  /// No description provided for @placardDiptychLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left Work'**
+  String get placardDiptychLeft;
+
+  /// No description provided for @placardDiptychRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right Work'**
+  String get placardDiptychRight;
+
   /// No description provided for @hintOkInfo.
   ///
   /// In en, this message translates to:
@@ -457,6 +811,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing built-in Commons collection'**
   String get toastOfflineFallback;
+
+  /// No description provided for @toastPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Artwork pinned to wall'**
+  String get toastPinned;
+
+  /// No description provided for @toastUnpinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Artwork unpinned — resuming rotation'**
+  String get toastUnpinned;
+
+  /// No description provided for @toastScreensaverMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery Screensaver Mode'**
+  String get toastScreensaverMode;
 
   /// No description provided for @emptyFavoritesTitle.
   ///
@@ -829,8 +1201,16 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'ko'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+        'de',
+        'en',
+        'es',
+        'fr',
+        'ja',
+        'ko',
+        'pt',
+        'zh'
+      ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -839,10 +1219,22 @@ class _AppLocalizationsDelegate
 AppLocalizations lookupAppLocalizations(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'de':
+      return AppLocalizationsDe();
     case 'en':
       return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+    case 'fr':
+      return AppLocalizationsFr();
+    case 'ja':
+      return AppLocalizationsJa();
     case 'ko':
       return AppLocalizationsKo();
+    case 'pt':
+      return AppLocalizationsPt();
+    case 'zh':
+      return AppLocalizationsZh();
   }
 
   throw FlutterError(

@@ -27,6 +27,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get shelfFeeds => '피드';
 
   @override
+  String get shelfExhibitions => '큐레이션 특별전';
+
+  @override
+  String get shelfPalettes => '색상 팔레트';
+
+  @override
   String get shelfCategories => '카테고리';
 
   @override
@@ -37,6 +43,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get shelfInstitutions => '미술관 및 아카이브';
+
+  @override
+  String get shelfRemote => '스마트폰 리모컨';
 
   @override
   String get shelfSettings => '액자 설정';
@@ -75,7 +84,67 @@ class AppLocalizationsKo extends AppLocalizations {
   String get matWarmLinen => '웜 리넨 매트';
 
   @override
+  String get matMuseumWhite => '뮤지엄 화이트 매트';
+
+  @override
+  String get matCharcoalMatte => '차콜 매트';
+
+  @override
   String get matFullBleed => '화면 가득 채우기';
+
+  @override
+  String get settingsDiptych => '세로 작품 2분할 전시';
+
+  @override
+  String get diptychAuto => '자동 짝짓기';
+
+  @override
+  String get diptychOff => '단일 액자';
+
+  @override
+  String get settingsNightDim => '저녁 밝기 조절';
+
+  @override
+  String get dimOff => '끄기';
+
+  @override
+  String get dimAutoDusk => '해 질 녘 자동';
+
+  @override
+  String get dim70 => '은은하게 (70%)';
+
+  @override
+  String get dim45 => '야간 모드 (45%)';
+
+  @override
+  String get settingsClock => '앰비언트 시계';
+
+  @override
+  String get clockOff => '끄기';
+
+  @override
+  String get clockMinimal => '미니멀 코너';
+
+  @override
+  String get settingsAmbientAudio => '갤러리 환경음';
+
+  @override
+  String get audioOff => '끄기';
+
+  @override
+  String get audioMuseumHush => '고요한 미술관';
+
+  @override
+  String get audioGentleRain => '잔잔한 빗소리';
+
+  @override
+  String get settingsPinArtwork => '현재 작품 고정';
+
+  @override
+  String get pinActive => '고정됨';
+
+  @override
+  String get pinOff => '자동 전환 중';
 
   @override
   String get settingsAspectFilter => '화면 맞춤 필터';
@@ -111,6 +180,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get languageKo => '한국어';
 
   @override
+  String get languageEs => 'Español';
+
+  @override
+  String get languageFr => 'Français';
+
+  @override
+  String get languageDe => 'Deutsch';
+
+  @override
+  String get languageJa => '日本語';
+
+  @override
+  String get languagePt => 'Português';
+
+  @override
+  String get languageZh => '中文';
+
+  @override
   String get settingsResetTaste => '취향 프로필 초기화';
 
   @override
@@ -118,6 +205,85 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsResetConfirm => '초기화';
+
+  @override
+  String get paletteWarmEarth => '따뜻한 대지와 황토';
+
+  @override
+  String get paletteDeepBlues => '깊은 푸른빛과 야경';
+
+  @override
+  String get paletteMutedNeutrals => '차분한 뉴트럴과 석재';
+
+  @override
+  String get paletteLushGreens => '싱그러운 녹음과 숲';
+
+  @override
+  String get paletteBoldVivid => '선명하고 강렬한 색채';
+
+  @override
+  String get paletteMonochromeInk => '모노크롬과 수묵';
+
+  @override
+  String get exhIconicMasterpieces => '세기의 대표 명작';
+
+  @override
+  String get exhEdoRainMist => '에도의 비와 안개';
+
+  @override
+  String get exhParksGoldenHour => '황금빛 국립공원';
+
+  @override
+  String get exhQuietDutchInteriors => '고요한 네덜란드 실내화';
+
+  @override
+  String get exhGreatSeascapes => '장엄한 바다와 항해';
+
+  @override
+  String get exhNightCandlelight => '밤과 촛불의 빛';
+
+  @override
+  String get exhBotanicalPlates => '정밀 식물도감';
+
+  @override
+  String get exhModernAbstraction => '근현대 추상과 기하학';
+
+  @override
+  String get exhSacredArchitecture => '성스러운 건축과 고도';
+
+  @override
+  String get exhGlobalPortraits => '시대를 건너는 초상';
+
+  @override
+  String get exhWinterSnow => '겨울과 고요한 설경';
+
+  @override
+  String get exhAutumnGold => '황금빛 가을';
+
+  @override
+  String get remoteTitle => '스마트폰으로 제어하기';
+
+  @override
+  String get remoteSubtitle => '계정이나 별도 앱 없이 휴대폰에서 작품을 검색해 TV로 바로 띄울 수 있습니다.';
+
+  @override
+  String get remoteCodeLabel => '연결 코드';
+
+  @override
+  String get remoteScanHint =>
+      'QR 코드를 스캔하거나 artcommonstv.rabblelabs.com/remote에 접속하세요';
+
+  @override
+  String get remoteConnected => '연결 대기 중 — 스마트폰 신호 수신';
+
+  @override
+  String get remoteDisconnected => '연결되지 않음';
+
+  @override
+  String get remoteNewCode => '새 코드 발급';
+
+  @override
+  String get remoteDisconnect => '연결 해제';
 
   @override
   String get placardTitle => '작품 정보';
@@ -162,6 +328,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get placardClose => '닫기';
 
   @override
+  String get placardDiptychLeft => '왼쪽 작품';
+
+  @override
+  String get placardDiptychRight => '오른쪽 작품';
+
+  @override
   String get hintOkInfo => '확인: 작품 정보';
 
   @override
@@ -187,6 +359,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get toastOfflineFallback => '내장 커먼즈 컬렉션을 표시 중입니다';
+
+  @override
+  String get toastPinned => '현재 작품을 화면에 고정했습니다';
+
+  @override
+  String get toastUnpinned => '고정을 해제했습니다 — 자동 전환을 재개합니다';
+
+  @override
+  String get toastScreensaverMode => '갤러리 화면 보호기 모드';
 
   @override
   String get emptyFavoritesTitle => '즐겨찾기한 작품이 없습니다';

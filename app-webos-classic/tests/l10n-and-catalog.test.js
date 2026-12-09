@@ -66,12 +66,28 @@ function makeSampleArtwork(overrides) {
   return Object.assign(base, overrides || {});
 }
 
-test('generated l10n and starter catalog contain complete en/ko and 20 categories / 21 institutions', function () {
-  assert.deepEqual(l10n.locales, ['en', 'ko']);
-  assert.equal(Object.keys(l10n.categories.en).length, 20);
-  assert.equal(Object.keys(l10n.categories.ko).length, 20);
-  assert.equal(Object.keys(l10n.institutions.en).length, 21);
-  assert.equal(Object.keys(l10n.institutions.ko).length, 21);
+test('generated l10n and starter catalog contain complete 8 locales and 20 categories / 21 institutions', function () {
+  var expectedLocales = ['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh'];
+  assert.deepEqual(l10n.locales, expectedLocales);
+  var enUiKeys = Object.keys(l10n.ui.en).sort();
+  var enCatKeys = Object.keys(l10n.categories.en).sort();
+  var enInstKeys = Object.keys(l10n.institutions.en).sort();
+  assert.equal(enCatKeys.length, 20);
+  assert.equal(enInstKeys.length, 21);
+  expectedLocales.forEach(function (loc) {
+    assert.deepEqual(Object.keys(l10n.ui[loc]).sort(), enUiKeys);
+    assert.deepEqual(Object.keys(l10n.categories[loc]).sort(), enCatKeys);
+    assert.deepEqual(Object.keys(l10n.institutions[loc]).sort(), enInstKeys);
+    enUiKeys.forEach(function (k) {
+      assert.ok(typeof l10n.ui[loc][k] === 'string' && l10n.ui[loc][k].trim().length > 0);
+    });
+    enCatKeys.forEach(function (k) {
+      assert.ok(typeof l10n.categories[loc][k] === 'string' && l10n.categories[loc][k].trim().length > 0);
+    });
+    enInstKeys.forEach(function (k) {
+      assert.ok(typeof l10n.institutions[loc][k] === 'string' && l10n.institutions[loc][k].trim().length > 0);
+    });
+  });
   assert.equal(l10n.ui.en.app_title, 'Art Commons TV');
   assert.equal(l10n.ui.ko.app_title, '아트 커먼즈 TV');
   assert.equal(l10n.ui.en.categories_clear, 'Clear');
