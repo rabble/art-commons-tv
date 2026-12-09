@@ -560,4 +560,16 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get instWikimediaFeatured =>
       'Ausgewählte Galerie von Wikimedia Commons';
+
+  @override
+  String get instHarvardArt => 'Harvard Art Museums';
+
+  @override
+  String get instSmithsonian => 'Smithsonian Open Access';
+
+  @override
+  String get instEuropeana => 'Europeana Kulturerbe';
+
+  @override
+  String get instTepapaNz => 'Te Papa Tongarewa (Neuseeland)';
 }

@@ -553,4 +553,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get instWikimediaFeatured => 'ウィキメディア・コモンズ秀逸ギャラリー';
+
+  @override
+  String get instHarvardArt => 'ハーバード美術館';
+
+  @override
+  String get instSmithsonian => 'スミソニアン・オープンアクセス';
+
+  @override
+  String get instEuropeana => 'ヨーロピアナ文化遺産アーカイブ';
+
+  @override
+  String get instTepapaNz => 'テ・パパ国立博物館（ニュージーランド）';
 }

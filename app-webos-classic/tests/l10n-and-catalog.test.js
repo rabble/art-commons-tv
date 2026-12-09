@@ -66,14 +66,14 @@ function makeSampleArtwork(overrides) {
   return Object.assign(base, overrides || {});
 }
 
-test('generated l10n and starter catalog contain complete 8 locales and 20 categories / 21 institutions', function () {
+test('generated l10n and starter catalog contain complete 8 locales and 20 categories / 25 institutions', function () {
   var expectedLocales = ['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh'];
   assert.deepEqual(l10n.locales, expectedLocales);
   var enUiKeys = Object.keys(l10n.ui.en).sort();
   var enCatKeys = Object.keys(l10n.categories.en).sort();
   var enInstKeys = Object.keys(l10n.institutions.en).sort();
   assert.equal(enCatKeys.length, 20);
-  assert.equal(enInstKeys.length, 21);
+  assert.equal(enInstKeys.length, 25);
   expectedLocales.forEach(function (loc) {
     assert.deepEqual(Object.keys(l10n.ui[loc]).sort(), enUiKeys);
     assert.deepEqual(Object.keys(l10n.categories[loc]).sort(), enCatKeys);

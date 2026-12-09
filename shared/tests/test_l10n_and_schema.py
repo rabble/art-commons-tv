@@ -45,6 +45,10 @@ EXPECTED_INSTITUTIONS = CORE_STARTER_INSTITUTIONS | {
     "smk_denmark",
     "vam_london",
     "wikimedia_featured",
+    "harvard_art",
+    "smithsonian",
+    "europeana",
+    "tepapa_nz",
 }
 EXPECTED_LICENSES = {
     "CC0 1.0",
@@ -343,7 +347,7 @@ def test_generator_emits_arb_and_classic_bundles():
                 "for (const loc of locales) {"
                 "  assert.deepEqual(Object.keys(l10n.ui[loc]).sort(), enUiKeys);"
                 "  assert.equal(Object.keys(l10n.categories[loc]).length, 20);"
-                "  assert.equal(Object.keys(l10n.institutions[loc]).length, 21);"
+                "  assert.equal(Object.keys(l10n.institutions[loc]).length, 25);"
                 "}"
                 f"assert.equal(cat.artworks.length, {len(starter_json['artworks'])});"
             ),

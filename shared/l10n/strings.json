@@ -1330,7 +1330,11 @@
       "african_commons": "African Art & Heritage Collections",
       "smk_denmark": "SMK — National Gallery of Denmark",
       "vam_london": "Victoria and Albert Museum (V&A)",
-      "wikimedia_featured": "Wikimedia Commons Featured Gallery"
+      "wikimedia_featured": "Wikimedia Commons Featured Gallery",
+      "harvard_art": "Harvard Art Museums",
+      "smithsonian": "Smithsonian Open Access",
+      "europeana": "Europeana Cultural Heritage",
+      "tepapa_nz": "Te Papa Tongarewa (New Zealand)"
     },
     "ko": {
       "met": "메트로폴리탄 미술관",
@@ -1353,7 +1357,11 @@
       "african_commons": "아프리카 미술 · 문화유산 컬렉션",
       "smk_denmark": "덴마크 국립미술관 (SMK)",
       "vam_london": "빅토리아 앨버트 박물관 (V&A)",
-      "wikimedia_featured": "위키미디어 커먼즈 엄선 갤러리"
+      "wikimedia_featured": "위키미디어 커먼즈 엄선 갤러리",
+      "harvard_art": "하버드 미술관",
+      "smithsonian": "스미소니언 오픈 액세스",
+      "europeana": "유로피아나 문화유산 아카이브",
+      "tepapa_nz": "뉴질랜드 테 파파 국립박물관"
     },
     "es": {
       "met": "Museo Metropolitano de Arte (The Met)",
@@ -1376,7 +1384,11 @@
       "african_commons": "Colecciones de Arte y Patrimonio Africano",
       "smk_denmark": "SMK — Galería Nacional de Dinamarca",
       "vam_london": "Museo Victoria y Alberto (V&A)",
-      "wikimedia_featured": "Galería destacada de Wikimedia Commons"
+      "wikimedia_featured": "Galería destacada de Wikimedia Commons",
+      "harvard_art": "Museos de Arte de Harvard",
+      "smithsonian": "Smithsonian Open Access",
+      "europeana": "Patrimonio Cultural Europeana",
+      "tepapa_nz": "Te Papa Tongarewa (Nueva Zelanda)"
     },
     "fr": {
       "met": "Metropolitan Museum of Art (The Met)",
@@ -1399,7 +1411,11 @@
       "african_commons": "Collections d'art et de patrimoine africains",
       "smk_denmark": "SMK — Galerie nationale du Danemark",
       "vam_london": "Victoria and Albert Museum (V&A)",
-      "wikimedia_featured": "Galerie sélectionnée Wikimedia Commons"
+      "wikimedia_featured": "Galerie sélectionnée Wikimedia Commons",
+      "harvard_art": "Musées d'Art de Harvard",
+      "smithsonian": "Smithsonian Open Access",
+      "europeana": "Patrimoine culturel Europeana",
+      "tepapa_nz": "Te Papa Tongarewa (Nouvelle-Zélande)"
     },
     "de": {
       "met": "Metropolitan Museum of Art (The Met)",
@@ -1422,7 +1438,11 @@
       "african_commons": "Sammlungen afrikanischer Kunst & Kultur",
       "smk_denmark": "SMK — Dänische Nationalgalerie",
       "vam_london": "Victoria and Albert Museum (V&A)",
-      "wikimedia_featured": "Ausgewählte Galerie von Wikimedia Commons"
+      "wikimedia_featured": "Ausgewählte Galerie von Wikimedia Commons",
+      "harvard_art": "Harvard Art Museums",
+      "smithsonian": "Smithsonian Open Access",
+      "europeana": "Europeana Kulturerbe",
+      "tepapa_nz": "Te Papa Tongarewa (Neuseeland)"
     },
     "ja": {
       "met": "メトロポリタン美術館",
@@ -1445,7 +1465,11 @@
       "african_commons": "アフリカ美術・文化遺産コレクション",
       "smk_denmark": "デンマーク国立美術館（SMK）",
       "vam_london": "ヴィクトリア&アルバート博物館（V&A）",
-      "wikimedia_featured": "ウィキメディア・コモンズ秀逸ギャラリー"
+      "wikimedia_featured": "ウィキメディア・コモンズ秀逸ギャラリー",
+      "harvard_art": "ハーバード美術館",
+      "smithsonian": "スミソニアン・オープンアクセス",
+      "europeana": "ヨーロピアナ文化遺産アーカイブ",
+      "tepapa_nz": "テ・パパ国立博物館（ニュージーランド）"
     },
     "pt": {
       "met": "Museu Metropolitano de Arte (The Met)",
@@ -1468,7 +1492,11 @@
       "african_commons": "Coleções de Arte e Patrimônio Africano",
       "smk_denmark": "SMK — Galeria Nacional da Dinamarca",
       "vam_london": "Museu Victoria e Albert (V&A)",
-      "wikimedia_featured": "Galeria em destaque do Wikimedia Commons"
+      "wikimedia_featured": "Galeria em destaque do Wikimedia Commons",
+      "harvard_art": "Museus de Arte de Harvard",
+      "smithsonian": "Smithsonian Open Access",
+      "europeana": "Patrimônio Cultural Europeana",
+      "tepapa_nz": "Te Papa Tongarewa (Nova Zelândia)"
     },
     "zh": {
       "met": "大都会艺术博物馆",
@@ -1491,7 +1519,11 @@
       "african_commons": "非洲艺术与文化遗产馆藏",
       "smk_denmark": "丹麦国家美术馆（SMK）",
       "vam_london": "维多利亚与阿尔伯特博物馆（V&A）",
-      "wikimedia_featured": "维基共享资源精选画廊"
+      "wikimedia_featured": "维基共享资源精选画廊",
+      "harvard_art": "哈佛艺术博物馆",
+      "smithsonian": "史密森尼开放获取藏品",
+      "europeana": "欧洲文化遗产库 Europeana",
+      "tepapa_nz": "新西兰蒂帕帕国家博物馆"
     }
   }
 }

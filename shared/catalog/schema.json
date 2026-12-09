@@ -77,7 +77,11 @@
             "african_commons",
             "smk_denmark",
             "vam_london",
-            "wikimedia_featured"
+            "wikimedia_featured",
+            "harvard_art",
+            "smithsonian",
+            "europeana",
+            "tepapa_nz"
           ]
         },
         "license": {

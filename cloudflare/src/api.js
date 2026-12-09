@@ -38,6 +38,7 @@ export const INSTITUTION_SLUGS = new Set([
   'mia_doha', 'munal_mexico', 'pinacoteca_sp', 'mnba_argentina',
   'auckland_art', 'african_commons', 'smk_denmark',
   'vam_london', 'wikimedia_featured',
+  'harvard_art', 'smithsonian', 'europeana', 'tepapa_nz',
 ]);
 
 export const ASPECT_CLASSES = new Set(['widescreen', 'standard', 'portrait']);

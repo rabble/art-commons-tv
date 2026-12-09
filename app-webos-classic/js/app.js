@@ -45,6 +45,10 @@
   var INSTITUTION_SLUGS = [
     'wikimedia_featured',
     'vam_london',
+    'harvard_art',
+    'smithsonian',
+    'europeana',
+    'tepapa_nz',
     'npm_taipei',
     'palace_beijing',
     'tnm_japan',

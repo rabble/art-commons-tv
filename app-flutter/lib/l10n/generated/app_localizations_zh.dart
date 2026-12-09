@@ -549,4 +549,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get instWikimediaFeatured => '维基共享资源精选画廊';
+
+  @override
+  String get instHarvardArt => '哈佛艺术博物馆';
+
+  @override
+  String get instSmithsonian => '史密森尼开放获取藏品';
+
+  @override
+  String get instEuropeana => '欧洲文化遗产库 Europeana';
+
+  @override
+  String get instTepapaNz => '新西兰蒂帕帕国家博物馆';
 }

@@ -553,4 +553,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get instWikimediaFeatured => '위키미디어 커먼즈 엄선 갤러리';
+
+  @override
+  String get instHarvardArt => '하버드 미술관';
+
+  @override
+  String get instSmithsonian => '스미소니언 오픈 액세스';
+
+  @override
+  String get instEuropeana => '유로피아나 문화유산 아카이브';
+
+  @override
+  String get instTepapaNz => '뉴질랜드 테 파파 국립박물관';
 }
