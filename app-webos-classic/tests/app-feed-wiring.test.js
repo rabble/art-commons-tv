@@ -397,6 +397,71 @@ function starterIds(predicate) {
   return starterCatalog.artworks.filter(predicate).map(function (a) { return a.id; });
 }
 
+test('For You consumes unseen art and advances API pages instead of looping in the starter pool', async function () {
+  let pages = 0;
+  const app = bootApp({
+    storage: createMemoryStorage(),
+    base: BASE,
+    fetch: function (url) {
+      if (url.indexOf('/api/manifest') !== -1) {
+        return Promise.resolve(jsonResponse({ api_version: 2, version: 2, total_count: 4792 }));
+      }
+      const page = Array.from({ length: 60 }, function (_, i) {
+        return makeArtwork('page-' + pages + '-' + i);
+      });
+      pages += 1;
+      return Promise.resolve(jsonResponse({ version: 2, total_count: 4792, feed: 'for_you',
+        next_cursor: pages * 100, artworks: page }));
+    },
+  });
+  await flush();
+  const displayed = new Set();
+  for (let i = 0; i < 600; i += 1) {
+    app.loadCurrentImage();
+    await flush();
+    const src = app.activeSrc();
+    assert.ok(!displayed.has(src), 'premature repeat at display ' + (i + 1) + ': ' + src);
+    displayed.add(src);
+    const dwell = app.timers.filter(function (timer) { return timer.ms === 45000; }).at(-1);
+    if (dwell) dwell.fn();
+    app.sendKey(39, 'ArrowRight');
+  }
+  assert.ok(pages >= 6, 'viewing should keep fetching beyond the initial API page');
+});
+
+test('fresh API arrivals replace already-seen lookahead picks before Next', async function () {
+  const old = Array.from({ length: 3 }, function (_, i) {
+    return makeArtwork('old-' + i, { institution_slug: 'zz-test' });
+  });
+  const first = makeArtwork('first-unseen', { institution_slug: 'zz-test' });
+  const fresh = makeArtwork('fresh-arrival', { institution_slug: 'zz-test' });
+  const storage = createMemoryStorage({
+    'commons_frame.frame_settings.v1': JSON.stringify({ active_feed_id: 'inst:zz-test' }),
+    'commons_frame.taste_profile.v1': JSON.stringify({ recent_seen_micros: { 'old-0': 1, 'old-1': 2, 'old-2': 3 } }),
+  });
+  let pages = 0;
+  let resolveNext;
+  const nextPage = new Promise(function (resolve) { resolveNext = resolve; });
+  const app = bootApp({ storage: storage, base: BASE, fetch: function (url) {
+    if (url.indexOf('/api/manifest') !== -1) {
+      return Promise.resolve(jsonResponse({ api_version: 2, version: 2, total_count: 4792 }));
+    }
+    pages += 1;
+    if (pages > 1) return nextPage;
+    return Promise.resolve(jsonResponse({ version: 2, total_count: 4792, next_cursor: 99, artworks: old.concat([first]) }));
+  } });
+  await flush();
+  app.loadCurrentImage();
+  await flush();
+  assert.equal(app.activeSrc(), first.image_url);
+  assert.equal(pages, 2);
+  resolveNext(jsonResponse({ version: 2, total_count: 4792, next_cursor: 199, artworks: [fresh] }));
+  await flush();
+  app.sendKey(39, 'ArrowRight');
+  app.loadCurrentImage();
+  assert.equal(app.activeSrc(), fresh.image_url, 'preloaded repeats must yield to newly fetched unseen art');
+});
+
 test('favoriting and unfavoriting the current work keeps the favorites snapshot in sync', function () {
   const storage = createMemoryStorage();
   const app = bootApp({ storage: storage, base: '' });

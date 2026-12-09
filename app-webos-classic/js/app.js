@@ -614,6 +614,16 @@
     if (state.failedArtworkIdsInStreak.has(art.id)) return false;
     if (!matchesFeed(art, state.settings.activeFeedId)) return false;
     if (state.currentArtwork && state.currentArtwork.id === art.id) return false;
+    // A page can arrive after an offline/exhausted pool already queued repeats.
+    // Revalidate lookahead so newly available unseen works take precedence.
+    if (tasteEngine.hasSeen(art.id) && state.catalog && state.catalog.artworks.some(function (candidate) {
+      return candidate &&
+        (!state.currentArtwork || candidate.id !== state.currentArtwork.id) &&
+        !tasteEngine.hasSeen(candidate.id) &&
+        !tasteEngine.isHidden(candidate.id) &&
+        !state.failedArtworkIdsInStreak.has(candidate.id) &&
+        matchesFeed(candidate, state.settings.activeFeedId);
+    })) return false;
     return true;
   }
 

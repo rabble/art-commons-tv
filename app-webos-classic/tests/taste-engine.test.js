@@ -135,6 +135,21 @@ test('like, dwell, skip, hide adjust tag scores and clamp to [-3.0, +5.0]', func
   assert.equal(engine.tagScore('gloom'), -3.0);
 });
 
+test('unseen artwork takes priority over high-affinity repeats in normal feeds', function () {
+  for (const roll of [0.95, 0.1]) {
+    for (const feedId of ['for_you', 'cat:landscapes', 'cats:landscapes,seascapes', 'inst:met']) {
+      const engine = createTasteEngine(createMemoryStorage(), function () { return roll; });
+      const catalog = Array.from({ length: 10 }, function (_, i) {
+        return makeArtwork({ id: 'art-' + i, artist: 'Artist ' + i, tags: i < 6 ? ['favored'] : ['unfamiliar'] });
+      });
+      engine.recordLike(catalog[0]);
+      for (let i = 0; i < 6; i += 1) engine.recordShown(catalog[i], 1000000 + i);
+      const next = engine.nextArtwork(catalog, { feedId: feedId, current: catalog[5] });
+      assert.equal(engine.hasSeen(next.id), false, feedId + ' must not repeat while unseen works remain');
+    }
+  }
+});
+
 test('permanent hide never reappears and rolling 40% cooldown recycles oldest non-hidden', function () {
   let seed = 42;
   function seededRng() {

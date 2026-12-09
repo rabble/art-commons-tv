@@ -657,6 +657,16 @@
           return selectCandidate(unseenPool, current);
         }
 
+        // Rank and explore among unseen works first. A cooldown alone lets
+        // high-affinity repeats starve the rest of the pool, so the feed
+        // controller never reaches its low-water mark to fetch another page.
+        var freshPool = feedPool.filter(function (a) {
+          return !recentSeenMicros.has(a.id) && (!current || a.id !== current.id);
+        });
+        if (freshPool.length > 0) {
+          return selectCandidate(freshPool, current);
+        }
+
         if (feedPool.length === 1) {
           return feedPool[0];
         }
