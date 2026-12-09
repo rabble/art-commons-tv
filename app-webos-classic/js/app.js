@@ -86,6 +86,7 @@
   var imgB = document.getElementById('frame-img-b');
   var emptyStateEl = document.getElementById('empty-state');
   var locationPillEl = document.getElementById('location-pill');
+  var artworkCaptionEl = document.getElementById('artwork-caption');
   var hoverControlsEl = document.getElementById('hover-controls');
   var toastPillEl = document.getElementById('toast-pill');
   var placardOverlayEl = document.getElementById('placard-overlay');
@@ -102,6 +103,7 @@
   var state = {
     catalog: null,
     currentArtwork: null,
+    displayedArtwork: null,
     activeSlot: -1,
     transitionIndex: -1,
     loadToken: 0,
@@ -753,7 +755,32 @@
     }
   }
 
+  function renderArtworkCaption() {
+    // Older cached HTML can briefly coexist with the newer script during an update.
+    if (!artworkCaptionEl) return;
+    var art = state.displayedArtwork;
+    var visible = state.showHoverControls && !hasOpenOverlay() && state.currentArtwork && art;
+    artworkCaptionEl.className = 'artwork-caption' + (visible ? ' is-visible' : '');
+    artworkCaptionEl.setAttribute('aria-hidden', visible ? 'false' : 'true');
+    if (!visible) return;
+
+    clearEl(artworkCaptionEl);
+    var details = [
+      ['artwork-caption-title', art.title],
+      ['artwork-caption-artist', [art.artist, art.year].filter(Boolean).join(' · ')],
+      ['artwork-caption-collection', tInstitution(art.institution_slug, art.source_institution)],
+    ];
+    details.forEach(function (detail) {
+      if (!detail[1]) return;
+      var line = document.createElement('p');
+      line.className = detail[0];
+      line.textContent = detail[1];
+      artworkCaptionEl.appendChild(line);
+    });
+  }
+
   function renderHoverControls() {
+    renderArtworkCaption();
     if (!state.showHoverControls || hasOpenOverlay() || !state.currentArtwork) {
       hoverControlsEl.className = 'hover-controls';
       state.pointerOverControls = false;
@@ -985,6 +1012,8 @@
       state.failedArtworkIdsInStreak.clear();
       state.consecutiveImageErrors = 0;
       tasteEngine.recordShown(next);
+      state.displayedArtwork = next;
+      renderArtworkCaption();
 
       nextLayer.classList.add('is-active');
       prevLayer.classList.remove('is-active');
@@ -1031,6 +1060,7 @@
       clearUpcomingQueue();
       cancelGalleryTimers();
       state.currentArtwork = null;
+      state.displayedArtwork = null;
       layerA.classList.remove('is-active');
       layerB.classList.remove('is-active');
       releaseInactiveSlot(imgA);
@@ -2412,6 +2442,15 @@
     }, HOVER_HIDE_MS);
   }
 
+  function showInteractionControls() {
+    if (hasOpenOverlay() || !state.currentArtwork) return;
+    if (!state.showHoverControls) {
+      state.showHoverControls = true;
+      renderHoverControls();
+    }
+    armHoverHide();
+  }
+
   function onPointerActivity(e) {
     if (hasOpenOverlay() || !state.currentArtwork) return;
     // Switch the visual selection immediately, even inside the movement throttle.
@@ -2433,11 +2472,7 @@
       return;
     }
     state.lastPointerActivityMs = nowMs;
-    if (!state.showHoverControls) {
-      state.showHoverControls = true;
-      renderHoverControls();
-    }
-    armHoverHide();
+    showInteractionControls();
   }
 
   function handleKeyDown(e) {
@@ -2499,6 +2534,8 @@
       return;
     }
 
+    // Remote, keyboard, pointer and touch all reveal the same caption and controls.
+    showInteractionControls();
     var focusedControl = Array.prototype.indexOf.call(hoverControlsEl.children, document.activeElement);
     if (state.showHoverControls && focusedControl !== -1) {
       if (code === KEY_ENTER || keyName === 'Enter') {
@@ -2540,6 +2577,7 @@
   function wireEvents() {
     document.addEventListener('keydown', handleKeyDown);
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    rootEl.addEventListener('click', onPointerActivity);
     hoverControlsEl.addEventListener('mouseenter', function () {
       state.pointerOverControls = true;
     });

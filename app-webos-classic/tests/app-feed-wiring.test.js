@@ -310,6 +310,64 @@ test('pointer selection updates Enter target even inside the movement throttle',
   assert.equal(app.document.activeElement, bar.children[1]);
 });
 
+test('interaction shows current artwork details and hides them with the controls', async function () {
+  const app = bootApp({ storage: createMemoryStorage(), base: '' });
+  await flush();
+  app.loadCurrentImage();
+  const caption = app.element('artwork-caption');
+  assert.ok(caption, 'caption is part of the viewer');
+  assert.doesNotMatch(caption.className, /is-visible/);
+  app.emit(app.element('gallery-root'), 'mousemove');
+  assert.match(caption.className, /is-visible/);
+  const art = starterCatalog.artworks.find(function (item) { return item.image_url === app.activeSrc(); });
+  assert.equal(caption.children[0].textContent, art.title);
+  assert.equal(caption.children[1].textContent, art.artist + ' · ' + art.year);
+  assert.ok(caption.children[2].textContent.length > 0, 'collection is included');
+  app.timers.filter(function (timer) { return timer.ms === 4000; }).at(-1).fn();
+  assert.doesNotMatch(caption.className, /is-visible/);
+  assert.equal(caption.getAttribute('aria-hidden'), 'true');
+});
+
+test('remote and click interaction reveal details for the image that actually loaded', async function () {
+  const app = bootApp({ storage: createMemoryStorage(), base: '' });
+  await flush();
+  app.loadCurrentImage();
+  const first = starterCatalog.artworks.find(function (art) { return art.image_url === app.activeSrc(); });
+  const caption = app.element('artwork-caption');
+  app.sendKey(39, 'ArrowRight');
+  assert.match(caption.className, /is-visible/);
+  assert.equal(caption.children[0].textContent, first.title, 'keep details of displayed art while next loads');
+  app.loadCurrentImage();
+  const second = starterCatalog.artworks.find(function (art) { return art.image_url === app.activeSrc(); });
+  assert.notEqual(first.id, second.id);
+  assert.equal(caption.children[0].textContent, second.title);
+  app.sendKey(13, 'Enter');
+  assert.doesNotMatch(caption.className, /is-visible/, 'full info dialog replaces the compact caption');
+  app.sendKey(27, 'Escape');
+  app.emit(app.element('gallery-root'), 'click');
+  assert.match(caption.className, /is-visible/, 'touch/click also reveals artwork details');
+});
+
+test('an empty feed clears the old caption before another feed starts loading', async function () {
+  const first = starterCatalog.artworks[0];
+  const app = bootApp({ base: '', storage: createMemoryStorage({
+    'commons_frame.frame_settings.v1': JSON.stringify({ active_feed_id: 'favorites' }),
+    'commons_frame.taste_profile.v1': JSON.stringify({ favorite_ids: [first.id] }),
+  }) });
+  await flush();
+  app.loadCurrentImage();
+  app.emit(app.element('gallery-root'), 'mousemove');
+  const caption = app.element('artwork-caption');
+  assert.match(caption.className, /is-visible/);
+  app.sendKey(38, 'ArrowUp'); // Removing the only favorite empties this feed.
+  assert.equal(app.emptyStateVisible(), true);
+  app.clickEmptyStateAction('empty-for-you');
+  assert.doesNotMatch(caption.className, /is-visible/, 'no caption over a cleared/loading canvas');
+  app.loadCurrentImage();
+  assert.match(caption.className, /is-visible/);
+  assert.notEqual(caption.children[0].textContent, first.title);
+});
+
 test('boot drops the legacy cache and plays the starter catalog when the API is unreachable', async function () {
   const cachedOnly = makeArtwork('cached-only');
   const storage = createMemoryStorage({
