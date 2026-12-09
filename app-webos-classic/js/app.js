@@ -2534,8 +2534,8 @@
       return;
     }
 
-    // Remote, keyboard, pointer and touch all reveal the same caption and controls.
-    showInteractionControls();
+    // Tab explicitly enters the toolbar; artwork shortcuts keep the canvas quiet.
+    if (code === 9 || keyName === 'Tab') showInteractionControls();
     var focusedControl = Array.prototype.indexOf.call(hoverControlsEl.children, document.activeElement);
     if (state.showHoverControls && focusedControl !== -1) {
       if (code === KEY_ENTER || keyName === 'Enter') {

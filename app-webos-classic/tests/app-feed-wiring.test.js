@@ -328,12 +328,33 @@ test('interaction shows current artwork details and hides them with the controls
   assert.equal(caption.getAttribute('aria-hidden'), 'true');
 });
 
-test('remote and click interaction reveal details for the image that actually loaded', async function () {
+test('Next and Previous change the artwork without revealing hidden controls or caption', async function () {
+  const app = bootApp({ storage: createMemoryStorage(), base: '' });
+  await flush();
+  app.loadCurrentImage();
+  const firstSrc = app.activeSrc();
+  app.sendKey(39, 'ArrowRight');
+  app.loadCurrentImage();
+  assert.notEqual(app.activeSrc(), firstSrc);
+  assert.doesNotMatch(app.element('hover-controls').className, /is-visible/);
+  assert.doesNotMatch(app.element('artwork-caption').className, /is-visible/);
+  app.sendKey(37, 'ArrowLeft');
+  app.loadCurrentImage();
+  assert.equal(app.activeSrc(), firstSrc);
+  assert.doesNotMatch(app.element('hover-controls').className, /is-visible/);
+  assert.doesNotMatch(app.element('artwork-caption').className, /is-visible/);
+  app.sendKey(9, 'Tab');
+  assert.match(app.element('hover-controls').className, /is-visible/, 'Tab explicitly reveals keyboard controls');
+  assert.match(app.element('artwork-caption').className, /is-visible/);
+});
+
+test('pointer and click reveal details that stay synchronized during navigation', async function () {
   const app = bootApp({ storage: createMemoryStorage(), base: '' });
   await flush();
   app.loadCurrentImage();
   const first = starterCatalog.artworks.find(function (art) { return art.image_url === app.activeSrc(); });
   const caption = app.element('artwork-caption');
+  app.emit(app.element('gallery-root'), 'mousemove');
   app.sendKey(39, 'ArrowRight');
   assert.match(caption.className, /is-visible/);
   assert.equal(caption.children[0].textContent, first.title, 'keep details of displayed art while next loads');
