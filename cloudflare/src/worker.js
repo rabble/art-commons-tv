@@ -7,6 +7,7 @@
  */
 
 import { CORS_HEADERS, handleApiRequest } from './api.js';
+import { handlePairRequest } from './pair.js';
 
 const MEDIA_HOSTS = new Set([
   'media.artcommonstv.rabblelabs.com',
@@ -97,9 +98,32 @@ async function handleMediaRequest(request, env, url) {
   });
 }
 
+async function fetchHtmlAsset(request, env, assetPath) {
+  const assetUrl = new URL(request.url);
+  assetUrl.pathname = assetPath;
+  const init = { method: request.method, headers: request.headers };
+  const res = await env.ASSETS.fetch(new Request(assetUrl.toString(), init));
+  // Cloudflare Workers Assets with auto-trailing-slash may 307/308 `/foo.html` -> `/foo`.
+  // Follow that single internal redirect against env.ASSETS so clean URLs never redirect-loop.
+  if (res.status >= 300 && res.status < 400) {
+    const location = res.headers.get('Location');
+    if (location) {
+      const redirectedUrl = new URL(location, assetUrl);
+      if (redirectedUrl.pathname !== assetUrl.pathname) {
+        return env.ASSETS.fetch(new Request(redirectedUrl.toString(), init));
+      }
+    }
+  }
+  return res;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // /api/pair/* is live ephemeral state and MUST bypass edge caching.
+    if (url.pathname === '/api/pair' || url.pathname.startsWith('/api/pair/')) {
+      return handlePairRequest(request, env, url);
+    }
     // /api/* must be routed before the media-host branch, which 404s keys outside art/ and catalog/.
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
       return withEdgeCache(request, ctx, () => handleApiRequest(request, env, url));
@@ -110,6 +134,12 @@ export default {
     if (url.pathname === '/app') {
       url.pathname = '/app/';
       return Response.redirect(url.toString(), 301);
+    }
+    if (url.pathname === '/remote' || url.pathname === '/remote/') {
+      return fetchHtmlAsset(request, env, '/remote.html');
+    }
+    if (url.pathname === '/work' || url.pathname === '/work/' || url.pathname.startsWith('/work/')) {
+      return fetchHtmlAsset(request, env, '/work.html');
     }
     return env.ASSETS.fetch(request);
   },
