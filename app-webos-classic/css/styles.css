@@ -9,6 +9,10 @@
   --surface-chip-selected: #2d2518;
   --warm-linen: #ddd5c7;
   --warm-linen-bevel: rgba(43, 39, 34, 0.45);
+  --museum-white: #eceae4;
+  --museum-white-bevel: rgba(34, 32, 29, 0.36);
+  --charcoal-matte: #1d1f24;
+  --charcoal-matte-bevel: rgba(255, 255, 255, 0.10);
   --accent-gold: #d4af6a;
   --accent-gold-dim: rgba(212, 175, 106, 0.72);
   --text-primary: #f2efe9;
@@ -113,17 +117,131 @@ button:focus {
   box-shadow: 0 10px 28px 2px rgba(0, 0, 0, 0.48);
 }
 
+.frame-layer.is-warm-linen {
+  background-color: var(--warm-linen);
+  background-image: radial-gradient(ellipse at 50% 35%, rgba(255, 252, 245, 0.28) 0%, rgba(164, 152, 134, 0.18) 100%);
+}
+
 .frame-layer.is-warm-linen .frame-bevel {
+  padding: 5px;
+  background-color: #cfc6b6;
   border: 2px solid var(--warm-linen-bevel);
-  box-shadow: 0 10px 28px 2px rgba(0, 0, 0, 0.28);
+  box-shadow:
+    inset 0 2px 5px rgba(32, 27, 21, 0.42),
+    inset 0 -1px 0 rgba(255, 252, 245, 0.55),
+    0 12px 30px 2px rgba(26, 22, 17, 0.28);
+}
+
+.frame-layer.is-museum-white {
+  background-color: var(--museum-white);
+  background-image: radial-gradient(ellipse at 50% 32%, rgba(255, 255, 255, 0.42) 0%, rgba(190, 186, 178, 0.20) 100%);
+}
+
+.frame-layer.is-museum-white .frame-bevel {
+  padding: 5px;
+  background-color: #dedbd3;
+  border: 2px solid var(--museum-white-bevel);
+  box-shadow:
+    inset 0 2px 6px rgba(20, 20, 18, 0.36),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.72),
+    0 12px 28px 2px rgba(20, 20, 18, 0.22);
+}
+
+.frame-layer.is-charcoal-matte {
+  background-color: var(--charcoal-matte);
+  background-image: radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, 0.04) 0%, rgba(0, 0, 0, 0.28) 100%);
+}
+
+.frame-layer.is-charcoal-matte .frame-bevel {
+  padding: 4px;
+  background-color: #131519;
+  border: 1px solid var(--charcoal-matte-bevel);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.72),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 34px 2px rgba(0, 0, 0, 0.58);
 }
 
 .frame-layer.is-full-bleed .frame-bevel,
 .frame-layer.is-full-bleed-contain .frame-bevel {
   width: 100%;
   height: 100%;
+  padding: 0;
+  background: none;
   border: none;
   box-shadow: none;
+}
+
+/* Portrait Diptych 2-up gallery layout (Chromium 79 margin spacing, no flex gap) */
+.frame-bevel-secondary.is-hidden {
+  display: none;
+}
+
+.frame-layer.is-diptych .frame-mat {
+  padding: 6.5vh 5.5vw;
+}
+
+.frame-layer.is-diptych .frame-bevel-secondary {
+  margin-left: 3.5vw;
+}
+
+.frame-layer.is-diptych .frame-img {
+  max-width: calc((100vw - 15vw) / 2);
+  max-height: calc(100vh - 14vh);
+}
+
+/* Non-destructive software ambient dimming veil */
+.ambient-dim-veil {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 15;
+  background-color: #000000;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+  transition: opacity 0.8s ease-in-out;
+}
+
+/* Burn-in-safe minimal gallery clock */
+.gallery-clock {
+  position: absolute;
+  z-index: 12;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background-color: rgba(12, 14, 18, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(242, 239, 233, 0.86);
+  text-align: right;
+  pointer-events: none;
+  contain: layout style;
+  transition: opacity 0.6s ease-in-out;
+}
+
+.gallery-clock.is-hidden {
+  display: none;
+}
+
+.gallery-clock.is-left {
+  text-align: left;
+}
+
+.gallery-clock-time {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gallery-clock-date {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  color: rgba(184, 179, 168, 0.84);
 }
 
 .frame-img {
@@ -322,7 +440,8 @@ button:focus {
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 
-.hover-btn.is-liked {
+.hover-btn.is-liked,
+.hover-btn.is-pinned {
   color: var(--accent-gold);
 }
 
@@ -343,7 +462,9 @@ button:focus {
 }
 
 .hover-controls:not(.is-keyboard) .hover-btn.is-liked:focus:not(:hover),
-.hover-controls.is-keyboard .hover-btn.is-liked:hover:not(:focus) {
+.hover-controls.is-keyboard .hover-btn.is-liked:hover:not(:focus),
+.hover-controls:not(.is-keyboard) .hover-btn.is-pinned:focus:not(:hover),
+.hover-controls.is-keyboard .hover-btn.is-pinned:hover:not(:focus) {
   color: var(--accent-gold);
 }
 
@@ -627,6 +748,21 @@ button:focus {
   font-size: 13px;
   line-height: 1.45;
   color: var(--text-muted);
+}
+
+.placard-diptych-companion {
+  margin: 0 0 20px 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+}
+
+.placard-diptych-companion-title {
+  margin: 6px 0 8px 0;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .placard-qr-col {
