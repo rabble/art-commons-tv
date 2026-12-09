@@ -482,7 +482,7 @@ void main() {
       expect(loadedSettings.matStyle, equals(MatStyle.fullBleed));
     });
 
-    test('generated AppLocalizations resolves en and ko locales cleanly',
+    test('generated AppLocalizations resolves all 8 locales cleanly',
         () async {
       final en = await AppLocalizations.delegate.load(const Locale('en'));
       final ko = await AppLocalizations.delegate.load(const Locale('ko'));
@@ -498,6 +498,20 @@ void main() {
       expect(ko.categoriesClear, equals('모두 해제'));
       expect(en.categoriesMixHint, equals('Select one or more to mix'));
       expect(ko.categoriesMixHint, equals('여러 카테고리를 함께 선택할 수 있습니다'));
+
+      for (final code in const ['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh']) {
+        final loc = await AppLocalizations.delegate.load(Locale(code));
+        expect(loc.appTitle.trim(), isNotEmpty);
+        expect(loc.shelfExhibitions.trim(), isNotEmpty);
+        expect(loc.shelfPalettes.trim(), isNotEmpty);
+        expect(loc.shelfRemote.trim(), isNotEmpty);
+        expect(loc.languageEs, equals('Español'));
+        expect(loc.languageFr, equals('Français'));
+        expect(loc.languageDe, equals('Deutsch'));
+        expect(loc.languageJa, equals('日本語'));
+        expect(loc.languagePt, equals('Português'));
+        expect(loc.languageZh, equals('中文'));
+      }
     });
 
     test('Artwork.fromJson validates resolved image_url and thumb_url schemes',

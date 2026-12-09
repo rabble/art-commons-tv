@@ -768,7 +768,7 @@ void main() {
         (WidgetTester tester) async {
       _configureTvViewport(tester);
       tester.binding.platformDispatcher.localesTestValue = [
-        const Locale('fr', 'FR')
+        const Locale('sv', 'SE')
       ];
       addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
       final h = _createHarness();
@@ -781,7 +781,7 @@ void main() {
         platform: h.platform,
       );
 
-      // French system locale resolves cleanly to English UI & English location
+      // Unsupported system locale (sv-SE) resolves cleanly to English UI & English location
       expect(find.text('Yosemite Valley, California'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pump();
@@ -789,13 +789,27 @@ void main() {
       expect(find.text('For You'), findsOneWidget);
       expect(find.text('Frame Settings'), findsOneWidget);
 
-      // Direct unit check on localeResolutionCallback helper
+      // Direct unit check on localeResolutionCallback helper across supported and unsupported locales
+      expect(
+        resolveSupportedLocale(
+          const Locale('pl', 'PL'),
+          AppLocalizations.supportedLocales,
+        ),
+        equals(const Locale('en')),
+      );
       expect(
         resolveSupportedLocale(
           const Locale('de', 'DE'),
           AppLocalizations.supportedLocales,
         ),
-        equals(const Locale('en')),
+        equals(const Locale('de')),
+      );
+      expect(
+        resolveSupportedLocale(
+          const Locale('fr', 'FR'),
+          AppLocalizations.supportedLocales,
+        ),
+        equals(const Locale('fr')),
       );
       expect(
         resolveSupportedLocale(
