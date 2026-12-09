@@ -198,17 +198,21 @@ button:focus {
 
 /* Magic Remote hover controls */
 .hover-controls {
+  --control-size: 56px;
+  --control-icon: 28px;
+  --control-label: 20px;
   position: absolute;
   top: 28px;
   right: 36px;
   z-index: 20;
-  padding: 6px 10px;
+  padding: 10px;
   border-radius: 999px;
   background-color: var(--surface-pill);
   border: 1px solid var(--border-subtle);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.42);
   display: flex;
   align-items: center;
+  visibility: hidden;
   opacity: 0;
   pointer-events: none;
   contain: layout style;
@@ -217,33 +221,109 @@ button:focus {
 }
 
 .hover-controls.is-visible {
+  visibility: visible;
   opacity: 1;
   pointer-events: auto;
 }
 
 .hover-btn {
-  width: 42px;
-  height: 42px;
+  width: var(--control-size);
+  height: var(--control-size);
+  margin: 0 4px;
   border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-primary);
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.hover-btn:hover,
-.hover-btn:focus {
-  background-color: rgba(255, 255, 255, 0.12);
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .hover-btn.is-liked {
   color: var(--accent-gold);
 }
 
+.hover-btn:focus,
+.hover-btn:hover {
+  color: #101015;
+  background-color: var(--text-primary);
+  outline: 3px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+/* The most recent input owns the selection, even with a stationary pointer. */
+.hover-controls:not(.is-keyboard) .hover-btn:focus:not(:hover),
+.hover-controls.is-keyboard .hover-btn:hover:not(:focus) {
+  color: var(--text-primary);
+  background: none;
+  outline: none;
+}
+
+.hover-controls:not(.is-keyboard) .hover-btn.is-liked:focus:not(:hover),
+.hover-controls.is-keyboard .hover-btn.is-liked:hover:not(:focus) {
+  color: var(--accent-gold);
+}
+
 .hover-btn svg {
-  width: 22px;
-  height: 22px;
+  width: var(--control-icon);
+  height: var(--control-icon);
+}
+
+.hover-btn-label {
+  position: absolute;
+  top: calc(100% + 16px);
+  right: 0;
+  max-width: calc(100vw - 72px);
+  padding: 12px 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: #111318;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.42);
+  color: var(--text-primary);
+  font-size: var(--control-label);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: right;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.hover-btn:hover .hover-btn-label,
+.hover-btn:focus .hover-btn-label {
+  visibility: visible;
+}
+
+.hover-controls:not(.is-keyboard) .hover-btn:not(:hover) .hover-btn-label,
+.hover-controls.is-keyboard .hover-btn:not(:focus) .hover-btn-label {
+  visibility: hidden;
+}
+
+.hover-controls:not(.is-visible) .hover-btn-label {
+  visibility: hidden;
+}
+
+@media (min-width: 1680px) {
+  .hover-controls {
+    --control-size: calc(100vw / 30);
+    --control-icon: calc(100vw / 60);
+    --control-label: calc(100vw / 88);
+    top: calc(100vw / 68.5714);
+    right: calc(100vw / 53.3333);
+    padding: calc(100vw / 192);
+  }
+  .hover-btn { margin: 0 calc(100vw / 480); }
+}
+
+@media (max-width: 600px) {
+  .hover-controls {
+    --control-size: 44px;
+    --control-icon: 24px;
+    --control-label: 17px;
+    top: 16px;
+    right: 16px;
+    padding: 8px;
+  }
+  .hover-btn { margin: 0 2px; }
+  .hover-btn-label { max-width: calc(100vw - 32px); }
 }
 
 /* Toast pill */
@@ -739,11 +819,30 @@ button:focus {
 }
 
 @media (max-width: 720px) {
+  .placard-card {
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+    padding: 20px;
+  }
   .placard-layout {
     flex-direction: column;
   }
   .placard-meta-col {
+    width: 100%;
+    flex: none;
     margin-right: 0;
     margin-bottom: 24px;
   }
+  .placard-title,
+  .placard-attribution,
+  .meta-value {
+    word-wrap: break-word;
+  }
+  .meta-value { min-width: 0; }
+  .placard-qr-col { align-self: center; }
+}
+
+@media (max-width: 480px) {
+  .meta-row { flex-direction: column; margin-bottom: 12px; }
+  .meta-label { width: auto; margin-bottom: 3px; }
 }

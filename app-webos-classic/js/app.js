@@ -113,6 +113,8 @@
     showShelf: false,
     showExitDialog: false,
     showHoverControls: false,
+    pointerOverControls: false,
+    controlsUseKeyboard: false,
     withinFastSkipWindow: false,
     dwellRecordedForCurrent: false,
     detectedLang: CatalogModule.resolveLocale(
@@ -744,8 +746,10 @@
   function renderHoverControls() {
     if (!state.showHoverControls || hasOpenOverlay() || !state.currentArtwork) {
       hoverControlsEl.className = 'hover-controls';
+      state.pointerOverControls = false;
       return;
     }
+    var focusedIndex = Array.prototype.indexOf.call(hoverControlsEl.children, document.activeElement);
     var isFav = tasteEngine.isFavorite(state.currentArtwork.id);
     clearEl(hoverControlsEl);
 
@@ -755,6 +759,7 @@
         icon: isFav ? 'heartFilled' : 'heart',
         title: isFav ? t('placard_liked') : t('placard_like'),
         cls: isFav ? 'is-liked' : '',
+        pressed: isFav,
         action: toggleFavorite,
       },
       { icon: 'info', title: t('hint_ok_info'), action: openPlacard },
@@ -766,9 +771,14 @@
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'hover-btn' + (spec.cls ? ' ' + spec.cls : '');
-      btn.title = spec.title;
       btn.setAttribute('aria-label', spec.title);
+      if (typeof spec.pressed === 'boolean') btn.setAttribute('aria-pressed', String(spec.pressed));
       btn.innerHTML = svgIcon(spec.icon);
+      var label = document.createElement('span');
+      label.className = 'hover-btn-label';
+      label.setAttribute('aria-hidden', 'true');
+      label.textContent = spec.title;
+      btn.appendChild(label);
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
         spec.action();
@@ -776,7 +786,8 @@
       hoverControlsEl.appendChild(btn);
     });
 
-    hoverControlsEl.className = 'hover-controls is-visible';
+    hoverControlsEl.className = 'hover-controls is-visible' + (state.controlsUseKeyboard ? ' is-keyboard' : '');
+    if (focusedIndex !== -1) hoverControlsEl.children[focusedIndex].focus();
   }
 
   function renderEmptyState() {
@@ -2379,8 +2390,34 @@
     }
   }
 
-  function onPointerActivity() {
+  function armHoverHide() {
+    if (state.timers.hoverHide !== null) clearTimeout(state.timers.hoverHide);
+    state.timers.hoverHide = setTimeout(function () {
+      state.timers.hoverHide = null;
+      var focusedControl = Array.prototype.indexOf.call(hoverControlsEl.children, document.activeElement);
+      if (state.pointerOverControls || (state.controlsUseKeyboard && focusedControl !== -1)) return;
+      if (focusedControl !== -1) rootEl.focus();
+      state.showHoverControls = false;
+      renderHoverControls();
+    }, HOVER_HIDE_MS);
+  }
+
+  function onPointerActivity(e) {
     if (hasOpenOverlay() || !state.currentArtwork) return;
+    // Switch the visual selection immediately, even inside the movement throttle.
+    if (state.controlsUseKeyboard) {
+      state.controlsUseKeyboard = false;
+      hoverControlsEl.classList.remove('is-keyboard');
+    }
+    // Magic Remote OK and keyboard Enter should activate the pointed-at action.
+    var pointerTarget = e && e.target;
+    while (pointerTarget && pointerTarget !== rootEl) {
+      if (pointerTarget.parentNode === hoverControlsEl) {
+        if (document.activeElement !== pointerTarget) pointerTarget.focus();
+        break;
+      }
+      pointerTarget = pointerTarget.parentNode;
+    }
     var nowMs = Date.now();
     if (state.showHoverControls && nowMs - state.lastPointerActivityMs < POINTER_THROTTLE_MS) {
       return;
@@ -2390,19 +2427,14 @@
       state.showHoverControls = true;
       renderHoverControls();
     }
-    if (state.timers.hoverHide !== null) {
-      clearTimeout(state.timers.hoverHide);
-    }
-    state.timers.hoverHide = setTimeout(function () {
-      state.showHoverControls = false;
-      state.timers.hoverHide = null;
-      renderHoverControls();
-    }, HOVER_HIDE_MS);
+    armHoverHide();
   }
 
   function handleKeyDown(e) {
     var code = e.keyCode || e.which;
     var keyName = TVPlatform.keyName(e);
+    state.controlsUseKeyboard = true;
+    hoverControlsEl.classList.add('is-keyboard');
 
     if (
       code === KEY_WEBOS_BACK ||
@@ -2457,6 +2489,22 @@
       return;
     }
 
+    var focusedControl = Array.prototype.indexOf.call(hoverControlsEl.children, document.activeElement);
+    if (state.showHoverControls && focusedControl !== -1) {
+      if (code === KEY_ENTER || keyName === 'Enter') {
+        e.preventDefault();
+        document.activeElement.click();
+        return;
+      }
+      if (code === KEY_LEFT || keyName === 'ArrowLeft' || code === KEY_RIGHT || keyName === 'ArrowRight') {
+        e.preventDefault();
+        var direction = (code === KEY_LEFT || keyName === 'ArrowLeft') ? -1 : 1;
+        var nextControl = Math.max(0, Math.min(hoverControlsEl.children.length - 1, focusedControl + direction));
+        hoverControlsEl.children[nextControl].focus();
+        return;
+      }
+    }
+
     if (code === KEY_RIGHT || keyName === 'ArrowRight') {
       e.preventDefault();
       goNext(true);
@@ -2482,6 +2530,14 @@
   function wireEvents() {
     document.addEventListener('keydown', handleKeyDown);
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    hoverControlsEl.addEventListener('mouseenter', function () {
+      state.pointerOverControls = true;
+    });
+    hoverControlsEl.addEventListener('mouseleave', function () {
+      state.pointerOverControls = false;
+      armHoverHide();
+    });
+    hoverControlsEl.addEventListener('focusout', armHoverHide);
     if (typeof window.addEventListener === 'function') {
       window.addEventListener('pagehide', function () {
         tasteEngine.flush();

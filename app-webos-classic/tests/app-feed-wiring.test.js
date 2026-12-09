@@ -94,6 +94,7 @@ function createMockEl(doc, tag, id) {
     },
     appendChild: function (child) {
       el.children.push(child);
+      if (child) child.parentNode = el;
       return child;
     },
     removeChild: function (child) {
@@ -105,6 +106,9 @@ function createMockEl(doc, tag, id) {
       el.listeners[evt].push(fn);
     },
     focus: function () { doc.activeElement = el; },
+    click: function () {
+      (el.listeners.click || []).forEach(function (fn) { fn({ stopPropagation: function () {} }); });
+    },
     getBoundingClientRect: function () { return { left: 0, top: 0, width: 10, height: 10 }; },
     querySelectorAll: function () { return []; },
     querySelector: function () { return null; },
@@ -200,6 +204,11 @@ function bootApp(options) {
     return null;
   }
   return {
+    document: doc,
+    element: function (id) { return ids[id]; },
+    emit: function (el, event, values) {
+      (el.listeners[event] || []).forEach(function (fn) { fn(values || {}); });
+    },
     timers: timers,
     createdTags: createdTags,
     activeSrc: function () {
@@ -243,6 +252,63 @@ function flush() {
     return new Promise(function (resolve) { setImmediate(resolve); });
   });
 }
+
+test('pointer controls stay visible while hovered, then hide after leaving', async function () {
+  const app = bootApp({ storage: createMemoryStorage(), base: BASE });
+  await flush();
+  const bar = app.element('hover-controls');
+  app.emit(app.element('gallery-root'), 'mousemove');
+  assert.match(bar.className, /is-visible/);
+  const hide = app.timers.filter(function (timer) { return timer.ms === 4000; }).at(-1);
+  app.emit(bar, 'mouseenter');
+  hide.fn();
+  assert.match(bar.className, /is-visible/, 'a stationary pointer must not lose its target');
+  app.emit(bar, 'mouseleave');
+  app.timers.filter(function (timer) { return timer.ms === 4000; }).at(-1).fn();
+  assert.doesNotMatch(bar.className, /is-visible/);
+});
+
+test('Enter activates the keyboard-focused toolbar action instead of artwork info', async function () {
+  const app = bootApp({ storage: createMemoryStorage(), base: BASE });
+  await flush();
+  app.emit(app.element('gallery-root'), 'mousemove');
+  const favorite = app.element('hover-controls').children[1];
+  favorite.focus();
+  app.sendKey(13, 'Enter');
+  assert.match(app.element('hover-controls').children[1].className, /is-liked/);
+  assert.equal(app.element('placard-overlay').children.length, 0, 'info must stay closed');
+  assert.equal(app.document.activeElement, app.element('hover-controls').children[1]);
+});
+
+test('a pointer click does not pin the toolbar forever after the pointer leaves', async function () {
+  const app = bootApp({ storage: createMemoryStorage(), base: BASE });
+  await flush();
+  const bar = app.element('hover-controls');
+  app.emit(app.element('gallery-root'), 'mousemove');
+  app.emit(bar, 'mouseenter');
+  bar.children[1].focus();
+  bar.children[1].click();
+  app.emit(bar, 'mouseleave');
+  app.timers.filter(function (timer) { return timer.ms === 4000; }).at(-1).fn();
+  assert.doesNotMatch(bar.className, /is-visible/);
+  assert.equal(app.document.activeElement, app.element('gallery-root'));
+});
+
+test('pointer selection updates Enter target even inside the movement throttle', async function () {
+  const app = bootApp({ storage: createMemoryStorage(), base: BASE });
+  await flush();
+  const root = app.element('gallery-root');
+  app.emit(root, 'mousemove');
+  const bar = app.element('hover-controls');
+  app.emit(root, 'mousemove', { target: bar.children[1] });
+  assert.equal(app.document.activeElement, bar.children[1]);
+  app.sendKey(13, 'Enter');
+  assert.equal(bar.children[1].getAttribute('aria-pressed'), 'true');
+  app.sendKey(39, 'ArrowRight');
+  assert.equal(app.document.activeElement, bar.children[2]);
+  app.emit(root, 'mousemove', { target: bar.children[1] });
+  assert.equal(app.document.activeElement, bar.children[1]);
+});
 
 test('boot drops the legacy cache and plays the starter catalog when the API is unreachable', async function () {
   const cachedOnly = makeArtwork('cached-only');
