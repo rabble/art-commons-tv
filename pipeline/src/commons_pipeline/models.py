@@ -84,6 +84,10 @@ INSTITUTION_SLUGS: tuple[str, ...] = (
     "smk_denmark",
     "vam_london",
     "wikimedia_featured",
+    "harvard_art",
+    "smithsonian",
+    "europeana",
+    "tepapa_nz",
 )
 
 INSTITUTION_NAMES: dict[str, str] = {
@@ -108,6 +112,10 @@ INSTITUTION_NAMES: dict[str, str] = {
     "smk_denmark": "SMK — National Gallery of Denmark",
     "vam_london": "Victoria and Albert Museum (V&A)",
     "wikimedia_featured": "Wikimedia Commons Featured Gallery",
+    "harvard_art": "Harvard Art Museums",
+    "smithsonian": "Smithsonian Open Access",
+    "europeana": "Europeana Cultural Heritage",
+    "tepapa_nz": "Te Papa Tongarewa (New Zealand)",
 }
 
 CategorySlug = Literal[
@@ -155,6 +163,10 @@ InstitutionSlug = Literal[
     "smk_denmark",
     "vam_london",
     "wikimedia_featured",
+    "harvard_art",
+    "smithsonian",
+    "europeana",
+    "tepapa_nz",
 ]
 LicenseType = Literal[
     "CC0 1.0",

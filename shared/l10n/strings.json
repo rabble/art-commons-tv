@@ -232,7 +232,11 @@
       "african_commons": "African Art & Heritage Collections",
       "smk_denmark": "SMK — National Gallery of Denmark",
       "vam_london": "Victoria and Albert Museum (V&A)",
-      "wikimedia_featured": "Wikimedia Commons Featured Gallery"
+      "wikimedia_featured": "Wikimedia Commons Featured Gallery",
+      "harvard_art": "Harvard Art Museums",
+      "smithsonian": "Smithsonian Open Access",
+      "europeana": "Europeana Cultural Heritage",
+      "tepapa_nz": "Te Papa Tongarewa (New Zealand)"
     },
     "ko": {
       "met": "메트로폴리탄 미술관",
@@ -255,7 +259,11 @@
       "african_commons": "아프리카 미술 · 문화유산 컬렉션",
       "smk_denmark": "덴마크 국립미술관 (SMK)",
       "vam_london": "빅토리아 앨버트 박물관 (V&A)",
-      "wikimedia_featured": "위키미디어 커먼즈 엄선 갤러리"
+      "wikimedia_featured": "위키미디어 커먼즈 엄선 갤러리",
+      "harvard_art": "하버드 미술관",
+      "smithsonian": "스미소니언 오픈 액세스",
+      "europeana": "유로피아나 문화유산 아카이브",
+      "tepapa_nz": "뉴질랜드 테 파파 국립박물관"
     }
   }
 }

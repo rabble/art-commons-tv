@@ -258,6 +258,10 @@ String? tryInstitutionLabel(AppLocalizations l10n, String slug) {
     'smk_denmark' => l10n.instSmkDenmark,
     'vam_london' => l10n.instVamLondon,
     'wikimedia_featured' => l10n.instWikimediaFeatured,
+    'harvard_art' => l10n.instHarvardArt,
+    'smithsonian' => l10n.instSmithsonian,
+    'europeana' => l10n.instEuropeana,
+    'tepapa_nz' => l10n.instTepapaNz,
     _ => null,
   };
 }

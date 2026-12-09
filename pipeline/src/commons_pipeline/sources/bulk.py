@@ -473,6 +473,90 @@ def _vam(
     )
 
 
+def _harvard(
+    client: httpx.Client,
+    *,
+    limit: int | None = None,
+    cache_dir: Path,
+    prefilter: bool = True,
+    skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
+    **kwargs: Any,
+) -> Iterator[RawWork]:
+    from commons_pipeline.sources.harvard import iter_harvard_bulk
+
+    yield from harvest(
+        iter_harvard_bulk(client, **kwargs),
+        limit=limit,
+        prefilter=prefilter,
+        skip_ids=skip_ids,
+        aspect_only=aspect_only,
+    )
+
+
+def _smithsonian(
+    client: httpx.Client,
+    *,
+    limit: int | None = None,
+    cache_dir: Path,
+    prefilter: bool = True,
+    skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
+    **kwargs: Any,
+) -> Iterator[RawWork]:
+    from commons_pipeline.sources.smithsonian import iter_smithsonian_bulk
+
+    yield from harvest(
+        iter_smithsonian_bulk(client, **kwargs),
+        limit=limit,
+        prefilter=prefilter,
+        skip_ids=skip_ids,
+        aspect_only=aspect_only,
+    )
+
+
+def _europeana(
+    client: httpx.Client,
+    *,
+    limit: int | None = None,
+    cache_dir: Path,
+    prefilter: bool = True,
+    skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
+    **kwargs: Any,
+) -> Iterator[RawWork]:
+    from commons_pipeline.sources.europeana import iter_europeana_bulk
+
+    yield from harvest(
+        iter_europeana_bulk(client, aspect_only=aspect_only, **kwargs),
+        limit=limit,
+        prefilter=prefilter,
+        skip_ids=skip_ids,
+        aspect_only=aspect_only,
+    )
+
+
+def _tepapa(
+    client: httpx.Client,
+    *,
+    limit: int | None = None,
+    cache_dir: Path,
+    prefilter: bool = True,
+    skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
+    **kwargs: Any,
+) -> Iterator[RawWork]:
+    from commons_pipeline.sources.tepapa import iter_tepapa_bulk
+
+    yield from harvest(
+        iter_tepapa_bulk(client, **kwargs),
+        limit=limit,
+        prefilter=prefilter,
+        skip_ids=skip_ids,
+        aspect_only=aspect_only,
+    )
+
+
 def _make_wikimedia_harvester(slug: str) -> Callable[..., Iterator[RawWork]]:
     def _runner(
         client: httpx.Client,
@@ -521,6 +605,10 @@ BULK_HARVESTERS: dict[str, Callable[..., Iterator[RawWork]]] = {
     "smk_denmark": _smk,
     "vam_london": _vam,
     "wikimedia_featured": _make_wikimedia_harvester("wikimedia_featured"),
+    "harvard_art": _harvard,
+    "smithsonian": _smithsonian,
+    "europeana": _europeana,
+    "tepapa_nz": _tepapa,
 }
 
 

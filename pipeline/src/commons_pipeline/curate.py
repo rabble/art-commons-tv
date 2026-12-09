@@ -73,46 +73,57 @@ def normalize_license(raw: str | None) -> str | None:
         return None
     if re.search(
         r"(?:\bnd\b|by-nd|nc-nd|no[\s-]?deriv|"
-        r"all\s+rights\s+reserved|in\s+copyright|copyrighted|fair\s+use|restricted)",
+        r"all\s+rights\s+reserved|in\s+copyright|copyrighted|fair\s+use|restricted|"
+        r"rightsstatements\.org/(?:vocab|page)/(?:inc|cne|und)\b)",
         s,
     ):
         return None
-    if "cc0" in s or ("zero" in s and "creative commons" in s):
+    if (
+        "cc0" in s
+        or ("zero" in s and "creative commons" in s)
+        or "creativecommons.org/publicdomain/zero/" in s
+    ):
         return "CC0 1.0"
     if (
         "public domain" in s
+        or "creativecommons.org/publicdomain/mark/" in s
+        or re.search(r"rightsstatements\.org/(?:vocab|page)/noc-(?:oklr|us|cr)\b", s)
         or s in {"pd", "pdm", "pd-art", "pd-old", "pd-us", "pd-1923", "pd-old-100", "pd-old-70", "unrestricted"}
         or s.startswith("pd-")
         or "no known copyright" in s
     ):
         return "Public Domain"
-    if "open non-commercial" in s or "open noncommercial" in s:
+    if (
+        "open non-commercial" in s
+        or "open noncommercial" in s
+        or re.search(r"rightsstatements\.org/(?:vocab|page)/noc-nc\b", s)
+    ):
         return "Open Non-Commercial"
     if "kogl" in s:
         if "type 2" in s or " 2" in s or "2유형" in s:
             return "KOGL Type 2"
         if "type 1" in s or " 1" in s or "1유형" in s:
             return "KOGL Type 1"
-    if re.search(r"cc[\s-]?by[\s-]?nc[\s-]?sa", s):
-        if "4.0" in s or "4" in s:
+    if re.search(r"cc[\s-]?by[\s-]?nc[\s-]?sa|creativecommons\.org/licenses/by-nc-sa/", s):
+        if "4.0" in s or "/4." in s or " 4" in s:
             return "CC-BY-NC-SA 4.0"
         if any(v in s for v in ("3.0", "2.5", "2.0", "1.0")):
             return "CC-BY-NC-SA 3.0"
         return "CC-BY-NC-SA 4.0"
-    if re.search(r"cc[\s-]?by[\s-]?nc\b", s):
-        if "4.0" in s or "4" in s:
+    if re.search(r"cc[\s-]?by[\s-]?nc\b|creativecommons\.org/licenses/by-nc/", s):
+        if "4.0" in s or "/4." in s or " 4" in s:
             return "CC-BY-NC 4.0"
         if any(v in s for v in ("3.0", "2.5", "2.0", "1.0")):
             return "CC-BY-NC 3.0"
         return "CC-BY-NC 4.0"
-    if re.search(r"cc[\s-]?by[\s-]?sa", s):
-        if "4.0" in s or "4" in s:
+    if re.search(r"cc[\s-]?by[\s-]?sa|creativecommons\.org/licenses/by-sa/", s):
+        if "4.0" in s or "/4." in s or " 4" in s:
             return "CC-BY-SA 4.0"
         if any(v in s for v in ("3.0", "2.5", "2.0", "1.0")):
             return "CC-BY-SA 3.0"
         return "CC-BY-SA 4.0"
-    if re.search(r"cc[\s-]?by\b|creative\s+commons\s+attribution", s):
-        if "4.0" in s or "4" in s:
+    if re.search(r"cc[\s-]?by\b|creative\s+commons\s+attribution|creativecommons\.org/licenses/by/", s):
+        if "4.0" in s or "/4." in s or " 4" in s:
             return "CC-BY 4.0"
         if any(v in s for v in ("3.0", "2.5", "2.0", "1.0")):
             return "CC-BY 3.0"

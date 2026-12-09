@@ -45,6 +45,10 @@ EXPECTED_INSTITUTIONS = CORE_STARTER_INSTITUTIONS | {
     "smk_denmark",
     "vam_london",
     "wikimedia_featured",
+    "harvard_art",
+    "smithsonian",
+    "europeana",
+    "tepapa_nz",
 }
 EXPECTED_LICENSES = {
     "CC0 1.0",
@@ -252,7 +256,7 @@ def test_generator_emits_arb_and_classic_bundles():
                 "const cat = require('./app-webos-classic/js/starter-catalog.generated.js');"
                 "assert.ok(l10n.ui && l10n.ui.en && l10n.ui.ko);"
                 "assert.equal(Object.keys(l10n.categories.en).length, 20);"
-                "assert.equal(Object.keys(l10n.institutions.en).length, 21);"
+                "assert.equal(Object.keys(l10n.institutions.en).length, 25);"
                 f"assert.equal(cat.artworks.length, {len(starter_json['artworks'])});"
             ),
         ],

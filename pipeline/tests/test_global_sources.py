@@ -31,6 +31,16 @@ from commons_pipeline.sources.wikimedia import (
         ("CC BY-NC 4.0", "CC-BY-NC 4.0"),
         ("CC BY-NC-SA 4.0", "CC-BY-NC-SA 4.0"),
         ("Open Non-Commercial", "Open Non-Commercial"),
+        ("http://creativecommons.org/publicdomain/zero/1.0/", "CC0 1.0"),
+        ("http://creativecommons.org/publicdomain/mark/1.0/", "Public Domain"),
+        ("http://creativecommons.org/licenses/by/4.0/", "CC-BY 4.0"),
+        ("http://creativecommons.org/licenses/by-nc/4.0/", "CC-BY-NC 4.0"),
+        ("http://creativecommons.org/licenses/by-nc-sa/3.0/", "CC-BY-NC-SA 3.0"),
+        ("http://rightsstatements.org/vocab/NoC-OKLR/1.0/", "Public Domain"),
+        ("http://rightsstatements.org/vocab/NoC-NC/1.0/", "Open Non-Commercial"),
+        ("http://rightsstatements.org/vocab/InC/1.0/", None),
+        ("http://rightsstatements.org/vocab/CNE/1.0/", None),
+        ("http://creativecommons.org/licenses/by-nc-nd/4.0/", None),
         ("CC BY-ND 4.0", None),
         ("CC BY-NC-ND 4.0", None),
         ("In Copyright", None),
@@ -236,7 +246,184 @@ def test_aspect_bounds_reject_extreme_ribbons_and_bound_widescreen() -> None:
     assert not is_wall_worthy(ribbon)
 
 
-def test_all_21_institutions_and_20_categories_registered() -> None:
-    assert len(INSTITUTION_SLUGS) == 21
+def test_harvard_record_normalization_and_guards() -> None:
+    from commons_pipeline.sources.harvard import normalize_harvard_record
+
+    rec = {
+        "id": 340445,
+        "title": "Spring and Fall Farming Scenes",
+        "dated": "early 18th century",
+        "medium": "Ink and light color on paper",
+        "classification": "Paintings",
+        "culture": "Japanese",
+        "division": "Asian and Mediterranean Art",
+        "url": "https://www.harvardartmuseums.org/collections/object/340445",
+        "copyright": None,
+        "imagepermissionlevel": 0,
+        "people": [{"name": "Hanabusa Nobukatsu"}],
+        "images": [
+            {
+                "baseimageurl": "https://nrs.harvard.edu/urn-3:HUAM:758768",
+                "iiifbaseuri": "https://ids.lib.harvard.edu/ids/iiif/12345",
+                "width": 2550,
+                "height": 1400,
+            }
+        ],
+    }
+    work = normalize_harvard_record(rec)
+    assert work is not None
+    assert work.id == "harvard-340445"
+    assert work.institution_slug == "harvard_art"
+    assert work.license == "Open Non-Commercial"
+    assert work.image_url == "https://ids.lib.harvard.edu/ids/iiif/12345/full/full/0/default.jpg"
+    assert work.width == 2550 and work.height == 1400
+
+    # Restricted permission tier or third-party artwork copyright must be rejected.
+    assert normalize_harvard_record({**rec, "imagepermissionlevel": 1}) is None
+    assert normalize_harvard_record({**rec, "copyright": "© Artist Estate"}) is None
+
+
+def test_smithsonian_row_normalization_and_cc0_guard() -> None:
+    from commons_pipeline.sources.smithsonian import normalize_smithsonian_row
+
+    row = {
+        "id": "ld1-test-123",
+        "title": "Mountain Mist over Lake",
+        "content": {
+            "descriptiveNonRepeating": {
+                "unit_code": "FSA",
+                "data_source": "Freer Gallery of Art and Arthur M. Sackler Gallery",
+                "record_link": "https://asia.si.edu/object/F1909.244/",
+                "online_media": {
+                    "media": [
+                        {
+                            "usage": {"access": "CC0"},
+                            "content": "https://ids.si.edu/ids/deliveryService?id=FS-123",
+                            "thumbnail": "https://ids.si.edu/ids/deliveryService?id=FS-123&max=400",
+                            "resources": [
+                                {"label": "High-resolution TIFF", "width": 4000, "height": 2250, "url": "https://ids.si.edu/ids/download?id=FS-123.tif"},
+                                {"label": "High-resolution JPEG", "width": 3840, "height": 2160, "url": "https://ids.si.edu/ids/download?id=FS-123.jpg"},
+                            ],
+                        }
+                    ]
+                },
+            },
+            "indexedStructured": {
+                "object_type": ["Painting"],
+                "culture": ["Japanese"],
+                "date": ["18th century"],
+                "name": ["Hokusai"],
+                "topic": ["Landscapes"],
+            },
+            "freetext": {
+                "physicalDescription": [{"label": "Medium", "content": "Ink and color on silk"}],
+            },
+        },
+    }
+    work = normalize_smithsonian_row(row)
+    assert work is not None
+    assert work.id == "si-ld1-test-123"
+    assert work.institution_slug == "smithsonian"
+    assert work.license == "CC0 1.0"
+    assert work.image_url.endswith("FS-123.jpg")
+    assert work.width == 3840 and work.height == 2160
+    assert work.source_url == "https://asia.si.edu/object/F1909.244/"
+
+    # Non-CC0 usage must be rejected.
+    row["content"]["descriptiveNonRepeating"]["online_media"]["media"][0]["usage"] = {"access": "Usage conditions apply"}
+    assert normalize_smithsonian_row(row) is None
+
+
+def test_europeana_item_normalization_strips_key_and_enforces_rights() -> None:
+    from commons_pipeline.sources.europeana import normalize_europeana_item
+
+    item = {
+        "id": "/916119/blm_item_4483",
+        "title": ["Nordic Fjord Landscape"],
+        "dcCreator": ["Anna Lind"],
+        "year": ["1895"],
+        "dataProvider": ["Blekinge Museum"],
+        "country": ["Sweden"],
+        "rights": ["http://creativecommons.org/licenses/by-nc/4.0/"],
+        "guid": "https://www.europeana.eu/item/916119/blm_item_4483?utm_campaign=SECRETKEY",
+        "edmIsShownAt": [],
+        "edmPreview": ["https://api.europeana.eu/thumbnail/v2/url.json?uri=test"],
+    }
+    work = normalize_europeana_item(
+        item,
+        image_url="https://blm.kulturhotell.se/files/original/fjord.jpg",
+        width=3200,
+        height=1800,
+    )
+    assert work is not None
+    assert work.institution_slug == "europeana"
+    assert work.license == "CC-BY-NC 4.0"
+    assert work.source_url == "https://www.europeana.eu/item/916119/blm_item_4483"
+    assert "SECRETKEY" not in work.source_url
+    assert "Blekinge Museum" in work.attribution_text
+
+    # NoDerivatives and In Copyright must be rejected.
+    assert normalize_europeana_item(
+        {**item, "rights": ["http://creativecommons.org/licenses/by-nc-nd/4.0/"]},
+        image_url="https://blm.kulturhotell.se/files/original/fjord.jpg",
+        width=3200,
+        height=1800,
+    ) is None
+
+
+def test_tepapa_record_normalization_and_rights_guard() -> None:
+    from commons_pipeline.sources.tepapa import normalize_tepapa_record
+
+    rec = {
+        "id": 124579,
+        "title": "Milford Sound at Dusk",
+        "collectionLabel": "Art",
+        "production": [
+            {
+                "contributor": {"title": "John Gully"},
+                "verbatimCreatedDate": "1877",
+                "spatial": {"title": "Fiordland (New Zealand)"},
+            }
+        ],
+        "isMadeOf": [{"title": "watercolour"}, {"title": "paper"}],
+        "hasRepresentation": [
+            {
+                "id": 473309,
+                "type": "ImageObject",
+                "width": 3840,
+                "height": 2160,
+                "contentUrl": "https://media.tepapa.govt.nz/collection/473309/full",
+                "previewUrl": "https://media.tepapa.govt.nz/collection/473309/preview",
+                "rights": {"title": "No Known Copyright Restrictions", "allowsDownload": True},
+            }
+        ],
+    }
+    work = normalize_tepapa_record(rec)
+    assert work is not None
+    assert work.id == "tepapa-124579"
+    assert work.institution_slug == "tepapa_nz"
+    assert work.license == "Public Domain"
+    assert work.artist == "John Gully"
+    assert work.source_url == "https://collections.tepapa.govt.nz/object/124579"
+
+    # CC BY-NC-ND or allowsDownload=False must be rejected.
+    bad_nd = {
+        **rec,
+        "hasRepresentation": [
+            {**rec["hasRepresentation"][0], "rights": {"title": "CC BY-NC-ND 4.0", "allowsDownload": True}}
+        ],
+    }
+    assert normalize_tepapa_record(bad_nd) is None
+    bad_closed = {
+        **rec,
+        "hasRepresentation": [
+            {**rec["hasRepresentation"][0], "rights": {"title": "No Known Copyright Restrictions", "allowsDownload": False}}
+        ],
+    }
+    assert normalize_tepapa_record(bad_closed) is None
+
+
+def test_all_25_institutions_and_20_categories_registered() -> None:
+    assert len(INSTITUTION_SLUGS) == 25
     assert len(CATEGORY_SLUGS) == 20
     assert set(BULK_HARVESTERS.keys()) == set(INSTITUTION_SLUGS)

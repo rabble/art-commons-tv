@@ -817,6 +817,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wikimedia Commons Featured Gallery'**
   String get instWikimediaFeatured;
+
+  /// No description provided for @instHarvardArt.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvard Art Museums'**
+  String get instHarvardArt;
+
+  /// No description provided for @instSmithsonian.
+  ///
+  /// In en, this message translates to:
+  /// **'Smithsonian Open Access'**
+  String get instSmithsonian;
+
+  /// No description provided for @instEuropeana.
+  ///
+  /// In en, this message translates to:
+  /// **'Europeana Cultural Heritage'**
+  String get instEuropeana;
+
+  /// No description provided for @instTepapaNz.
+  ///
+  /// In en, this message translates to:
+  /// **'Te Papa Tongarewa (New Zealand)'**
+  String get instTepapaNz;
 }
 
 class _AppLocalizationsDelegate

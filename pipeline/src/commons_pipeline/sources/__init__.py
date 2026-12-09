@@ -67,11 +67,15 @@ def fetch_all_sources(
     """Fetch normalized RawWork items from the selected museum and archive connectors."""
     from commons_pipeline.sources.artic import fetch_artic
     from commons_pipeline.sources.cleveland import fetch_cleveland
+    from commons_pipeline.sources.europeana import fetch_europeana
+    from commons_pipeline.sources.harvard import fetch_harvard
     from commons_pipeline.sources.loc_nps import fetch_loc, fetch_nps
     from commons_pipeline.sources.met import fetch_met
     from commons_pipeline.sources.nga import fetch_nga
     from commons_pipeline.sources.rijksmuseum import fetch_rijksmuseum
+    from commons_pipeline.sources.smithsonian import fetch_smithsonian
     from commons_pipeline.sources.smk import fetch_smk
+    from commons_pipeline.sources.tepapa import fetch_tepapa
     from commons_pipeline.sources.vam import fetch_vam
     from commons_pipeline.sources.wikimedia import WIKIMEDIA_COLLECTIONS, fetch_wikimedia_collection
 
@@ -95,6 +99,10 @@ def fetch_all_sources(
         "nps": lambda c: fetch_nps(query=query, limit=limit_per_source, client=c),
         "smk_denmark": lambda c: fetch_smk(query=query, limit=limit_per_source, client=c),
         "vam_london": lambda c: fetch_vam(query=query, limit=limit_per_source, client=c),
+        "harvard_art": lambda c: fetch_harvard(query=query, limit=limit_per_source, client=c),
+        "smithsonian": lambda c: fetch_smithsonian(query=query, limit=limit_per_source, client=c),
+        "europeana": lambda c: fetch_europeana(query=query, limit=limit_per_source, client=c),
+        "tepapa_nz": lambda c: fetch_tepapa(query=query, limit=limit_per_source, client=c),
     }
     for wm_slug in WIKIMEDIA_COLLECTIONS:
         registry[wm_slug] = lambda c, s=wm_slug: fetch_wikimedia_collection(
