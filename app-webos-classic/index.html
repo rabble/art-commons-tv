@@ -10,23 +10,32 @@
 </head>
 <body>
   <div id="gallery-root" class="gallery-root" tabindex="0">
-    <!-- Double-buffered two-img crossfade stage -->
+    <!-- Double-buffered two-img crossfade stage (with diptych secondary slots) -->
     <div id="frame-stage" class="frame-stage" aria-live="polite">
       <div id="frame-layer-a" class="frame-layer">
         <div class="frame-mat">
-          <div class="frame-bevel">
+          <div class="frame-bevel frame-bevel-primary">
             <img id="frame-img-a" class="frame-img" alt="" decoding="async">
+          </div>
+          <div id="frame-bevel-a2" class="frame-bevel frame-bevel-secondary is-hidden">
+            <img id="frame-img-a2" class="frame-img" alt="" decoding="async">
           </div>
         </div>
       </div>
       <div id="frame-layer-b" class="frame-layer">
         <div class="frame-mat">
-          <div class="frame-bevel">
+          <div class="frame-bevel frame-bevel-primary">
             <img id="frame-img-b" class="frame-img" alt="" decoding="async">
+          </div>
+          <div id="frame-bevel-b2" class="frame-bevel frame-bevel-secondary is-hidden">
+            <img id="frame-img-b2" class="frame-img" alt="" decoding="async">
           </div>
         </div>
       </div>
     </div>
+
+    <!-- Non-destructive software ambient dimming veil -->
+    <div id="ambient-dim-veil" class="ambient-dim-veil" aria-hidden="true"></div>
 
     <!-- Empty / All-Broken calm fallback view -->
     <div id="empty-state" class="empty-state is-hidden" role="region" aria-live="polite"></div>
@@ -36,6 +45,9 @@
 
     <!-- Landscape depicted-location pill -->
     <div id="location-pill" class="location-pill is-hidden" aria-hidden="true"></div>
+
+    <!-- Burn-in-safe minimal gallery clock -->
+    <div id="gallery-clock" class="gallery-clock is-hidden" aria-hidden="true"></div>
 
     <!-- Magic Remote pointer hover controls -->
     <div id="hover-controls" class="hover-controls" role="toolbar" aria-label="Gallery Controls"></div>
@@ -62,6 +74,8 @@
   <script src="js/catalog.js"></script>
   <script src="js/feed-client.js"></script>
   <script src="js/qr.js"></script>
+  <script src="js/diptych.js"></script>
+  <script src="js/ambient-audio.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
