@@ -29,9 +29,20 @@ sub OnStartup()
     m.starter = state.starter
     m.live = []
     m.disk = state.disk
-    m.translations = data.translations
+    m.localesMeta = state.localesMeta
+    m.systemLocale = state.systemLocale
+    m.detectedLocale = state.detectedLocale
+    m.enLocalePack = data.enLocalePack
+    if type(m.enLocalePack) <> "roAssociativeArray" then m.enLocalePack = LoadLocalePack("en")
+    m.localePacks = {}
+    if type(m.enLocalePack) = "roAssociativeArray" then m.localePacks["en"] = m.enLocalePack
+    packCode = RokuText(data.localePackCode)
+    if packCode <> "" and type(data.localePack) = "roAssociativeArray"
+        m.localePacks[packCode] = data.localePack
+    end if
     m.localStrings = data.localStrings
     m.preferences = state.preferences
+    m.localePack = EnsureLocalePack(m.preferences.language)
     m.previousDuration = m.preferences.interval
     if m.previousDuration = 0 then m.previousDuration = 60
     m.feed = "for_you"
@@ -59,29 +70,23 @@ sub OnStartup()
     RequestFeed(true)
 end sub
 
+function EnsureLocalePack(locale as String) as Dynamic
+    code = ResolveRokuLocale(locale, m.localesMeta)
+    if type(m.localePacks) = "roAssociativeArray" and m.localePacks.doesExist(code)
+        return m.localePacks[code]
+    end if
+    pack = LoadLocalePack(code)
+    if type(pack) = "roAssociativeArray"
+        if type(m.localePacks) = "roAssociativeArray" then m.localePacks[code] = pack
+        return pack
+    end if
+    return m.enLocalePack
+end function
+
 function Translate(key as String) as String
     language = "en"
     if m.preferences <> invalid then language = m.preferences.language
-    if type(m.translations) = "roAssociativeArray" and type(m.translations.ui) = "roAssociativeArray"
-        langMap = m.translations.ui[language]
-        if type(langMap) = "roAssociativeArray"
-            value = RokuText(langMap[key])
-            if value <> "" then return value
-        end if
-    end if
-    if type(m.localStrings) = "roAssociativeArray"
-        localMap = m.localStrings[language]
-        if type(localMap) = "roAssociativeArray"
-            value = RokuText(localMap[key])
-            if value <> "" then return value
-        end if
-        enMap = m.localStrings["en"]
-        if type(enMap) = "roAssociativeArray"
-            value = RokuText(enMap[key])
-            if value <> "" then return value
-        end if
-    end if
-    return key
+    return TranslateUI(key, m.localePack, m.enLocalePack, m.localStrings, language)
 end function
 
 sub ApplyLanguage()
@@ -470,6 +475,22 @@ sub ChangeRotation(duration as Integer)
     m.preferences.interval = duration
     SavePreferences()
     ResetRotation()
+end sub
+
+sub ChangeLanguage(localeOverride as Dynamic)
+    overrideTag = RokuText(localeOverride).trim()
+    if overrideTag = ""
+        m.preferences.localeOverride = invalid
+        m.preferences.language = m.detectedLocale
+    else
+        resolved = ResolveRokuLocale(overrideTag, m.localesMeta)
+        m.preferences.localeOverride = resolved
+        m.preferences.language = resolved
+    end if
+    m.localePack = EnsureLocalePack(m.preferences.language)
+    ApplyLanguage()
+    SavePreferences()
+    if m.current = invalid then ShowArtwork(invalid)
 end sub
 
 sub SavePreferences()

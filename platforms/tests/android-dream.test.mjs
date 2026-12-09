@@ -268,6 +268,10 @@ public final class HostSecurityCheck {
                 "percent-encoded traversal rejected");
         check(!GalleryWebViewHost.isValidAssetPath(null),
                 "null asset path rejected");
+        check("[\\"zh-Hant-TW\\",\\"ko-KR\\"]".equals(
+                GalleryWebViewHost.buildNativeLocalesJson(
+                        java.util.Arrays.asList("zh-Hant-TW", "bad\\";alert(1)", "zh-Hant-TW", "ko-KR"))),
+                "buildNativeLocalesJson deduplicates and strips unsafe tags");
     }
 }
 `);

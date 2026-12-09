@@ -396,10 +396,228 @@ function ClockModes() as Object
     return ["off", "minimal"]
 end function
 
-function GalleryPreferences(saved as Dynamic) as Object
+function NormalizeLocaleTag(tag as Dynamic) as String
+    raw = RokuText(tag).trim()
+    if raw = "" then return ""
+    clean = ""
+    for i = 1 to Len(raw)
+        ch = Mid(raw, i, 1)
+        if ch = "." or ch = "@" then exit for
+        if ch = "-"
+            clean = clean + "_"
+        else
+            clean = clean + ch
+        end if
+    end for
+    return LCase(clean.trim())
+end function
+
+function SplitLocaleParts(normalized as String) as Object
+    parts = []
+    if normalized = "" then return parts
+    current = ""
+    for i = 1 to Len(normalized)
+        ch = Mid(normalized, i, 1)
+        if ch = "_"
+            if current <> ""
+                parts.push(current)
+                current = ""
+            end if
+        else
+            current = current + ch
+        end if
+    end for
+    if current <> "" then parts.push(current)
+    return parts
+end function
+
+function AvailableLocales(localesMeta as Dynamic) as Object
+    result = []
+    if type(localesMeta) = "roAssociativeArray" and type(localesMeta.locales) = "roArray"
+        for each code in localesMeta.locales
+            clean = RokuText(code).trim()
+            if clean <> "" then result.push(clean)
+        end for
+    end if
+    if result.count() = 0 then return ["en", "ko"]
+    return result
+end function
+
+function BuildSupportedLocaleMap(localesMeta as Dynamic) as Object
+    supported = {}
+    for each code in AvailableLocales(localesMeta)
+        supported[LCase(code)] = code
+    end for
+    return supported
+end function
+
+function BuildLocaleAliasMap(localesMeta as Dynamic) as Object
+    aliases = {
+        zh_tw: "zh_TW"
+        zh_hk: "zh_TW"
+        zh_mo: "zh_TW"
+        zh_hant: "zh_TW"
+        zh_cn: "zh"
+        zh_sg: "zh"
+        zh_hans: "zh"
+        no: "nb"
+        nn: "nb"
+        tl: "fil"
+        iw: "he"
+        in: "id"
+        mo: "ro"
+        sh: "hr"
+    }
+    if type(localesMeta) = "roAssociativeArray" and type(localesMeta.aliases) = "roAssociativeArray"
+        for each key in localesMeta.aliases
+            normKey = NormalizeLocaleTag(key)
+            target = RokuText(localesMeta.aliases[key]).trim()
+            if normKey <> "" and target <> "" then aliases[normKey] = target
+        end for
+    end if
+    return aliases
+end function
+
+function MatchSupportedLocale(tag as Dynamic, localesMeta as Dynamic) as String
+    normalized = NormalizeLocaleTag(tag)
+    if normalized = "" then return ""
+
+    supported = BuildSupportedLocaleMap(localesMeta)
+    aliases = BuildLocaleAliasMap(localesMeta)
+    parts = SplitLocaleParts(normalized)
+    if parts.count() = 0 then return ""
+
+    candidates = [normalized]
+    if parts.count() >= 2
+        pair = parts[0] + "_" + parts[1]
+        if pair <> normalized then candidates.push(pair)
+    end if
+    if parts.count() >= 3
+        langRegion = parts[0] + "_" + parts[2]
+        if langRegion <> normalized then candidates.push(langRegion)
+    end if
+    if parts[0] <> normalized then candidates.push(parts[0])
+
+    for each candidate in candidates
+        if aliases.doesExist(candidate)
+            target = aliases[candidate]
+            if supported.doesExist(LCase(target)) then return supported[LCase(target)]
+        end if
+        if supported.doesExist(candidate) then return supported[candidate]
+    end for
+    return ""
+end function
+
+function ResolveRokuLocale(tag as Dynamic, localesMeta = invalid as Dynamic) as String
+    matched = MatchSupportedLocale(tag, localesMeta)
+    if matched <> "" then return matched
+    return "en"
+end function
+
+function LocaleDisplayName(code as String, localesMeta as Dynamic) as String
+    clean = RokuText(code).trim()
+    if clean = "" then return "English"
+    if type(localesMeta) = "roAssociativeArray" and type(localesMeta.locale_names) = "roAssociativeArray"
+        label = RokuText(localesMeta.locale_names[clean])
+        if label <> "" then return label
+    end if
+    if clean = "en" then return "English"
+    if clean = "ko" then return "한국어"
+    return clean
+end function
+
+function IsRtlLocale(code as String, localesMeta as Dynamic) as Boolean
+    clean = LCase(RokuText(code).trim())
+    if clean = "" then return false
+    if type(localesMeta) = "roAssociativeArray" and type(localesMeta.rtl_locales) = "roArray"
+        for each rtl in localesMeta.rtl_locales
+            if LCase(RokuText(rtl).trim()) = clean then return true
+        end for
+        return false
+    end if
+    return clean = "ar" or clean = "he" or clean = "fa" or clean = "ur" or clean = "ps"
+end function
+
+function LoadLocalePack(locale as String) as Dynamic
+    clean = RokuText(locale).trim()
+    if clean = "" then return invalid
+    targetFile = clean + ".json"
+    files = ListDir("pkg:/assets/l10n")
+    if type(files) <> "roList" and type(files) <> "roArray" then return invalid
+    foundFile = ""
+    for each entry in files
+        if LCase(RokuText(entry)) = LCase(targetFile)
+            foundFile = entry
+            exit for
+        end if
+    end for
+    if foundFile = "" then return invalid
+    raw = ReadAsciiFile("pkg:/assets/l10n/" + foundFile)
+    if raw = "" then return invalid
+    parsed = ParseJSON(raw)
+    if type(parsed) <> "roAssociativeArray" then return invalid
+    return parsed
+end function
+
+function TranslateUI(key as String, localePack as Dynamic, fallbackPack as Dynamic, localStrings = invalid as Dynamic, language = "en" as String) as String
+    if type(localePack) = "roAssociativeArray" and type(localePack.ui) = "roAssociativeArray"
+        value = RokuText(localePack.ui[key])
+        if value <> "" then return value
+    end if
+    if type(localStrings) = "roAssociativeArray"
+        localMap = localStrings[language]
+        if type(localMap) = "roAssociativeArray"
+            value = RokuText(localMap[key])
+            if value <> "" then return value
+        end if
+    end if
+    if type(fallbackPack) = "roAssociativeArray" and type(fallbackPack.ui) = "roAssociativeArray"
+        value = RokuText(fallbackPack.ui[key])
+        if value <> "" then return value
+    end if
+    if type(localStrings) = "roAssociativeArray"
+        enMap = localStrings["en"]
+        if type(enMap) = "roAssociativeArray"
+            value = RokuText(enMap[key])
+            if value <> "" then return value
+        end if
+    end if
+    return key
+end function
+
+function TranslateCategory(slug as String, localePack as Dynamic, fallbackPack as Dynamic) as String
+    if type(localePack) = "roAssociativeArray" and type(localePack.categories) = "roAssociativeArray"
+        value = RokuText(localePack.categories[slug])
+        if value <> "" then return value
+    end if
+    if type(fallbackPack) = "roAssociativeArray" and type(fallbackPack.categories) = "roAssociativeArray"
+        value = RokuText(fallbackPack.categories[slug])
+        if value <> "" then return value
+    end if
+    return slug
+end function
+
+function TranslateInstitution(slug as String, localePack as Dynamic, fallbackPack as Dynamic, fallbackName = "" as String) as String
+    if slug <> ""
+        if type(localePack) = "roAssociativeArray" and type(localePack.institutions) = "roAssociativeArray"
+            value = RokuText(localePack.institutions[slug])
+            if value <> "" then return value
+        end if
+        if type(fallbackPack) = "roAssociativeArray" and type(fallbackPack.institutions) = "roAssociativeArray"
+            value = RokuText(fallbackPack.institutions[slug])
+            if value <> "" then return value
+        end if
+    end if
+    if fallbackName <> "" then return fallbackName
+    return slug
+end function
+
+function GalleryPreferences(saved as Dynamic, systemLocale = "" as String, localesMeta = invalid as Dynamic) as Object
+    detectedLocale = ResolveRokuLocale(systemLocale, localesMeta)
     preferences = {
         interval: 60
-        language: "en"
+        language: detectedLocale
+        localeOverride: invalid
         favorites: []
         pinnedArtworkId: ""
         matStyle: "darkGallery"
@@ -413,7 +631,25 @@ function GalleryPreferences(saved as Dynamic) as Object
             if saved.interval = duration then preferences.interval = duration
         end for
     end if
-    if RokuText(saved.language) = "ko" then preferences.language = "ko"
+
+    overrideTag = RokuText(saved.localeOverride)
+    if overrideTag <> ""
+        matchedOverride = MatchSupportedLocale(overrideTag, localesMeta)
+        if matchedOverride <> ""
+            preferences.localeOverride = matchedOverride
+            preferences.language = matchedOverride
+        end if
+    else
+        savedLanguage = RokuText(saved.language)
+        if savedLanguage <> "" and (not saved.doesExist("localeOverride") or systemLocale = "")
+            matchedLanguage = MatchSupportedLocale(savedLanguage, localesMeta)
+            if matchedLanguage <> "" and matchedLanguage <> "en"
+                preferences.localeOverride = matchedLanguage
+                preferences.language = matchedLanguage
+            end if
+        end if
+    end if
+
     preferences.favorites = ArtworkRows({artworks: saved.favorites}, 40)
     preferences.pinnedArtworkId = RokuText(saved.pinnedArtworkId)
 
@@ -569,8 +805,12 @@ function BuildStartupState(data as Dynamic) as Object
     if payload.screensaverMode = true then screensaverMode = true
     disk = {}
     if type(payload.offline) = "roAssociativeArray" then disk = payload.offline
+    localesMeta = invalid
+    if type(payload.localesMeta) = "roAssociativeArray" then localesMeta = payload.localesMeta
+    systemLocale = RokuText(payload.systemLocale)
+    detectedLocale = ResolveRokuLocale(systemLocale, localesMeta)
     starter = ArtworkRows(payload.catalog, 250)
-    preferences = GalleryPreferences(payload.saved)
+    preferences = GalleryPreferences(payload.saved, systemLocale, localesMeta)
     initialQueue = GalleryQueue(starter, [], preferences.favorites, "for_you", disk, true, {})
     hadPin = RokuText(preferences.pinnedArtworkId) <> ""
     initialArtwork = ResolveInitialArtwork(initialQueue, preferences)
@@ -579,6 +819,9 @@ function BuildStartupState(data as Dynamic) as Object
         screensaverMode: screensaverMode
         starter: starter
         disk: disk
+        localesMeta: localesMeta
+        systemLocale: systemLocale
+        detectedLocale: detectedLocale
         preferences: preferences
         initialArtwork: initialArtwork
         pinCleared: pinCleared

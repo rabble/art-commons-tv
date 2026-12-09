@@ -332,7 +332,22 @@ def test_generator_emits_arb_and_classic_bundles():
 
     starter_json = json.loads((ROOT / "shared/catalog/starter-catalog.json").read_text(encoding="utf-8"))
 
-    # Verify ES2019 JS loads cleanly in Node and matches canonical JSON across all 8 locales
+    meta = json.loads((ROOT / "shared/l10n/locales-meta.json").read_text(encoding="utf-8"))
+    all_locales = meta["locales"]
+    assert len(all_locales) == 75
+    for locale in all_locales:
+        arb_path = ROOT / f"app-flutter/lib/l10n/app_{locale}.arb"
+        assert arb_path.exists(), f"Missing ARB file for {locale}"
+        arb = json.loads(arb_path.read_text(encoding="utf-8"))
+        assert arb["@@locale"] == locale
+        msg_keys = {k for k in arb if not k.startswith("@")}
+        assert msg_keys == en_msg_keys, f"ARB key mismatch for {locale}"
+        for k in msg_keys:
+            assert isinstance(arb[k], str) and arb[k].strip(), f"Empty ARB {locale}.{k}"
+        assert (ROOT / f"app-webos-classic/js/l10n/{locale}.js").exists(), f"Missing classic lazy JS for {locale}"
+        assert (ROOT / f"platforms/roku/assets/l10n/{locale}.json").exists(), f"Missing roku JSON for {locale}"
+
+    # Verify ES2019 JS loads cleanly in Node and matches canonical JSON across all 75 locales
     node_check = subprocess.run(
         [
             "node",
@@ -341,13 +356,20 @@ def test_generator_emits_arb_and_classic_bundles():
                 "const assert = require('node:assert/strict');"
                 "const l10n = require('./app-webos-classic/js/l10n.generated.js');"
                 "const cat = require('./app-webos-classic/js/starter-catalog.generated.js');"
-                "const locales = ['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh'];"
-                "assert.deepEqual(l10n.locales, locales);"
+                "const inline = ['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh'];"
+                "assert.equal(l10n.locales.length, 75);"
+                "assert.deepEqual(l10n.inline_locales, inline);"
                 "const enUiKeys = Object.keys(l10n.ui.en).sort();"
-                "for (const loc of locales) {"
+                "for (const loc of inline) {"
                 "  assert.deepEqual(Object.keys(l10n.ui[loc]).sort(), enUiKeys);"
                 "  assert.equal(Object.keys(l10n.categories[loc]).length, 20);"
                 "  assert.equal(Object.keys(l10n.institutions[loc]).length, 25);"
+                "}"
+                "for (const loc of l10n.locales) {"
+                "  const pack = require('./app-webos-classic/js/l10n/' + loc + '.js');"
+                "  assert.deepEqual(Object.keys(pack.ui).sort(), enUiKeys);"
+                "  assert.equal(Object.keys(pack.categories).length, 20);"
+                "  assert.equal(Object.keys(pack.institutions).length, 25);"
                 "}"
                 f"assert.equal(cat.artworks.length, {len(starter_json['artworks'])});"
             ),

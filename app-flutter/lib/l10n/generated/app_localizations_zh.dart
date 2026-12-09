@@ -562,3 +562,563 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get instTepapaNz => '新西兰蒂帕帕国家博物馆';
 }
+
+/// The translations for Chinese, as used in Taiwan (`zh_TW`).
+class AppLocalizationsZhTw extends AppLocalizationsZh {
+  AppLocalizationsZhTw() : super('zh_TW');
+
+  @override
+  String get appTitle => '藝術公地 TV';
+
+  @override
+  String get appTagline => '免費公共領域藝術，點亮您的居家牆面';
+
+  @override
+  String get feedForYou => '為您推薦';
+
+  @override
+  String get feedFavorites => '收藏夾';
+
+  @override
+  String get feedNewToYou => '全新探索';
+
+  @override
+  String get shelfFeeds => '精選流';
+
+  @override
+  String get shelfExhibitions => '策展特展';
+
+  @override
+  String get shelfPalettes => '色彩調色盤';
+
+  @override
+  String get shelfCategories => '藝術分類';
+
+  @override
+  String get categoriesClear => '清除';
+
+  @override
+  String get categoriesMixHint => '可複選多項自由混搭';
+
+  @override
+  String get shelfInstitutions => '博物館與典藏檔案';
+
+  @override
+  String get shelfRemote => '手機遙控';
+
+  @override
+  String get shelfSettings => '畫框設定';
+
+  @override
+  String get shelfAbout => '關於藝術公地';
+
+  @override
+  String get settingsRotation => '輪播間隔';
+
+  @override
+  String get interval60 => '1 分鐘';
+
+  @override
+  String get interval90 => '90 秒';
+
+  @override
+  String get interval120 => '2 分鐘';
+
+  @override
+  String get interval300 => '5 分鐘';
+
+  @override
+  String get interval900 => '15 分鐘';
+
+  @override
+  String get interval0 => '已暫停';
+
+  @override
+  String get settingsMatStyle => '畫框與卡紙風格';
+
+  @override
+  String get matDarkGallery => '深色藝廊卡紙';
+
+  @override
+  String get matWarmLinen => '暖色亞麻卡紙';
+
+  @override
+  String get matMuseumWhite => '美術館純白卡紙';
+
+  @override
+  String get matCharcoalMatte => '炭黑霧面';
+
+  @override
+  String get matFullBleed => '填滿螢幕';
+
+  @override
+  String get settingsDiptych => '直幅雙聯展示';
+
+  @override
+  String get diptychAuto => '自動配對';
+
+  @override
+  String get diptychOff => '單幅展示';
+
+  @override
+  String get settingsNightDim => '夜間柔光調暗';
+
+  @override
+  String get dimOff => '關閉';
+
+  @override
+  String get dimAutoDusk => '黃昏自動調暗';
+
+  @override
+  String get dim70 => '柔和 (70%)';
+
+  @override
+  String get dim45 => '夜間 (45%)';
+
+  @override
+  String get settingsClock => '氛圍時鐘';
+
+  @override
+  String get clockOff => '關閉';
+
+  @override
+  String get clockMinimal => '角落極簡時鐘';
+
+  @override
+  String get settingsAmbientAudio => '環境音效';
+
+  @override
+  String get audioOff => '關閉';
+
+  @override
+  String get audioMuseumHush => '靜謐展廳';
+
+  @override
+  String get audioGentleRain => '細雨輕聲';
+
+  @override
+  String get settingsPinArtwork => '固定目前畫作';
+
+  @override
+  String get pinActive => '已固定';
+
+  @override
+  String get pinOff => '自動輪播中';
+
+  @override
+  String get settingsAspectFilter => '畫面比例篩選';
+
+  @override
+  String get aspectAll => '全部作品';
+
+  @override
+  String get aspectWidescreen => '僅全螢幕橫幅 (16:9)';
+
+  @override
+  String get settingsLocationPill => '風景地點標籤';
+
+  @override
+  String get locationAlways => '風景畫始終顯示';
+
+  @override
+  String get locationFade15s => '15 秒後淡出';
+
+  @override
+  String get locationOff => '關閉';
+
+  @override
+  String get settingsLanguage => '語言';
+
+  @override
+  String get languageAuto => '系統預設';
+
+  @override
+  String get languageEn => 'English';
+
+  @override
+  String get languageKo => '한국어';
+
+  @override
+  String get languageEs => 'Español';
+
+  @override
+  String get languageFr => 'Français';
+
+  @override
+  String get languageDe => 'Deutsch';
+
+  @override
+  String get languageJa => '日本語';
+
+  @override
+  String get languagePt => 'Português';
+
+  @override
+  String get languageZh => '中文';
+
+  @override
+  String get settingsResetTaste => '重設品味偏好';
+
+  @override
+  String get settingsResetTasteDesc => '清除收藏、已隱藏作品與學習到的個人偏好';
+
+  @override
+  String get settingsResetConfirm => '立即重設';
+
+  @override
+  String get paletteWarmEarth => '暖土與赭石';
+
+  @override
+  String get paletteDeepBlues => '深藍與夜曲';
+
+  @override
+  String get paletteMutedNeutrals => '素雅中性與石色';
+
+  @override
+  String get paletteLushGreens => '蔥鬱綠意與林葉';
+
+  @override
+  String get paletteBoldVivid => '明豔鮮明';
+
+  @override
+  String get paletteMonochromeInk => '單色與水墨';
+
+  @override
+  String get exhIconicMasterpieces => '傳世經典名作';
+
+  @override
+  String get exhEdoRainMist => '江戶煙雨';
+
+  @override
+  String get exhParksGoldenHour => '黃金時刻的國家公園';
+
+  @override
+  String get exhQuietDutchInteriors => '靜謐荷蘭室內畫';
+
+  @override
+  String get exhGreatSeascapes => '壯闊海景';
+
+  @override
+  String get exhNightCandlelight => '夜色與燭光';
+
+  @override
+  String get exhBotanicalPlates => '博物植物圖譜';
+
+  @override
+  String get exhModernAbstraction => '現代與幾何抽象';
+
+  @override
+  String get exhSacredArchitecture => '聖殿與歷史建築';
+
+  @override
+  String get exhGlobalPortraits => '跨越世紀的肖像';
+
+  @override
+  String get exhWinterSnow => '冬日靜雪';
+
+  @override
+  String get exhAutumnGold => '鎏金秋色';
+
+  @override
+  String get remoteTitle => '用手機遙控瀏覽';
+
+  @override
+  String get remoteSubtitle => '無需帳號或安裝應用程式，在手機上瀏覽、搜尋並將作品推送至此電視。';
+
+  @override
+  String get remoteCodeLabel => '配對碼';
+
+  @override
+  String get remoteScanHint =>
+      '掃描 QR Code 或前往 artcommonstv.rabblelabs.com/remote';
+
+  @override
+  String get remoteConnected => '配對已啟用 — 等待手機連線';
+
+  @override
+  String get remoteDisconnected => '尚未配對';
+
+  @override
+  String get remoteNewCode => '重新產生配對碼';
+
+  @override
+  String get remoteDisconnect => '中斷連線';
+
+  @override
+  String get placardTitle => '作品資訊';
+
+  @override
+  String get placardArtist => '藝術家';
+
+  @override
+  String get placardYear => '創作年代';
+
+  @override
+  String get placardMedium => '媒材技法';
+
+  @override
+  String get placardLocation => '描繪地點';
+
+  @override
+  String get placardInstitution => '典藏機構';
+
+  @override
+  String get placardCc0Badge => 'CC0 公共領域';
+
+  @override
+  String get placardPdBadge => '公共領域';
+
+  @override
+  String get placardQrHint => '掃描查看原始出處與館藏署名';
+
+  @override
+  String get placardOpenSource => '更多資訊與出處';
+
+  @override
+  String get placardLike => '加入收藏夾';
+
+  @override
+  String get placardLiked => '已加入收藏夾';
+
+  @override
+  String get placardLessLikeThis => '減少顯示此類作品';
+
+  @override
+  String get placardClose => '關閉';
+
+  @override
+  String get placardDiptychLeft => '左側作品';
+
+  @override
+  String get placardDiptychRight => '右側作品';
+
+  @override
+  String get hintOkInfo => '確認鍵：作品資訊';
+
+  @override
+  String get hintDownMenu => '向下鍵：典藏與設定';
+
+  @override
+  String get hintPrev => '上一幅';
+
+  @override
+  String get hintNext => '下一幅';
+
+  @override
+  String get toastFavorited => '已儲存至收藏夾';
+
+  @override
+  String get toastUnfavorited => '已從收藏夾移除';
+
+  @override
+  String get toastHidden => '已從您的藝廊中隱藏';
+
+  @override
+  String get toastTasteReset => '已重設品味偏好';
+
+  @override
+  String get toastOfflineFallback => '正在顯示內建精選典藏';
+
+  @override
+  String get toastPinned => '已將作品固定於牆面';
+
+  @override
+  String get toastUnpinned => '已取消固定 — 恢復自動輪播';
+
+  @override
+  String get toastScreensaverMode => '藝廊螢幕保護模式';
+
+  @override
+  String get emptyFavoritesTitle => '尚無收藏作品';
+
+  @override
+  String get emptyFavoritesBody => '欣賞任一畫作時，按下遙控器的上方向鍵即可儲存至收藏夾。';
+
+  @override
+  String get emptyAllHiddenTitle => '此檢視已無剩餘作品';
+
+  @override
+  String get emptyAllHiddenBody => '您已隱藏本合集中的所有作品。請切換至「為您推薦」或重設品味偏好以還原。';
+
+  @override
+  String get emptyNewToYouTitle => '這裡的作品都已欣賞完畢';
+
+  @override
+  String get emptyNewToYouBody => '本合集中的每件作品皆已展示過。請切換至「為您推薦」重溫經典與收藏。';
+
+  @override
+  String get emptyOfflineTitle => '無法載入作品';
+
+  @override
+  String get emptyOfflineBody => '請檢查電視的網路連線，或重試以重新載入此合集。';
+
+  @override
+  String get emptyActionForYou => '返回為您推薦';
+
+  @override
+  String get emptyActionResetTaste => '重設品味偏好';
+
+  @override
+  String get emptyActionRetry => '重試';
+
+  @override
+  String get exitDialogTitle => '離開藝術公地 TV？';
+
+  @override
+  String get exitDialogMessage => '您的收藏與設定會安全儲存在這台電視上。';
+
+  @override
+  String get exitDialogConfirm => '離開';
+
+  @override
+  String get exitDialogCancel => '繼續欣賞';
+
+  @override
+  String get aboutTitle => '關於藝術公地 TV';
+
+  @override
+  String get aboutBody =>
+      '藝術公地 TV 是一款免費、無廣告的開放原始碼藝廊應用，呈獻來自全球博物館與文化檔案館的開放取用與公共領域藝術及攝影作品。';
+
+  @override
+  String get aboutLicenseNote =>
+      '所有作品皆經核驗為公共領域、CC0、創用 CC（CC-BY / CC-BY-SA / CC-BY-NC）或非商業博物館開放取用資源，並附完整署名與原始出處連結。原始碼採用 Apache-2.0 授權。';
+
+  @override
+  String get aboutPrivacyNote => '零伺服器、零帳號、零追蹤。您的所有偏好僅保留在這台電視本機中。';
+
+  @override
+  String get catLandscapes => '風景畫';
+
+  @override
+  String get catNationalParks => '國家公園與自然荒野';
+
+  @override
+  String get catSeascapes => '海景與海洋';
+
+  @override
+  String get catSkiesSunsets => '天空、雲彩與夕陽';
+
+  @override
+  String get catNightNocturnes => '夜景與夜曲';
+
+  @override
+  String get catImpressionism => '印象派';
+
+  @override
+  String get catUkiyoE => '日本木版畫（浮世繪）';
+
+  @override
+  String get catEastAsianInk => '東亞水墨與卷軸';
+
+  @override
+  String get catSouthAsian => '南亞與印度藝術';
+
+  @override
+  String get catIslamicPersian => '伊斯蘭、波斯與鄂圖曼藝術';
+
+  @override
+  String get catLatinAmerican => '拉丁美洲藝術';
+
+  @override
+  String get catAfricanOceanic => '非洲與大洋洲藝術';
+
+  @override
+  String get catDutchMasters => '荷蘭與法蘭德斯大師';
+
+  @override
+  String get catRenaissance => '文藝復興與古典藝術';
+
+  @override
+  String get catArchitecture => '建築與歷史名城';
+
+  @override
+  String get catBotanical => '植物與花卉';
+
+  @override
+  String get catWildlife => '動物與野生生態';
+
+  @override
+  String get catStillLife => '靜物畫';
+
+  @override
+  String get catAbstractModern => '抽象、現代與幾何';
+
+  @override
+  String get catPortraits => '肖像與人物';
+
+  @override
+  String get instMet => '大都會藝術博物館';
+
+  @override
+  String get instAic => '芝加哥藝術博物館';
+
+  @override
+  String get instCma => '克里夫蘭藝術博物館';
+
+  @override
+  String get instNga => '美國國家藝廊';
+
+  @override
+  String get instRijksmuseum => '荷蘭國家博物館';
+
+  @override
+  String get instNps => '美國國家公園管理局';
+
+  @override
+  String get instLoc => '美國國會圖書館';
+
+  @override
+  String get instNpmTaipei => '國立故宮博物院（臺北）';
+
+  @override
+  String get instPalaceBeijing => '故宮博物院（北京）';
+
+  @override
+  String get instTnmJapan => '東京與京都國立博物館';
+
+  @override
+  String get instNmkKorea => '韓國國立中央博物館';
+
+  @override
+  String get instNmDelhi => '新德里國家博物館';
+
+  @override
+  String get instMiaDoha => '伊斯蘭藝術博物館與波斯檔案';
+
+  @override
+  String get instMunalMexico => '墨西哥國家藝術博物館（MUNAL）';
+
+  @override
+  String get instPinacotecaSp => '聖保羅州立美術館';
+
+  @override
+  String get instMnbaArgentina => '阿根廷國家美術館';
+
+  @override
+  String get instAucklandArt => '奧克蘭美術館與蒂帕帕博物館（紐西蘭）';
+
+  @override
+  String get instAfricanCommons => '非洲藝術與文化遺產典藏';
+
+  @override
+  String get instSmkDenmark => '丹麥國家美術館（SMK）';
+
+  @override
+  String get instVamLondon => '維多利亞與亞伯特博物館（V&A）';
+
+  @override
+  String get instWikimediaFeatured => '維基共享資源精選畫廊';
+
+  @override
+  String get instHarvardArt => '哈佛藝術博物館';
+
+  @override
+  String get instSmithsonian => '史密森尼開放取用典藏';
+
+  @override
+  String get instEuropeana => '歐洲文化遺產典藏 Europeana';
+
+  @override
+  String get instTepapaNz => '蒂帕帕國家博物館（紐西蘭）';
+}

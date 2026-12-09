@@ -11,7 +11,6 @@
   var VALID_NIGHT_DIMS = ['off', 'autoDusk', 'dim70', 'dim45'];
   var VALID_CLOCK_MODES = ['off', 'minimal'];
   var VALID_AMBIENT_AUDIO = ['off', 'museum_hush', 'gentle_rain'];
-  var VALID_LOCALES = ['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh'];
   var PALETTE_SLUGS = [
     'warm_earth',
     'deep_blues',
@@ -83,10 +82,18 @@
   var NIGHT_DIM_CHECK_MS = 60000;
   var SCREENSAVER_DEFAULT_DIM = 0.2;
 
-  var L10N = window.COMMONS_L10N;
+  var L10N = window.COMMONS_L10N || { ui: {}, categories: {}, institutions: {} };
   var STARTER_CATALOG = window.COMMONS_STARTER_CATALOG;
   var TasteEngineModule = window.CommonsTasteEngine;
   var CatalogModule = window.CommonsCatalog;
+  var VALID_LOCALES = (
+    CatalogModule &&
+    Array.isArray(CatalogModule.SUPPORTED_LOCALE_LIST) &&
+    CatalogModule.SUPPORTED_LOCALE_LIST.length > 0
+  )
+    ? CatalogModule.SUPPORTED_LOCALE_LIST.slice()
+    : ['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh'];
+  var QUICK_LANG_CHIPS = ['en', 'ko'];
   var FeedModule = window.CommonsFeed || null;
   var QrModule = window.CommonsQR;
   var TVPlatform = window.CommonsTVPlatform;
@@ -139,6 +146,7 @@
     toast_screensaver_mode: 'Ambient Screensaver Mode',
     placard_diptych_left: 'Left Frame',
     placard_diptych_right: 'Right Frame',
+    language_all_picker: 'All 75 Languages...',
   };
 
   var rootEl = document.getElementById('gallery-root');
@@ -159,6 +167,7 @@
   var toastPillEl = document.getElementById('toast-pill');
   var placardOverlayEl = document.getElementById('placard-overlay');
   var shelfOverlayEl = document.getElementById('shelf-overlay');
+  var languageOverlayEl = document.getElementById('language-overlay');
   var exitOverlayEl = document.getElementById('exit-overlay');
 
   var storageRef = null;
@@ -183,15 +192,14 @@
     allImagesFailed: false,
     showPlacard: false,
     showShelf: false,
+    showLanguagePicker: false,
     showExitDialog: false,
     showHoverControls: false,
     pointerOverControls: false,
     controlsUseKeyboard: false,
     withinFastSkipWindow: false,
     dwellRecordedForCurrent: false,
-    detectedLang: CatalogModule.resolveLocale(
-      (typeof navigator !== 'undefined' && (navigator.language || navigator.userLanguage)) || 'en'
-    ),
+    detectedLang: detectInitialSystemLocale(),
     settings: loadSettings(),
     isScreensaverMode: false,
     clockShiftIndex: 0,
@@ -221,6 +229,7 @@
   var darkMatColorCache = {};
   var qrSvgCache = new Map();
   var svgTemplateCache = {};
+  var localeLoadState = {};
 
   var tasteEngine = TasteEngineModule.createTasteEngine(storageRef, null, {
     persistDelayMs: TASTE_PERSIST_DEBOUNCE_MS,
@@ -228,6 +237,214 @@
 
   function hasOwn(obj, key) {
     return Object.prototype.hasOwnProperty.call(obj, key);
+  }
+
+  function detectInitialSystemLocale() {
+    var prefs = [];
+    if (typeof window !== 'undefined' && window.COMMONS_NATIVE_LOCALES) {
+      if (Array.isArray(window.COMMONS_NATIVE_LOCALES)) {
+        for (var i = 0; i < window.COMMONS_NATIVE_LOCALES.length; i += 1) {
+          prefs.push(window.COMMONS_NATIVE_LOCALES[i]);
+        }
+      } else if (typeof window.COMMONS_NATIVE_LOCALES === 'string') {
+        prefs.push(window.COMMONS_NATIVE_LOCALES);
+      }
+    }
+    var fallbackTag = 'en';
+    if (typeof navigator !== 'undefined' && navigator) {
+      if (navigator.languages && typeof navigator.languages.length === 'number') {
+        for (var j = 0; j < navigator.languages.length; j += 1) {
+          prefs.push(navigator.languages[j]);
+        }
+      }
+      fallbackTag = navigator.language || navigator.userLanguage || 'en';
+    }
+    if (CatalogModule && typeof CatalogModule.detectSystemLocale === 'function') {
+      return CatalogModule.detectSystemLocale(prefs, fallbackTag);
+    }
+    return CatalogModule.resolveLocale(prefs.length > 0 ? prefs[0] : fallbackTag);
+  }
+
+  function toBcp47LangAttr(lang) {
+    if (typeof lang !== 'string' || lang.length === 0) return 'en';
+    return lang.replace(/_/g, '-');
+  }
+
+  function localeDisplayName(code) {
+    if (
+      CatalogModule &&
+      CatalogModule.LOCALE_NAMES &&
+      hasOwn(CatalogModule.LOCALE_NAMES, code)
+    ) {
+      return CatalogModule.LOCALE_NAMES[code];
+    }
+    if (L10N && L10N.locale_names && hasOwn(L10N.locale_names, code)) {
+      return L10N.locale_names[code];
+    }
+    return code;
+  }
+
+  function applyDocumentDirectionAndLang(lang) {
+    var isRtl = !!(
+      CatalogModule &&
+      typeof CatalogModule.isRtlLocale === 'function' &&
+      CatalogModule.isRtlLocale(lang)
+    );
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.lang = toBcp47LangAttr(lang);
+      document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+    }
+    if (rootEl && rootEl.classList) {
+      if (isRtl) {
+        rootEl.classList.add('is-rtl');
+      } else {
+        rootEl.classList.remove('is-rtl');
+      }
+    }
+  }
+
+  function isLocalePackLoaded(lang) {
+    return !!(L10N && L10N.ui && hasOwn(L10N.ui, lang) && L10N.ui[lang]);
+  }
+
+  function getFocusedIdIn(container) {
+    if (!container || typeof document === 'undefined' || !document.activeElement) {
+      return null;
+    }
+    var el = document.activeElement;
+    if (typeof el.getAttribute === 'function') {
+      var fid = el.getAttribute('data-focus-id');
+      if (fid) return fid;
+    }
+    return null;
+  }
+
+  function applyLocaleEffects(options) {
+    var opts = options || {};
+    var activeLang = getActiveLang();
+    applyDocumentDirectionAndLang(activeLang);
+    document.title = t('app_title');
+    renderLocationPill();
+    if (state.settings.clockMode === 'minimal') {
+      renderGalleryClock();
+    }
+    if (state.showHoverControls) {
+      renderHoverControls();
+    }
+    if (!state.currentArtwork) {
+      renderEmptyState();
+    }
+    if (state.showPlacard) {
+      renderPlacard(getFocusedIdIn(placardOverlayEl));
+    }
+    if (state.showShelf) {
+      if (opts.forceShelfRebuild) {
+        state.shelfRenderedLang = null;
+      }
+      if (!state.showLanguagePicker) {
+        renderShelf(opts.shelfFocusId || getFocusedIdIn(shelfOverlayEl));
+      } else {
+        state.shelfRenderedLang = null;
+      }
+    }
+    if (state.showLanguagePicker) {
+      renderLanguagePicker(getFocusedIdIn(languageOverlayEl));
+    }
+    if (state.showExitDialog) {
+      renderExitDialog();
+    }
+  }
+
+  function registerLocalePack(locale, pack) {
+    if (typeof locale !== 'string' || locale.length === 0 || !pack || typeof pack !== 'object') {
+      return;
+    }
+    if (!L10N || typeof L10N !== 'object') {
+      L10N = { ui: {}, categories: {}, institutions: {} };
+    }
+    if (!L10N.ui) L10N.ui = {};
+    if (!L10N.categories) L10N.categories = {};
+    if (!L10N.institutions) L10N.institutions = {};
+
+    if (pack.ui && typeof pack.ui === 'object') {
+      L10N.ui[locale] = pack.ui;
+    }
+    if (pack.categories && typeof pack.categories === 'object') {
+      L10N.categories[locale] = pack.categories;
+    }
+    if (pack.institutions && typeof pack.institutions === 'object') {
+      L10N.institutions[locale] = pack.institutions;
+    }
+    localeLoadState[locale] = 'loaded';
+
+    if (locale === getActiveLang()) {
+      applyLocaleEffects({ forceShelfRebuild: true });
+    }
+  }
+
+  function initLocaleLoader() {
+    if (typeof window === 'undefined') return;
+    window.__COMMONS_REGISTER_LOCALE__ = registerLocalePack;
+    if (
+      window.__COMMONS_PENDING_LOCALES__ &&
+      typeof window.__COMMONS_PENDING_LOCALES__ === 'object'
+    ) {
+      var pending = window.__COMMONS_PENDING_LOCALES__;
+      var keys = Object.keys(pending);
+      for (var i = 0; i < keys.length; i += 1) {
+        registerLocalePack(keys[i], pending[keys[i]]);
+      }
+      window.__COMMONS_PENDING_LOCALES__ = {};
+    }
+  }
+
+  function ensureLocaleLoaded(lang) {
+    if (typeof lang !== 'string' || lang.length === 0) return false;
+    if (VALID_LOCALES.indexOf(lang) === -1) return false;
+    if (isLocalePackLoaded(lang)) {
+      localeLoadState[lang] = 'loaded';
+      return false;
+    }
+    if (
+      localeLoadState[lang] === 'loading' ||
+      localeLoadState[lang] === 'loaded' ||
+      localeLoadState[lang] === 'failed'
+    ) {
+      return false;
+    }
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return false;
+    }
+    var target = document.head || document.body || document.documentElement;
+    if (!target || typeof target.appendChild !== 'function') {
+      return false;
+    }
+    localeLoadState[lang] = 'loading';
+    try {
+      var script = document.createElement('script');
+      script.async = true;
+      script.src = 'js/l10n/' + lang + '.js';
+      if (typeof script.setAttribute === 'function') {
+        script.setAttribute('data-commons-locale', lang);
+      }
+      script.onerror = function () {
+        localeLoadState[lang] = 'failed';
+      };
+      target.appendChild(script);
+      return true;
+    } catch (err) {
+      localeLoadState[lang] = 'failed';
+      return false;
+    }
+  }
+
+  function applyDetectedSystemLocale(resolved) {
+    if (!resolved || resolved === state.detectedLang) return;
+    state.detectedLang = resolved;
+    if (state.settings.localeOverride === null) {
+      applyLocaleEffects({ forceShelfRebuild: true });
+      ensureLocaleLoaded(resolved);
+    }
   }
 
   function defaultSettings() {
@@ -490,7 +707,9 @@
 
   function formatClockParts(dateObj, lang) {
     var d = dateObj instanceof Date ? dateObj : new Date();
-    var locale = lang === 'ko' ? 'ko-KR' : 'en-US';
+    var locale = lang === 'ko'
+      ? 'ko-KR'
+      : (lang && lang !== 'en' ? toBcp47LangAttr(lang) : 'en-US');
     var timeStr = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
     var weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -816,7 +1035,12 @@
   }
 
   function hasOpenOverlay() {
-    return state.showPlacard || state.showShelf || state.showExitDialog;
+    return (
+      state.showPlacard ||
+      state.showShelf ||
+      state.showLanguagePicker ||
+      state.showExitDialog
+    );
   }
 
   function cancelGalleryTimers() {
@@ -2207,20 +2431,11 @@
         AmbientAudioModule.setMode(next.ambientAudio);
       }
     }
-    if (prev.locationPillMode !== next.locationPillMode || prev.localeOverride !== next.localeOverride) {
-      renderLocationPill();
-    }
     if (prev.localeOverride !== next.localeOverride) {
-      document.title = t('app_title');
-      if (state.settings.clockMode === 'minimal') {
-        renderGalleryClock();
-      }
-      if (!state.currentArtwork) {
-        renderEmptyState();
-      }
-      if (state.showPlacard) {
-        renderPlacard();
-      }
+      applyLocaleEffects({ forceShelfRebuild: true });
+      ensureLocaleLoaded(getActiveLang());
+    } else if (prev.locationPillMode !== next.locationPillMode) {
+      renderLocationPill();
     }
   }
 
@@ -2572,9 +2787,21 @@
     });
 
     setChipSelected(shelfChipsById['lang-auto'], state.settings.localeOverride === null);
-    VALID_LOCALES.forEach(function (code) {
+    QUICK_LANG_CHIPS.forEach(function (code) {
       setChipSelected(shelfChipsById['lang-' + code], state.settings.localeOverride === code);
     });
+    var allPickerBtn = shelfChipsById['lang-all-picker'];
+    if (allPickerBtn) {
+      var isNonQuickOverride =
+        state.settings.localeOverride !== null &&
+        QUICK_LANG_CHIPS.indexOf(state.settings.localeOverride) === -1;
+      setChipSelected(allPickerBtn, isNonQuickOverride);
+      var pickerSpans = allPickerBtn.querySelectorAll('span');
+      if (pickerSpans && pickerSpans.length > 0) {
+        pickerSpans[pickerSpans.length - 1].textContent =
+          t('language_all_picker') + ' (' + localeDisplayName(getActiveLang()) + ')';
+      }
+    }
 
     focusById(shelfOverlayEl, preserveFocusId || defaultShelfFocusId());
   }
@@ -2977,8 +3204,8 @@
 
     addSettingGroup('settings_language', function (wrap) {
       var langOpts = [{ val: null, label: t('language_auto'), fid: 'lang-auto' }];
-      VALID_LOCALES.forEach(function (code) {
-        langOpts.push({ val: code, label: t('language_' + code), fid: 'lang-' + code });
+      QUICK_LANG_CHIPS.forEach(function (code) {
+        langOpts.push({ val: code, label: localeDisplayName(code), fid: 'lang-' + code });
       });
       langOpts.forEach(function (opt) {
         wrap.appendChild(
@@ -2993,6 +3220,20 @@
           })
         );
       });
+      var isNonQuickOverride =
+        state.settings.localeOverride !== null &&
+        QUICK_LANG_CHIPS.indexOf(state.settings.localeOverride) === -1;
+      wrap.appendChild(
+        makeShelfChip({
+          label: t('language_all_picker') + ' (' + localeDisplayName(getActiveLang()) + ')',
+          icon: 'globe',
+          selected: isNonQuickOverride,
+          focusId: 'lang-all-picker',
+          onClick: function () {
+            openLanguagePicker();
+          },
+        })
+      );
     });
 
     // Reset taste row
@@ -3235,10 +3476,134 @@
 
   function closeShelf() {
     if (!state.showShelf) return;
+    if (state.showLanguagePicker) {
+      state.showLanguagePicker = false;
+      renderLanguagePicker();
+    }
     state.showShelf = false;
     renderShelf();
     armTimersForCurrent();
     restoreCanvasFocus();
+  }
+
+  /* 10-Foot 75-Language Picker Overlay */
+  function renderLanguagePicker(preserveFocusId) {
+    if (!languageOverlayEl) return;
+    if (!state.showLanguagePicker) {
+      languageOverlayEl.className = 'overlay-backdrop language-backdrop is-hidden';
+      clearEl(languageOverlayEl);
+      return;
+    }
+
+    clearEl(languageOverlayEl);
+    var card = document.createElement('div');
+    card.className = 'language-card';
+    card.addEventListener('click', function (e) {
+      e.stopPropagation();
+    });
+
+    var header = document.createElement('div');
+    header.className = 'language-header';
+    var titleWrap = document.createElement('div');
+    var titleEl = document.createElement('h2');
+    titleEl.className = 'language-title';
+    titleEl.textContent = t('settings_language');
+    var subEl = document.createElement('p');
+    subEl.className = 'language-subtitle';
+    subEl.textContent =
+      localeDisplayName(getActiveLang()) + ' · ' + VALID_LOCALES.length;
+    titleWrap.appendChild(titleEl);
+    titleWrap.appendChild(subEl);
+    header.appendChild(titleWrap);
+    header.appendChild(
+      makeChip({
+        label: t('placard_close'),
+        icon: 'close',
+        focusId: 'lang-picker-close',
+        onClick: function () {
+          closeLanguagePicker('lang-all-picker');
+        },
+      })
+    );
+    card.appendChild(header);
+
+    var scroll = document.createElement('div');
+    scroll.className = 'language-scroll';
+
+    var autoRow = document.createElement('div');
+    autoRow.className = 'language-auto-row';
+    autoRow.appendChild(
+      makeChip({
+        label: t('language_auto') + ' (' + localeDisplayName(state.detectedLang) + ')',
+        icon: 'globe',
+        selected: state.settings.localeOverride === null,
+        focusId: 'lang-pick-auto',
+        onClick: function () {
+          updateSettings({ localeOverride: null });
+          closeLanguagePicker('lang-all-picker');
+        },
+      })
+    );
+    scroll.appendChild(autoRow);
+
+    var grid = document.createElement('div');
+    grid.className = 'language-grid';
+    VALID_LOCALES.forEach(function (code) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (state.settings.localeOverride === code ? ' is-selected' : '');
+      btn.setAttribute('data-focusable', 'true');
+      btn.setAttribute('data-focus-id', 'lang-pick-' + code);
+      btn.setAttribute('data-locale', code);
+
+      var nameSpan = document.createElement('span');
+      nameSpan.setAttribute('lang', toBcp47LangAttr(code));
+      nameSpan.textContent = localeDisplayName(code);
+      btn.appendChild(nameSpan);
+
+      var codeSpan = document.createElement('span');
+      codeSpan.className = 'chip-code';
+      codeSpan.textContent = toBcp47LangAttr(code);
+      btn.appendChild(codeSpan);
+
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        updateSettings({ localeOverride: code });
+        closeLanguagePicker('lang-all-picker');
+      });
+      grid.appendChild(btn);
+    });
+    scroll.appendChild(grid);
+    card.appendChild(scroll);
+
+    languageOverlayEl.appendChild(card);
+    languageOverlayEl.className = 'overlay-backdrop language-backdrop';
+
+    var defaultFocus = state.settings.localeOverride
+      ? 'lang-pick-' + state.settings.localeOverride
+      : 'lang-pick-auto';
+    focusById(languageOverlayEl, preserveFocusId || defaultFocus);
+  }
+
+  function openLanguagePicker() {
+    if (!languageOverlayEl || state.showLanguagePicker || state.showExitDialog) return;
+    state.showLanguagePicker = true;
+    state.showHoverControls = false;
+    cancelGalleryTimers();
+    renderHoverControls();
+    renderLanguagePicker();
+  }
+
+  function closeLanguagePicker(restoreFocusId) {
+    if (!state.showLanguagePicker) return;
+    state.showLanguagePicker = false;
+    renderLanguagePicker();
+    if (state.showShelf) {
+      renderShelf(restoreFocusId || 'lang-all-picker');
+    } else {
+      armTimersForCurrent();
+      restoreCanvasFocus();
+    }
   }
 
   /* Exit Dialog */
@@ -3344,6 +3709,7 @@
 
   function getActiveFocusContainer() {
     if (state.showExitDialog) return exitOverlayEl;
+    if (state.showLanguagePicker) return languageOverlayEl;
     if (state.showShelf) return shelfOverlayEl;
     if (state.showPlacard) return placardOverlayEl;
     if (!state.currentArtwork) return emptyStateEl;
@@ -3433,17 +3799,7 @@
               var uiLocale = res.settings.localeInfo.locales.UI;
               if (uiLocale) {
                 var resolved = CatalogModule.resolveLocale(uiLocale);
-                if (resolved !== state.detectedLang) {
-                  state.detectedLang = resolved;
-                  if (state.settings.localeOverride === null) {
-                    document.title = t('app_title');
-                    renderLocationPill();
-                    if (state.showPlacard) renderPlacard();
-                    if (state.showShelf) renderShelf();
-                    if (state.showExitDialog) renderExitDialog();
-                    if (!state.currentArtwork) renderEmptyState();
-                  }
-                }
+                applyDetectedSystemLocale(resolved);
               }
             }
           },
@@ -3455,9 +3811,36 @@
     }
   }
 
+  function detectTizenLocaleAsync() {
+    try {
+      if (
+        window.tizen &&
+        window.tizen.systeminfo &&
+        typeof window.tizen.systeminfo.getPropertyValue === 'function'
+      ) {
+        window.tizen.systeminfo.getPropertyValue(
+          'LOCALE',
+          function (info) {
+            if (info && typeof info.language === 'string' && info.language.trim().length > 0) {
+              var resolved = CatalogModule.resolveLocale(info.language);
+              applyDetectedSystemLocale(resolved);
+            }
+          },
+          function () {}
+        );
+      }
+    } catch (err) {
+      // Ignore outside Tizen runtime
+    }
+  }
+
   function handleBackPressed() {
     if (state.showExitDialog) {
       closeExitDialog();
+      return;
+    }
+    if (state.showLanguagePicker) {
+      closeLanguagePicker('lang-all-picker');
       return;
     }
     if (state.showShelf) {
@@ -3710,13 +4093,21 @@
     shelfOverlayEl.addEventListener('click', function () {
       closeShelf();
     });
+    if (languageOverlayEl) {
+      languageOverlayEl.addEventListener('click', function () {
+        closeLanguagePicker('lang-all-picker');
+      });
+    }
     exitOverlayEl.addEventListener('click', function () {
       closeExitDialog();
     });
   }
 
   function boot() {
+    initLocaleLoader();
+    applyDocumentDirectionAndLang(getActiveLang());
     document.title = t('app_title');
+    ensureLocaleLoaded(getActiveLang());
     var searchStr = (typeof window !== 'undefined' && window.location && typeof window.location.search === 'string')
       ? window.location.search
       : '';
@@ -3725,6 +4116,7 @@
     TVPlatform.init();
     wireEvents();
     detectWebOSLocaleAsync();
+    detectTizenLocaleAsync();
     syncNightDimScheduler();
     syncClockScheduler();
     // CRITICAL: Never touch AmbientAudioModule / AudioContext when mode is 'off'.

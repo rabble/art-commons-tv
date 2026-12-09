@@ -54,9 +54,125 @@
     return base + '/' + rel;
   }
 
-  function normalizeLangTag(tag) {
+  var SUPPORTED_LOCALE_LIST = [
+    'en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh',
+    'it', 'nl', 'sv', 'da', 'nb', 'fi', 'is', 'ca', 'eu', 'gl', 'cy',
+    'pl', 'cs', 'sk', 'hu', 'ro', 'bg', 'el', 'hr', 'sr', 'sl', 'bs', 'sq',
+    'ru', 'uk', 'be', 'lt', 'lv', 'et', 'mk', 'ka', 'hy', 'az', 'kk', 'uz',
+    'tr', 'ar', 'he', 'fa', 'ur', 'ps', 'af', 'sw', 'am', 'zu',
+    'hi', 'bn', 'pa', 'mr', 'gu', 'ta', 'te', 'kn', 'ml', 'si', 'ne',
+    'zh_TW', 'vi', 'th', 'id', 'ms', 'fil', 'my', 'km', 'lo', 'mn', 'ga',
+  ];
+  var SUPPORTED_LOCALES = new Set(SUPPORTED_LOCALE_LIST);
+  var RTL_LOCALES = new Set(['ar', 'he', 'fa', 'ur', 'ps']);
+  var LOCALE_ALIASES = {
+    no: 'nb',
+    nn: 'nb',
+    tl: 'fil',
+    iw: 'he',
+    in: 'id',
+    mo: 'ro',
+    sh: 'hr',
+  };
+  var LOCALE_NAMES = {
+    en: 'English',
+    ko: '한국어',
+    es: 'Español',
+    fr: 'Français',
+    de: 'Deutsch',
+    ja: '日本語',
+    pt: 'Português',
+    zh: '简体中文',
+    zh_TW: '繁體中文',
+    it: 'Italiano',
+    nl: 'Nederlands',
+    sv: 'Svenska',
+    da: 'Dansk',
+    nb: 'Norsk (Bokmål)',
+    fi: 'Suomi',
+    is: 'Íslenska',
+    ca: 'Català',
+    eu: 'Euskara',
+    gl: 'Galego',
+    cy: 'Cymraeg',
+    ga: 'Gaeilge',
+    pl: 'Polski',
+    cs: 'Čeština',
+    sk: 'Slovenčina',
+    hu: 'Magyar',
+    ro: 'Română',
+    bg: 'Български',
+    el: 'Ελληνικά',
+    hr: 'Hrvatski',
+    sr: 'Српски',
+    sl: 'Slovenščina',
+    bs: 'Bosanski',
+    sq: 'Shqip',
+    ru: 'Русский',
+    uk: 'Українська',
+    be: 'Беларуская',
+    lt: 'Lietuvių',
+    lv: 'Latviešu',
+    et: 'Eesti',
+    mk: 'Македонски',
+    ka: 'ქართული',
+    hy: 'Հայերեն',
+    az: 'Azərbaycan',
+    kk: 'Қазақша',
+    uz: 'Oʻzbekcha',
+    tr: 'Türkçe',
+    ar: 'العربية',
+    he: 'עברית',
+    fa: 'فارسی',
+    ur: 'اردو',
+    ps: 'پښتو',
+    af: 'Afrikaans',
+    sw: 'Kiswahili',
+    am: 'አማርኛ',
+    zu: 'isiZulu',
+    hi: 'हिन्दी',
+    bn: 'বাংলা',
+    pa: 'ਪੰਜਾਬੀ',
+    mr: 'मराठी',
+    gu: 'ગુજરાતી',
+    ta: 'தமிழ்',
+    te: 'తెలుగు',
+    kn: 'ಕನ್ನಡ',
+    ml: 'മലയാളം',
+    si: 'සිංහල',
+    ne: 'नेपाली',
+    vi: 'Tiếng Việt',
+    th: 'ไทย',
+    id: 'Bahasa Indonesia',
+    ms: 'Bahasa Melayu',
+    fil: 'Filipino',
+    my: 'မြန်မာဘာသာ',
+    km: 'ភាសាខ្មែរ',
+    lo: 'ລາວ',
+    mn: 'Монгол',
+  };
+
+  function stripPosixSuffix(tag) {
     if (typeof tag !== 'string') return '';
-    var parts = tag.trim().toLowerCase().split(/[-_]/);
+    var trimmed = tag.trim();
+    if (trimmed.length === 0) return '';
+    var dotIdx = trimmed.indexOf('.');
+    var atIdx = trimmed.indexOf('@');
+    var cutIdx = -1;
+    if (dotIdx !== -1 && atIdx !== -1) {
+      cutIdx = Math.min(dotIdx, atIdx);
+    } else if (dotIdx !== -1) {
+      cutIdx = dotIdx;
+    } else if (atIdx !== -1) {
+      cutIdx = atIdx;
+    }
+    return cutIdx !== -1 ? trimmed.substring(0, cutIdx).trim() : trimmed;
+  }
+
+  function normalizeLangTag(tag) {
+    var cleaned = stripPosixSuffix(tag);
+    if (cleaned.length === 0) return '';
+    var parts = cleaned.toLowerCase().split(/[-_]/);
     for (var i = 0; i < parts.length; i += 1) {
       if (parts[i].length > 0) {
         return parts[i];
@@ -65,14 +181,84 @@
     return '';
   }
 
-  var SUPPORTED_LOCALES = new Set(['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh']);
+  function matchSupportedLocale(tag) {
+    var cleaned = stripPosixSuffix(tag);
+    if (cleaned.length === 0) return null;
+
+    var rawParts = cleaned.toLowerCase().split(/[-_]+/);
+    var parts = [];
+    for (var i = 0; i < rawParts.length; i += 1) {
+      if (rawParts[i].length > 0) {
+        parts.push(rawParts[i]);
+      }
+    }
+    if (parts.length === 0) return null;
+
+    var primary = parts[0];
+
+    if (primary === 'zh') {
+      var hasHant = false;
+      var hasHans = false;
+      var hasTradRegion = false;
+      for (var z = 1; z < parts.length; z += 1) {
+        var sub = parts[z];
+        if (sub === 'hant') {
+          hasHant = true;
+        } else if (sub === 'hans') {
+          hasHans = true;
+        } else if (sub === 'tw' || sub === 'hk' || sub === 'mo') {
+          hasTradRegion = true;
+        }
+      }
+      if (hasHant || (!hasHans && hasTradRegion)) {
+        return 'zh_TW';
+      }
+      return 'zh';
+    }
+
+    if (hasOwn(LOCALE_ALIASES, primary)) {
+      primary = LOCALE_ALIASES[primary];
+    }
+
+    if (parts.length >= 2) {
+      var regional = primary + '_' + parts[1].toUpperCase();
+      if (SUPPORTED_LOCALES.has(regional)) {
+        return regional;
+      }
+    }
+
+    if (SUPPORTED_LOCALES.has(primary)) {
+      return primary;
+    }
+
+    return null;
+  }
 
   function resolveLocale(tag) {
-    var lang = normalizeLangTag(tag);
-    if (SUPPORTED_LOCALES.has(lang)) {
-      return lang;
+    var matched = matchSupportedLocale(tag);
+    return matched || 'en';
+  }
+
+  function detectSystemLocale(languagesList, fallbackTag) {
+    if (
+      languagesList &&
+      typeof languagesList !== 'string' &&
+      typeof languagesList.length === 'number'
+    ) {
+      for (var i = 0; i < languagesList.length; i += 1) {
+        var matched = matchSupportedLocale(languagesList[i]);
+        if (matched) {
+          return matched;
+        }
+      }
     }
-    return 'en';
+    var fallbackMatched = matchSupportedLocale(fallbackTag);
+    return fallbackMatched || 'en';
+  }
+
+  function isRtlLocale(code) {
+    var matched = matchSupportedLocale(code);
+    return matched !== null && RTL_LOCALES.has(matched);
   }
 
   function resolveLocation(art, langCode) {
@@ -82,15 +268,23 @@
       return null;
     }
 
+    var candidates = [];
+    var matched = matchSupportedLocale(langCode);
+    if (matched) {
+      candidates.push(matched.toLowerCase());
+    }
     var normalized = normalizeLangTag(langCode);
-    if (
-      normalized.length > 0 &&
-      hasOwn(loc, normalized) &&
-      typeof loc[normalized] === 'string'
-    ) {
-      var direct = loc[normalized].trim();
-      if (direct.length > 0) {
-        return direct;
+    if (normalized.length > 0 && candidates.indexOf(normalized) === -1) {
+      candidates.push(normalized);
+    }
+
+    for (var i = 0; i < candidates.length; i += 1) {
+      var key = candidates[i];
+      if (hasOwn(loc, key) && typeof loc[key] === 'string') {
+        var direct = loc[key].trim();
+        if (direct.length > 0) {
+          return direct;
+        }
       }
     }
 
@@ -572,8 +766,15 @@
     CACHE_KEY: CACHE_KEY,
     CACHE_SHA_KEY: CACHE_SHA_KEY,
     DEFAULT_TIMEOUT_MS: DEFAULT_TIMEOUT_MS,
+    SUPPORTED_LOCALES: SUPPORTED_LOCALES,
+    SUPPORTED_LOCALE_LIST: SUPPORTED_LOCALE_LIST,
+    RTL_LOCALES: RTL_LOCALES,
+    LOCALE_NAMES: LOCALE_NAMES,
     resolveCdnUrl: resolveCdnUrl,
+    matchSupportedLocale: matchSupportedLocale,
     resolveLocale: resolveLocale,
+    detectSystemLocale: detectSystemLocale,
+    isRtlLocale: isRtlLocale,
     resolveLocation: resolveLocation,
     validateArtwork: validateArtwork,
     validateCatalog: validateCatalog,

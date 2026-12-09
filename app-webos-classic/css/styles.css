@@ -37,7 +37,7 @@ body {
   overflow: hidden;
   background-color: var(--canvas-bg);
   color: var(--text-primary);
-  font-family: "LG Smart UI", "Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Inter", system-ui, -apple-system, sans-serif;
+  font-family: "LG Smart UI", "Noto Sans CJK KR", "Noto Sans KR", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Apple SD Gothic Neo", "Malgun Gothic", "Inter", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   user-select: none;
   cursor: default;
@@ -1107,4 +1107,199 @@ button:focus {
 @media (max-width: 480px) {
   .meta-row { flex-direction: column; margin-bottom: 12px; }
   .meta-label { width: auto; margin-bottom: 3px; }
+}
+
+/* 10-Foot 75-Language Picker Overlay */
+#language-overlay,
+.overlay-backdrop.language-backdrop {
+  z-index: 45;
+  background-color: rgba(0, 0, 0, 0.72);
+}
+
+.language-card {
+  width: 1120px;
+  max-width: calc(100vw - 64px);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background-color: var(--surface-dark);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.72);
+}
+
+.language-header {
+  padding: 22px 32px 16px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  flex-shrink: 0;
+}
+
+.language-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.language-subtitle {
+  margin: 4px 0 0 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.language-scroll {
+  overflow-y: auto;
+  padding: 20px 32px 28px 32px;
+}
+
+.language-auto-row {
+  margin-bottom: 18px;
+}
+
+.language-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-column-gap: 12px;
+  grid-row-gap: 12px;
+}
+
+.language-grid .chip {
+  width: 100%;
+  margin: 0;
+  justify-content: space-between;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.language-grid .chip-code {
+  margin-left: 8px;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+@media (max-width: 960px) {
+  .language-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .language-card {
+    max-width: calc(100vw - 24px);
+    max-height: 88vh;
+  }
+  .language-header {
+    padding: 16px 20px 12px 20px;
+  }
+  .language-scroll {
+    padding: 14px 20px 20px 20px;
+  }
+  .language-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Automatic RTL adjustments (Arabic, Hebrew, Persian, Urdu, Pashto) */
+.gallery-root.is-rtl {
+  direction: rtl;
+  text-align: right;
+}
+
+.gallery-root.is-rtl .chip {
+  margin: 0 0 12px 12px;
+}
+
+.gallery-root.is-rtl .language-grid .chip {
+  margin: 0;
+}
+
+.gallery-root.is-rtl .language-grid .chip-code {
+  margin-left: 0;
+  margin-right: 8px;
+}
+
+.gallery-root.is-rtl .chip-icon,
+.gallery-root.is-rtl .location-pill-icon,
+.gallery-root.is-rtl .toast-icon {
+  margin-right: 0;
+  margin-left: 8px;
+}
+
+.gallery-root.is-rtl .artwork-caption {
+  left: auto;
+  right: 36px;
+  text-align: right;
+}
+
+.gallery-root.is-rtl .hover-controls {
+  right: auto;
+  left: 36px;
+}
+
+.gallery-root.is-rtl .hover-btn-label {
+  right: auto;
+  left: 0;
+  text-align: left;
+}
+
+.gallery-root.is-rtl .placard-meta-col {
+  margin-right: 0;
+  margin-left: 32px;
+}
+
+.gallery-root.is-rtl .placard-kicker {
+  margin-right: 0;
+  margin-left: 12px;
+}
+
+.gallery-root.is-rtl .license-badge svg {
+  margin-right: 0;
+  margin-left: 6px;
+}
+
+.gallery-root.is-rtl .shelf-section-header-row .shelf-section-title,
+.gallery-root.is-rtl .shelf-section-hint {
+  margin: 0 0 0 12px;
+}
+
+.gallery-root.is-rtl .setting-action-info,
+.gallery-root.is-rtl .remote-pair-info {
+  margin-right: 0;
+  margin-left: 24px;
+}
+
+@media (min-width: 1680px) {
+  .gallery-root.is-rtl .artwork-caption {
+    left: auto;
+    right: calc(100vw / 53.3333);
+  }
+  .gallery-root.is-rtl .hover-controls {
+    right: auto;
+    left: calc(100vw / 53.3333);
+  }
+}
+
+@media (max-width: 720px) {
+  .gallery-root.is-rtl .placard-meta-col {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .gallery-root.is-rtl .artwork-caption {
+    left: auto;
+    right: 16px;
+  }
+  .gallery-root.is-rtl .hover-controls {
+    right: auto;
+    left: 16px;
+  }
 }

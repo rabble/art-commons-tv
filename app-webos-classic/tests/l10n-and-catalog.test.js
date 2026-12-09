@@ -66,15 +66,19 @@ function makeSampleArtwork(overrides) {
   return Object.assign(base, overrides || {});
 }
 
-test('generated l10n and starter catalog contain complete 8 locales and 20 categories / 25 institutions', function () {
-  var expectedLocales = ['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh'];
-  assert.deepEqual(l10n.locales, expectedLocales);
+test('generated l10n and starter catalog contain complete 8 inline locales and 20 categories / 25 institutions', function () {
+  var expectedInlineLocales = ['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh'];
+  assert.deepEqual(l10n.inline_locales, expectedInlineLocales);
+  assert.ok(Array.isArray(l10n.locales) && l10n.locales.length >= expectedInlineLocales.length);
+  expectedInlineLocales.forEach(function (loc) {
+    assert.ok(l10n.locales.indexOf(loc) !== -1, 'expected inline locale in l10n.locales: ' + loc);
+  });
   var enUiKeys = Object.keys(l10n.ui.en).sort();
   var enCatKeys = Object.keys(l10n.categories.en).sort();
   var enInstKeys = Object.keys(l10n.institutions.en).sort();
   assert.equal(enCatKeys.length, 20);
   assert.equal(enInstKeys.length, 25);
-  expectedLocales.forEach(function (loc) {
+  expectedInlineLocales.forEach(function (loc) {
     assert.deepEqual(Object.keys(l10n.ui[loc]).sort(), enUiKeys);
     assert.deepEqual(Object.keys(l10n.categories[loc]).sort(), enCatKeys);
     assert.deepEqual(Object.keys(l10n.institutions[loc]).sort(), enInstKeys);
@@ -126,7 +130,7 @@ test('generated l10n and starter catalog contain complete 8 locales and 20 categ
   assert.equal(validateArtwork(ndArt, 'https://media.artcommonstv.rabblelabs.com'), null);
 });
 
-test('resolveLocale supports all 8 locales and falls back unsupported locales like sv-SE / pl-PL -> en', function () {
+test('resolveLocale supports BCP-47 locales and falls back truly unsupported locales like eo / xx-ZZ -> en', function () {
   assert.equal(resolveLocale('ko'), 'ko');
   assert.equal(resolveLocale('ko-KR'), 'ko');
   assert.equal(resolveLocale('ko_KR'), 'ko');
@@ -139,8 +143,10 @@ test('resolveLocale supports all 8 locales and falls back unsupported locales li
   assert.equal(resolveLocale('ja-JP'), 'ja');
   assert.equal(resolveLocale('pt-BR'), 'pt');
   assert.equal(resolveLocale('zh-Hans'), 'zh');
-  assert.equal(resolveLocale('sv-SE'), 'en');
-  assert.equal(resolveLocale('pl-PL'), 'en');
+  assert.equal(resolveLocale('sv-SE'), 'sv');
+  assert.equal(resolveLocale('pl-PL'), 'pl');
+  assert.equal(resolveLocale('eo'), 'en');
+  assert.equal(resolveLocale('xx-ZZ'), 'en');
   assert.equal(resolveLocale(''), 'en');
   assert.equal(resolveLocale(null), 'en');
   assert.equal(resolveLocale(undefined), 'en');

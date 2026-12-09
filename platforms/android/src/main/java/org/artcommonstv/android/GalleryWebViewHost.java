@@ -2,8 +2,12 @@ package org.artcommonstv.android;
 
 import android.content.Context;
 import android.content.res.AssetManager;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
+import android.os.LocaleList;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.MimeTypeMap;
@@ -16,9 +20,17 @@ import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.SequenceInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Shared secure WebView host used by both {@link GalleryActivity} and {@link GalleryDreamService}.
@@ -40,6 +52,9 @@ final class GalleryWebViewHost {
             + "frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
     private static final String ASSET_PATH_PATTERN = "/gallery/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+";
+    private static final String ANDROID_BRIDGE_PATH = "/gallery/js/android-bridge.js";
+    private static final Pattern SAFE_LOCALE_TAG = Pattern.compile("^[A-Za-z0-9_-]{2,35}$");
+    private static final int MAX_NATIVE_LOCALES = 8;
 
     private GalleryWebViewHost() {
     }
@@ -62,8 +77,71 @@ final class GalleryWebViewHost {
         // Never hijack Spotify / Cast / AirPlay background TV audio.
         settings.setMediaPlaybackRequiresUserGesture(true);
 
-        gallery.setWebViewClient(new GalleryClient(context.getAssets(), onExit));
+        gallery.setWebViewClient(new GalleryClient(context.getApplicationContext(), context.getAssets(), onExit));
         return gallery;
+    }
+
+    static List<String> readSystemLocales(Context context) {
+        List<String> tags = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        if (context != null) {
+            Resources resources = context.getResources();
+            if (resources != null) {
+                Configuration config = resources.getConfiguration();
+                if (config != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    LocaleList locales = config.getLocales();
+                    if (locales != null) {
+                        for (int i = 0; i < locales.size() && tags.size() < MAX_NATIVE_LOCALES; i++) {
+                            addSafeLocaleTag(locales.get(i), tags, seen);
+                        }
+                    }
+                }
+            }
+        }
+        if (tags.isEmpty()) {
+            addSafeLocaleTag(Locale.getDefault(), tags, seen);
+        }
+        return tags;
+    }
+
+    private static void addSafeLocaleTag(Locale locale, List<String> out, Set<String> seen) {
+        if (locale == null || out.size() >= MAX_NATIVE_LOCALES) {
+            return;
+        }
+        String tag = locale.toLanguageTag();
+        if (tag == null || !SAFE_LOCALE_TAG.matcher(tag).matches()) {
+            return;
+        }
+        if (seen.add(tag)) {
+            out.add(tag);
+        }
+    }
+
+    static String buildNativeLocalesJson(List<String> tags) {
+        StringBuilder sb = new StringBuilder("[");
+        if (tags != null) {
+            int count = 0;
+            Set<String> seen = new HashSet<>();
+            for (String tag : tags) {
+                if (count >= MAX_NATIVE_LOCALES) {
+                    break;
+                }
+                if (tag == null || !SAFE_LOCALE_TAG.matcher(tag).matches() || !seen.add(tag)) {
+                    continue;
+                }
+                if (count > 0) {
+                    sb.append(',');
+                }
+                sb.append('"').append(tag).append('"');
+                count++;
+            }
+        }
+        sb.append(']');
+        return sb.toString();
+    }
+
+    static String buildNativeLocalesJson(Context context) {
+        return buildNativeLocalesJson(readSystemLocales(context));
     }
 
     @SuppressWarnings("deprecation")
@@ -116,10 +194,12 @@ final class GalleryWebViewHost {
     }
 
     private static final class GalleryClient extends WebViewClient {
+        private final Context appContext;
         private final AssetManager assets;
         private final Runnable onExit;
 
-        GalleryClient(AssetManager assets, Runnable onExit) {
+        GalleryClient(Context appContext, AssetManager assets, Runnable onExit) {
+            this.appContext = appContext;
             this.assets = assets;
             this.onExit = onExit;
         }
@@ -154,6 +234,13 @@ final class GalleryWebViewHost {
             }
             try {
                 InputStream data = assets.open(path.substring(1));
+                if (ANDROID_BRIDGE_PATH.equals(path)) {
+                    String prefix = "window.COMMONS_NATIVE_LOCALES="
+                            + buildNativeLocalesJson(appContext) + ";\n";
+                    data = new SequenceInputStream(
+                            new ByteArrayInputStream(prefix.getBytes(StandardCharsets.UTF_8)),
+                            data);
+                }
                 String extension = MimeTypeMap.getFileExtensionFromUrl(path);
                 String mime = "js".equals(extension) ? "text/javascript"
                         : MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);

@@ -1,0 +1,576 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Bosnian (`bs`).
+class AppLocalizationsBs extends AppLocalizations {
+  AppLocalizationsBs([String locale = 'bs']) : super(locale);
+
+  @override
+  String get appTitle => 'Art Commons TV';
+
+  @override
+  String get appTagline => 'Besplatna umjetnost u javnom vlasništvu za vaš zid';
+
+  @override
+  String get feedForYou => 'Za vas';
+
+  @override
+  String get feedFavorites => 'Omiljeno';
+
+  @override
+  String get feedNewToYou => 'Novo za vas';
+
+  @override
+  String get shelfFeeds => 'Izbori';
+
+  @override
+  String get shelfExhibitions => 'Kustoske izložbe';
+
+  @override
+  String get shelfPalettes => 'Palete boja';
+
+  @override
+  String get shelfCategories => 'Kategorije';
+
+  @override
+  String get categoriesClear => 'Očisti';
+
+  @override
+  String get categoriesMixHint => 'Odaberite jednu ili više za kombinovanje';
+
+  @override
+  String get shelfInstitutions => 'Muzeji i arhivi';
+
+  @override
+  String get shelfRemote => 'Upravljanje telefonom';
+
+  @override
+  String get shelfSettings => 'Postavke okvira';
+
+  @override
+  String get shelfAbout => 'O Art Commonsu';
+
+  @override
+  String get settingsRotation => 'Interval izmjene';
+
+  @override
+  String get interval60 => '1 minuta';
+
+  @override
+  String get interval90 => '90 sekundi';
+
+  @override
+  String get interval120 => '2 minute';
+
+  @override
+  String get interval300 => '5 minuta';
+
+  @override
+  String get interval900 => '15 minuta';
+
+  @override
+  String get interval0 => 'Pauzirano';
+
+  @override
+  String get settingsMatStyle => 'Stil okvira i paspartua';
+
+  @override
+  String get matDarkGallery => 'Tamni galerijski paspartu';
+
+  @override
+  String get matWarmLinen => 'Topli laneni paspartu';
+
+  @override
+  String get matMuseumWhite => 'Muzejski bijeli paspartu';
+
+  @override
+  String get matCharcoalMatte => 'Mat ugalj';
+
+  @override
+  String get matFullBleed => 'Ispuni ekran';
+
+  @override
+  String get settingsDiptych => 'Uspravni diptih';
+
+  @override
+  String get diptychAuto => 'Automatsko uparivanje';
+
+  @override
+  String get diptychOff => 'Jedan okvir';
+
+  @override
+  String get settingsNightDim => 'Večernje zatamnjivanje';
+
+  @override
+  String get dimOff => 'Isključeno';
+
+  @override
+  String get dimAutoDusk => 'Automatski u sumrak';
+
+  @override
+  String get dim70 => 'Blago (70%)';
+
+  @override
+  String get dim45 => 'Noćno (45%)';
+
+  @override
+  String get settingsClock => 'Ambijentalni sat';
+
+  @override
+  String get clockOff => 'Isključen';
+
+  @override
+  String get clockMinimal => 'Minimalistički u uglu';
+
+  @override
+  String get settingsAmbientAudio => 'Ambijentalni zvuk';
+
+  @override
+  String get audioOff => 'Isključen';
+
+  @override
+  String get audioMuseumHush => 'Muzejska tišina';
+
+  @override
+  String get audioGentleRain => 'Lagana kiša';
+
+  @override
+  String get settingsPinArtwork => 'Zadrži trenutno djelo';
+
+  @override
+  String get pinActive => 'Prikvačeno';
+
+  @override
+  String get pinOff => 'Automatska izmjena';
+
+  @override
+  String get settingsAspectFilter => 'Prilagođavanje ekranu';
+
+  @override
+  String get aspectAll => 'Sva djela';
+
+  @override
+  String get aspectWidescreen => 'Samo preko cijelog ekrana (16:9)';
+
+  @override
+  String get settingsLocationPill => 'Oznaka mjesta na pejzažima';
+
+  @override
+  String get locationAlways => 'Uvijek na pejzažima';
+
+  @override
+  String get locationFade15s => 'Sakrij nakon 15 s';
+
+  @override
+  String get locationOff => 'Isključena';
+
+  @override
+  String get settingsLanguage => 'Jezik';
+
+  @override
+  String get languageAuto => 'Zadano u sistemu';
+
+  @override
+  String get languageEn => 'English';
+
+  @override
+  String get languageKo => '한국어';
+
+  @override
+  String get languageEs => 'Español';
+
+  @override
+  String get languageFr => 'Français';
+
+  @override
+  String get languageDe => 'Deutsch';
+
+  @override
+  String get languageJa => '日本語';
+
+  @override
+  String get languagePt => 'Português';
+
+  @override
+  String get languageZh => '中文';
+
+  @override
+  String get settingsResetTaste => 'Resetuj profil ukusa';
+
+  @override
+  String get settingsResetTasteDesc =>
+      'Briše omiljena djela, skrivena djela i naučene postavke';
+
+  @override
+  String get settingsResetConfirm => 'Resetuj sada';
+
+  @override
+  String get paletteWarmEarth => 'Topla zemlja i oker';
+
+  @override
+  String get paletteDeepBlues => 'Duboko plavo i nokturno';
+
+  @override
+  String get paletteMutedNeutrals => 'Prigušeni neutralni i kamen';
+
+  @override
+  String get paletteLushGreens => 'Raskošno zeleno i lišće';
+
+  @override
+  String get paletteBoldVivid => 'Snažne i žive boje';
+
+  @override
+  String get paletteMonochromeInk => 'Monohrom i tuš';
+
+  @override
+  String get exhIconicMasterpieces => 'Ikonična remek-djela';
+
+  @override
+  String get exhEdoRainMist => 'Kiša i magla perioda Edo';
+
+  @override
+  String get exhParksGoldenHour => 'Nacionalni parkovi u zlatnom satu';
+
+  @override
+  String get exhQuietDutchInteriors => 'Tihi holandski enterijeri';
+
+  @override
+  String get exhGreatSeascapes => 'Velike marine';
+
+  @override
+  String get exhNightCandlelight => 'Noć i svjetlost svijeća';
+
+  @override
+  String get exhBotanicalPlates => 'Botaničke ilustracije';
+
+  @override
+  String get exhModernAbstraction => 'Moderna i geometrijska apstrakcija';
+
+  @override
+  String get exhSacredArchitecture => 'Sakralna i historijska arhitektura';
+
+  @override
+  String get exhGlobalPortraits => 'Portreti kroz stoljeća';
+
+  @override
+  String get exhWinterSnow => 'Zima i tihi snijeg';
+
+  @override
+  String get exhAutumnGold => 'Jesensko zlato';
+
+  @override
+  String get remoteTitle => 'Upravljajte sa telefona';
+
+  @override
+  String get remoteSubtitle =>
+      'Pregledajte, pretražujte i šaljite djela na ovaj televizor — bez računa i aplikacije.';
+
+  @override
+  String get remoteCodeLabel => 'Kod za uparivanje';
+
+  @override
+  String get remoteScanHint =>
+      'Skenirajte QR kod ili otvorite artcommonstv.rabblelabs.com/remote';
+
+  @override
+  String get remoteConnected => 'Uparivanje aktivno — čeka se telefon';
+
+  @override
+  String get remoteDisconnected => 'Nije upareno';
+
+  @override
+  String get remoteNewCode => 'Novi kod';
+
+  @override
+  String get remoteDisconnect => 'Prekini vezu';
+
+  @override
+  String get placardTitle => 'Podaci o djelu';
+
+  @override
+  String get placardArtist => 'Umjetnik';
+
+  @override
+  String get placardYear => 'Datum';
+
+  @override
+  String get placardMedium => 'Tehnika';
+
+  @override
+  String get placardLocation => 'Prikazano mjesto';
+
+  @override
+  String get placardInstitution => 'Zbirka';
+
+  @override
+  String get placardCc0Badge => 'CC0 Javno vlasništvo';
+
+  @override
+  String get placardPdBadge => 'Javno vlasništvo';
+
+  @override
+  String get placardQrHint => 'Skenirajte za originalni izvor i autorstvo';
+
+  @override
+  String get placardOpenSource => 'Više informacija i izvor';
+
+  @override
+  String get placardLike => 'Dodaj u omiljeno';
+
+  @override
+  String get placardLiked => 'U omiljenom';
+
+  @override
+  String get placardLessLikeThis => 'Manje sličnih';
+
+  @override
+  String get placardClose => 'Zatvori';
+
+  @override
+  String get placardDiptychLeft => 'Lijevo djelo';
+
+  @override
+  String get placardDiptychRight => 'Desno djelo';
+
+  @override
+  String get hintOkInfo => 'OK: Podaci o djelu';
+
+  @override
+  String get hintDownMenu => 'Dolje: Zbirke i postavke';
+
+  @override
+  String get hintPrev => 'Prethodno';
+
+  @override
+  String get hintNext => 'Sljedeće';
+
+  @override
+  String get toastFavorited => 'Sačuvano u omiljeno';
+
+  @override
+  String get toastUnfavorited => 'Uklonjeno iz omiljenog';
+
+  @override
+  String get toastHidden => 'Skriveno iz vaše galerije';
+
+  @override
+  String get toastTasteReset => 'Profil ukusa je resetovan';
+
+  @override
+  String get toastOfflineFallback => 'Prikazuje se ugrađena zbirka Commons';
+
+  @override
+  String get toastPinned => 'Djelo je prikvačeno na zid';
+
+  @override
+  String get toastUnpinned => 'Djelo je otkvačeno — izmjena se nastavlja';
+
+  @override
+  String get toastScreensaverMode => 'Režim galerijskog čuvara ekrana';
+
+  @override
+  String get emptyFavoritesTitle => 'Još nema omiljenih djela';
+
+  @override
+  String get emptyFavoritesBody =>
+      'Pritisnite Gore na daljinskom upravljaču dok gledate bilo koje djelo da biste ga sačuvali u omiljeno.';
+
+  @override
+  String get emptyAllHiddenTitle => 'Nema više djela u ovom prikazu';
+
+  @override
+  String get emptyAllHiddenBody =>
+      'Sakrili ste sva djela u ovoj zbirci. Prebacite se na Za vas ili resetujte profil ukusa da biste ih vratili.';
+
+  @override
+  String get emptyNewToYouTitle => 'Ovdje ste već sve vidjeli';
+
+  @override
+  String get emptyNewToYouBody =>
+      'Svako djelo u ovoj zbirci je već prikazano. Prebacite se na Za vas da ponovo pogledate omiljena i klasična djela.';
+
+  @override
+  String get emptyOfflineTitle => 'Nije moguće učitati djela';
+
+  @override
+  String get emptyOfflineBody =>
+      'Provjerite internet vezu televizora ili pokušajte ponovo učitati ovu zbirku.';
+
+  @override
+  String get emptyActionForYou => 'Nazad na Za vas';
+
+  @override
+  String get emptyActionResetTaste => 'Resetuj profil ukusa';
+
+  @override
+  String get emptyActionRetry => 'Pokušaj ponovo';
+
+  @override
+  String get exitDialogTitle => 'Izaći iz Art Commons TV-a?';
+
+  @override
+  String get exitDialogMessage =>
+      'Vaša omiljena djela i postavke ostaju sačuvani na ovom televizoru.';
+
+  @override
+  String get exitDialogConfirm => 'Izađi';
+
+  @override
+  String get exitDialogCancel => 'Nastavi gledati';
+
+  @override
+  String get aboutTitle => 'O aplikaciji Art Commons TV';
+
+  @override
+  String get aboutBody =>
+      'Art Commons TV je besplatna galerija otvorenog koda bez reklama koja prikazuje umjetnost i fotografiju otvorenog pristupa i u javnom vlasništvu iz muzeja i kulturnih arhiva širom svijeta.';
+
+  @override
+  String get aboutLicenseNote =>
+      'Sva djela su provjereno javno vlasništvo, CC0, Creative Commons (CC-BY / CC-BY-SA / CC-BY-NC) ili nekomercijalni otvoreni pristup muzeja sa punim navođenjem autora i linkovima na izvore. Izvorni kod je licenciran pod Apache-2.0.';
+
+  @override
+  String get aboutPrivacyNote =>
+      'Bez servera, bez računa, bez praćenja. Vaše postavke ostaju isključivo na ovom televizoru.';
+
+  @override
+  String get catLandscapes => 'Pejzaži';
+
+  @override
+  String get catNationalParks => 'Nacionalni parkovi i divlja priroda';
+
+  @override
+  String get catSeascapes => 'Marine i okeani';
+
+  @override
+  String get catSkiesSunsets => 'Nebo, oblaci i zalasci sunca';
+
+  @override
+  String get catNightNocturnes => 'Noć i nokturni';
+
+  @override
+  String get catImpressionism => 'Impresionizam';
+
+  @override
+  String get catUkiyoE => 'Japanski drvorezi (Ukijo-e)';
+
+  @override
+  String get catEastAsianInk => 'Istočnoazijski tuš i svici';
+
+  @override
+  String get catSouthAsian => 'Južnoazijska i indijska umjetnost';
+
+  @override
+  String get catIslamicPersian => 'Islamska, perzijska i osmanska umjetnost';
+
+  @override
+  String get catLatinAmerican => 'Latinoamerička umjetnost';
+
+  @override
+  String get catAfricanOceanic => 'Afrička i okeanijska umjetnost';
+
+  @override
+  String get catDutchMasters => 'Holandski i flamanski majstori';
+
+  @override
+  String get catRenaissance => 'Renesansa i klasika';
+
+  @override
+  String get catArchitecture => 'Arhitektura i historijski gradovi';
+
+  @override
+  String get catBotanical => 'Botanika i cvijeće';
+
+  @override
+  String get catWildlife => 'Životinje i divlji svijet';
+
+  @override
+  String get catStillLife => 'Mrtva priroda';
+
+  @override
+  String get catAbstractModern =>
+      'Apstraktna, moderna i geometrijska umjetnost';
+
+  @override
+  String get catPortraits => 'Portreti i figure';
+
+  @override
+  String get instMet => 'Muzej umjetnosti Metropolitan (The Met)';
+
+  @override
+  String get instAic => 'Institut za umjetnost u Chicagu';
+
+  @override
+  String get instCma => 'Muzej umjetnosti u Clevelandu';
+
+  @override
+  String get instNga => 'Nacionalna galerija umjetnosti (SAD)';
+
+  @override
+  String get instRijksmuseum => 'Rijksmuseum (Amsterdam)';
+
+  @override
+  String get instNps => 'Služba nacionalnih parkova SAD-a';
+
+  @override
+  String get instLoc => 'Kongresna biblioteka SAD-a';
+
+  @override
+  String get instNpmTaipei => 'Nacionalni dvorski muzej (Taipei)';
+
+  @override
+  String get instPalaceBeijing => 'Dvorski muzej (Peking)';
+
+  @override
+  String get instTnmJapan => 'Nacionalni muzeji u Tokiju i Kyotu';
+
+  @override
+  String get instNmkKorea => 'Nacionalni muzej Koreje';
+
+  @override
+  String get instNmDelhi => 'Nacionalni muzej u New Delhiju';
+
+  @override
+  String get instMiaDoha => 'Muzej islamske umjetnosti i perzijski arhivi';
+
+  @override
+  String get instMunalMexico => 'Museo Nacional de Arte (Meksiko)';
+
+  @override
+  String get instPinacotecaSp => 'Pinacoteca de São Paulo';
+
+  @override
+  String get instMnbaArgentina =>
+      'Nacionalni muzej lijepih umjetnosti (Argentina)';
+
+  @override
+  String get instAucklandArt =>
+      'Umjetnička galerija Auckland i Te Papa (Novi Zeland)';
+
+  @override
+  String get instAfricanCommons => 'Zbirke afričke umjetnosti i baštine';
+
+  @override
+  String get instSmkDenmark => 'SMK — Danska nacionalna galerija';
+
+  @override
+  String get instVamLondon => 'Muzej Victoria i Albert (V&A)';
+
+  @override
+  String get instWikimediaFeatured => 'Istaknuta galerija Wikimedia Commonsa';
+
+  @override
+  String get instHarvardArt => 'Umjetnički muzeji Harvarda';
+
+  @override
+  String get instSmithsonian => 'Smithsonian Open Access';
+
+  @override
+  String get instEuropeana => 'Kulturna baština Europeana';
+
+  @override
+  String get instTepapaNz => 'Te Papa Tongarewa (Novi Zeland)';
+}

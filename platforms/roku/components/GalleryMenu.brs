@@ -35,7 +35,7 @@ sub ShowOverlay(view as String)
         choices.push({action: "nightDim", label: Translate("settings_night_dim") + "  ·  " + Translate(NightDimKey(m.preferences.nightDim))})
         choices.push({action: "clock", label: Translate("settings_clock") + "  ·  " + Translate(ClockModeKey(m.preferences.clockMode))})
         choices.push({action: "rotation", label: Translate("settings_rotation") + "  ·  " + Translate("interval_" + m.preferences.interval.toStr())})
-        choices.push({action: "language", label: Translate("settings_language") + "  ·  " + Translate("language_" + m.preferences.language)})
+        choices.push({action: "language", label: Translate("settings_language") + "  ·  " + LanguageSummaryLabel()})
         if not m.online or m.current = invalid
             choices.push({action: "retry", label: Translate("empty_action_retry")})
         end if
@@ -56,15 +56,18 @@ sub ShowOverlay(view as String)
         end for
     else if view = "categories"
         m.nodes.panelTitle.text = Translate("shelf_categories")
-        if type(m.translations) = "roAssociativeArray" and type(m.translations.categories) = "roAssociativeArray"
-            categories = m.translations.categories[m.preferences.language]
-            if type(categories) = "roAssociativeArray"
-                for each key in categories
-                    value = "cat:" + key
-                    if value = m.feed then focus = choices.count()
-                    choices.push({action: "feed", value: value, label: categories[key]})
-                end for
-            end if
+        catSource = invalid
+        if type(m.enLocalePack) = "roAssociativeArray" and type(m.enLocalePack.categories) = "roAssociativeArray"
+            catSource = m.enLocalePack.categories
+        else if type(m.localePack) = "roAssociativeArray" and type(m.localePack.categories) = "roAssociativeArray"
+            catSource = m.localePack.categories
+        end if
+        if type(catSource) = "roAssociativeArray"
+            for each key in catSource
+                value = "cat:" + key
+                if value = m.feed then focus = choices.count()
+                choices.push({action: "feed", value: value, label: TranslateCategory(key, m.localePack, m.enLocalePack)})
+            end for
         end if
     else if view = "mat"
         m.nodes.panelTitle.text = Translate("settings_mat_style")
@@ -92,9 +95,12 @@ sub ShowOverlay(view as String)
         end for
     else if view = "language"
         m.nodes.panelTitle.text = Translate("settings_language")
-        for each language in ["en", "ko"]
-            if language = m.preferences.language then focus = choices.count()
-            choices.push({action: "locale", value: language, label: Translate("language_" + language)})
+        autoLabel = Translate("language_auto") + " (" + LocaleDisplayName(m.detectedLocale, m.localesMeta) + ")"
+        if m.preferences.localeOverride = invalid then focus = 0
+        choices.push({action: "locale", value: "", label: autoLabel})
+        for each code in AvailableLocales(m.localesMeta)
+            if m.preferences.localeOverride = code then focus = choices.count()
+            choices.push({action: "locale", value: code, label: LocaleDisplayName(code, m.localesMeta)})
         end for
     end if
     m.choices = choices
@@ -142,17 +148,16 @@ function ClockModeKey(mode as String) as String
     return "clock_off"
 end function
 
+function LanguageSummaryLabel() as String
+    if m.preferences.localeOverride = invalid
+        return Translate("language_auto") + " (" + LocaleDisplayName(m.detectedLocale, m.localesMeta) + ")"
+    end if
+    return LocaleDisplayName(m.preferences.language, m.localesMeta)
+end function
+
 function FeedLabel(feed as String) as String
     if Left(feed, 4) = "cat:"
-        slug = Mid(feed, 5)
-        if type(m.translations) = "roAssociativeArray" and type(m.translations.categories) = "roAssociativeArray"
-            langMap = m.translations.categories[m.preferences.language]
-            if type(langMap) = "roAssociativeArray"
-                label = RokuText(langMap[slug])
-                if label <> "" then return label
-            end if
-        end if
-        return slug
+        return TranslateCategory(Mid(feed, 5), m.localePack, m.enLocalePack)
     else if Left(feed, 4) = "exh:"
         return Translate("exh_" + Mid(feed, 5))
     else if Left(feed, 4) = "pal:"
@@ -171,17 +176,11 @@ sub FillPlacard()
     end if
     m.nodes.artByline.text = byline
     m.nodes.artMedium.text = art.medium
-    collection = ""
-    if type(m.translations) = "roAssociativeArray" and type(m.translations.institutions) = "roAssociativeArray"
-        instMap = m.translations.institutions[m.preferences.language]
-        if type(instMap) = "roAssociativeArray" then collection = RokuText(instMap[art.institution_slug])
-    end if
-    if collection = "" then collection = art.source_institution
-    m.nodes.artCollection.text = collection
+    m.nodes.artCollection.text = TranslateInstitution(art.institution_slug, m.localePack, m.enLocalePack, art.source_institution)
     location = ""
     if art.depicted_location <> invalid
         location = RokuText(art.depicted_location[m.preferences.language])
-        if location = "" then location = art.depicted_location.en
+        if location = "" then location = RokuText(art.depicted_location.en)
     end if
     m.nodes.artLocation.text = location
     licenseKey = "placard_pd_badge"
@@ -235,10 +234,7 @@ sub OnMenuChoice(event as Object)
         ChangeRotation(choice.value)
         ShowOverlay("menu")
     else if choice.action = "locale"
-        m.preferences.language = choice.value
-        ApplyLanguage()
-        SavePreferences()
-        if m.current = invalid then ShowArtwork(invalid)
+        ChangeLanguage(choice.value)
         ShowOverlay("menu")
     else if choice.action = "retry"
         CloseOverlay()

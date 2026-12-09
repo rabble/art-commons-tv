@@ -7,6 +7,7 @@ sub Main()
     TestColorPalettes()
     TestCuratedExhibitions()
     TestPresentationAndScreensaver()
+    TestLocaleResolutionAndPacks()
     TestRemote()
     print "Roku gallery fixtures passed"
 end sub
@@ -252,6 +253,105 @@ sub TestPresentationAndScreensaver()
     })
     Assert(staleState.initialArtwork <> invalid and staleState.initialArtwork.id = "aic-77333", "screensaver recovers from stale pin offline")
     Assert(staleState.pinCleared = true and staleState.preferences.pinnedArtworkId = "", "screensaver clears stale pin")
+end sub
+
+sub TestLocaleResolutionAndPacks()
+    meta = ParseJSON(ReadAsciiFile("pkg:/assets/locales-meta.json"))
+    rokuStrings = ParseJSON(ReadAsciiFile("pkg:/assets/strings-roku.json"))
+    Assert(type(meta) = "roAssociativeArray" and type(meta.locales) = "roArray", "loads bundled locales-meta.json")
+    Assert(meta.locales.count() >= 40, "bundled locales-meta.json exposes full locale catalog")
+
+    ' Build a superset meta including nb & fil so alias tests pass both before and after all 75 packs are generated
+    fullLocales = []
+    for each code in meta.locales
+        fullLocales.push(code)
+    end for
+    fullLocales.push("nb")
+    fullLocales.push("fil")
+    fullMeta = {
+        locales: fullLocales
+        rtl_locales: meta.rtl_locales
+        aliases: meta.aliases
+        locale_names: meta.locale_names
+    }
+
+    Assert(ResolveRokuLocale("es_ES", meta) = "es", "resolves es_ES to es")
+    Assert(ResolveRokuLocale("fr_CA", meta) = "fr", "resolves fr_CA to fr")
+    Assert(ResolveRokuLocale("de_DE", meta) = "de", "resolves de_DE to de")
+    Assert(ResolveRokuLocale("pt_BR", meta) = "pt", "resolves pt_BR to pt")
+    Assert(ResolveRokuLocale("it_IT", meta) = "it", "resolves it_IT to it")
+    Assert(ResolveRokuLocale("ja_JP", meta) = "ja", "resolves ja_JP to ja")
+    Assert(ResolveRokuLocale("ko_KR", meta) = "ko", "resolves ko_KR to ko")
+    Assert(ResolveRokuLocale("zh_TW", meta) = "zh_TW", "resolves zh_TW to zh_TW")
+    Assert(ResolveRokuLocale("zh_HK", meta) = "zh_TW", "resolves zh_HK alias to zh_TW")
+    Assert(ResolveRokuLocale("zh_MO", meta) = "zh_TW", "resolves zh_MO alias to zh_TW")
+    Assert(ResolveRokuLocale("zh-Hant-TW", meta) = "zh_TW", "resolves zh-Hant-TW BCP-47 script tag to zh_TW")
+    Assert(ResolveRokuLocale("zh_CN", meta) = "zh", "resolves zh_CN alias to zh")
+    Assert(ResolveRokuLocale("zh-Hans-CN", meta) = "zh", "resolves zh-Hans-CN BCP-47 script tag to zh")
+    Assert(ResolveRokuLocale("ar_AE", meta) = "ar", "resolves ar_AE to ar")
+    Assert(ResolveRokuLocale("hi_IN", meta) = "hi", "resolves hi_IN to hi")
+    Assert(ResolveRokuLocale("iw_IL", meta) = "he", "resolves legacy iw_IL alias to he")
+    Assert(ResolveRokuLocale("in_ID", meta) = "id", "resolves legacy in_ID alias to id")
+    Assert(ResolveRokuLocale("no_NO", fullMeta) = "nb", "resolves no_NO alias to nb")
+    Assert(ResolveRokuLocale("nn_NO", fullMeta) = "nb", "resolves nn_NO alias to nb")
+    Assert(ResolveRokuLocale("tl_PH", fullMeta) = "fil", "resolves tl_PH alias to fil")
+    Assert(ResolveRokuLocale("en_US.UTF-8", meta) = "en", "strips encoding suffix from en_US.UTF-8")
+    Assert(ResolveRokuLocale("de_DE@euro", meta) = "de", "strips modifier suffix from de_DE@euro")
+    Assert(ResolveRokuLocale("xx_ZZ", meta) = "en", "falls back unsupported xx_ZZ to en")
+    Assert(ResolveRokuLocale("", meta) = "en", "falls back empty tag to en")
+    Assert(ResolveRokuLocale(invalid, meta) = "en", "falls back invalid tag to en")
+
+    Assert(LocaleDisplayName("ko", meta) = "한국어", "returns native script label for Korean")
+    Assert(LocaleDisplayName("zh_TW", meta) = "繁體中文", "returns native script label for Traditional Chinese")
+    Assert(IsRtlLocale("ar", meta) and IsRtlLocale("he", meta), "identifies RTL locales")
+    Assert(not IsRtlLocale("en", meta) and not IsRtlLocale("es", meta), "identifies LTR locales")
+
+    enPack = LoadLocalePack("en")
+    esPack = LoadLocalePack("es")
+    zhTwPack = LoadLocalePack("zh_TW")
+    missingPack = LoadLocalePack("xx_nonexistent")
+    Assert(type(enPack) = "roAssociativeArray", "loads English locale pack")
+    Assert(type(esPack) = "roAssociativeArray", "loads Spanish locale pack")
+    Assert(type(zhTwPack) = "roAssociativeArray", "loads Traditional Chinese locale pack")
+    Assert(missingPack = invalid, "missing locale pack returns invalid cleanly")
+
+    Assert(TranslateUI("feed_for_you", esPack, enPack, rokuStrings, "es") = "Para ti", "translates UI from loaded locale pack")
+    Assert(TranslateUI("settings_language", zhTwPack, enPack, rokuStrings, "zh_TW") <> "Language", "translates UI for zh_TW")
+    Assert(TranslateUI("loading_artwork", esPack, enPack, rokuStrings, "es") = "Loading artwork…", "falls back Roku-only key to strings-roku.json en")
+    Assert(TranslateUI("loading_artwork", invalid, enPack, rokuStrings, "ko") = "작품을 불러오는 중…", "uses Korean strings-roku.json for Roku-only key")
+    Assert(TranslateUI("feed_for_you", {ui: {}}, enPack, rokuStrings, "es") = "For You", "falls back missing UI key to English pack")
+    Assert(TranslateCategory("landscapes", esPack, enPack) = "Paisajes", "translates category from loaded locale pack")
+    Assert(TranslateCategory("landscapes", {categories: {}}, enPack) = "Landscapes", "falls back missing category to English pack")
+    Assert(TranslateInstitution("met", esPack, enPack, "Fallback Met") = "Museo Metropolitano de Arte (The Met)", "translates institution from loaded locale pack")
+    Assert(TranslateInstitution("met", {institutions: {}}, enPack, "Fallback Met") = "The Metropolitan Museum of Art", "falls back missing institution to English pack")
+    Assert(TranslateInstitution("unknown_museum", esPack, enPack, "Fallback Met") = "Fallback Met", "falls back unknown institution to source_institution")
+
+    autoPrefs = GalleryPreferences(invalid, "es_ES", meta)
+    Assert(autoPrefs.localeOverride = invalid and autoPrefs.language = "es", "auto-detects TV OS locale when localeOverride is unset")
+
+    overridePrefs = GalleryPreferences({interval: 60, localeOverride: "ja"}, "es_ES", meta)
+    Assert(overridePrefs.localeOverride = "ja" and overridePrefs.language = "ja", "applies explicit localeOverride over systemLocale")
+    roundTripped = GalleryPreferences(ParseJSON(FormatJSON(overridePrefs)), "es_ES", meta)
+    Assert(roundTripped.localeOverride = "ja" and roundTripped.language = "ja", "persists localeOverride across JSON round-trip")
+
+    overridePrefs.localeOverride = invalid
+    overridePrefs.language = "es"
+    autoRoundTrip = GalleryPreferences(ParseJSON(FormatJSON(overridePrefs)), "fr_CA", meta)
+    Assert(autoRoundTrip.localeOverride = invalid and autoRoundTrip.language = "fr", "persists System Default Auto and follows TV OS locale")
+
+    repairedOverride = GalleryPreferences({localeOverride: "xx_ZZ"}, "de_DE", meta)
+    Assert(repairedOverride.localeOverride = invalid and repairedOverride.language = "de", "repairs invalid localeOverride back to detected OS locale")
+
+    payload = ParseJSON(ReadAsciiFile("pkg:/assets/starter-catalog.json"))
+    localizedStartup = BuildStartupState({
+        catalog: payload
+        offline: {"aic-77333": true}
+        localesMeta: meta
+        systemLocale: "pt_BR"
+        saved: invalid
+    })
+    Assert(localizedStartup.detectedLocale = "pt" and localizedStartup.preferences.language = "pt", "BuildStartupState auto-detects Roku OS locale")
+    Assert(localizedStartup.preferences.localeOverride = invalid, "BuildStartupState defaults localeOverride to invalid (System Default)")
 end sub
 
 sub TestRemote()
