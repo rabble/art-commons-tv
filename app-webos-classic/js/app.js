@@ -11,6 +11,15 @@
   var VALID_NIGHT_DIMS = ['off', 'autoDusk', 'dim70', 'dim45'];
   var VALID_CLOCK_MODES = ['off', 'minimal'];
   var VALID_AMBIENT_AUDIO = ['off', 'museum_hush', 'gentle_rain'];
+  var VALID_LOCALES = ['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh'];
+  var PALETTE_SLUGS = [
+    'warm_earth',
+    'deep_blues',
+    'muted_neutrals',
+    'lush_greens',
+    'bold_vivid',
+    'monochrome_ink',
+  ];
   var CATEGORY_SLUGS = [
     'landscapes',
     'national_parks',
@@ -79,6 +88,12 @@
   var TVPlatform = window.CommonsTVPlatform;
   var DiptychModule = window.CommonsDiptych || null;
   var AmbientAudioModule = window.CommonsAmbientAudio || null;
+  var PalettesModule = window.CommonsPalettes || null;
+  var ExhibitionsList = Array.isArray(window.COMMONS_EXHIBITIONS) ? window.COMMONS_EXHIBITIONS : [];
+  var RemotePairModule = window.CommonsRemotePair || null;
+  var REMOTE_API_BASE = (typeof window.COMMONS_CDN_BASE_URL === 'string' && window.COMMONS_CDN_BASE_URL.trim().length > 0)
+    ? window.COMMONS_CDN_BASE_URL.trim().replace(/\/+$/, '')
+    : 'https://media.artcommonstv.rabblelabs.com';
 
   var KEY_LEFT = 37;
   var KEY_UP = 38;
@@ -253,7 +268,7 @@
         ? json.location_pill_mode
         : defaults.locationPillMode;
       var locOv = typeof json.locale_override === 'string' &&
-        (json.locale_override === 'en' || json.locale_override === 'ko')
+        VALID_LOCALES.indexOf(json.locale_override) !== -1
         ? json.locale_override
         : null;
       var feed = typeof json.active_feed_id === 'string' &&
@@ -324,7 +339,8 @@
   }
 
   function getActiveLang() {
-    if (state.settings.localeOverride === 'en' || state.settings.localeOverride === 'ko') {
+    if (typeof state.settings.localeOverride === 'string' &&
+      VALID_LOCALES.indexOf(state.settings.localeOverride) !== -1) {
       return state.settings.localeOverride;
     }
     return state.detectedLang;
@@ -1646,6 +1662,53 @@
     if (typeof feedId === 'string' && feedId.indexOf('inst:') === 0) {
       return art.institution_slug === feedId.substring(5);
     }
+    if (typeof feedId === 'string' && feedId.indexOf('pal:') === 0) {
+      var palSlug = feedId.substring(4);
+      var artPal = (typeof art.palette === 'string' && art.palette.length > 0)
+        ? art.palette
+        : (PalettesModule && typeof PalettesModule.classifyPalette === 'function'
+          ? PalettesModule.classifyPalette(art.dominant_hex)
+          : 'muted_neutrals');
+      return artPal === palSlug;
+    }
+    if (typeof feedId === 'string' && feedId.indexOf('exh:') === 0) {
+      var exhSlug = feedId.substring(4);
+      for (var ei = 0; ei < ExhibitionsList.length; ei += 1) {
+        var exh = ExhibitionsList[ei];
+        if (!exh || exh.slug !== exhSlug || !exh.filter) continue;
+        var flt = exh.filter;
+        if (Array.isArray(flt.categories) && flt.categories.length > 0) {
+          var cats = Array.isArray(art.categories) ? art.categories : [];
+          var catHit = false;
+          for (var ci = 0; ci < flt.categories.length; ci += 1) {
+            if (cats.indexOf(flt.categories[ci]) !== -1) { catHit = true; break; }
+          }
+          if (!catHit) return false;
+        }
+        if (Array.isArray(flt.institutions) && flt.institutions.length > 0) {
+          if (flt.institutions.indexOf(art.institution_slug) === -1) return false;
+        }
+        if (Array.isArray(flt.palettes) && flt.palettes.length > 0) {
+          var ap = (typeof art.palette === 'string' && art.palette.length > 0)
+            ? art.palette
+            : (PalettesModule && typeof PalettesModule.classifyPalette === 'function'
+              ? PalettesModule.classifyPalette(art.dominant_hex)
+              : 'muted_neutrals');
+          if (flt.palettes.indexOf(ap) === -1) return false;
+        }
+        if (Array.isArray(flt.tags) && flt.tags.length > 0) {
+          var hay = ((art.title || '') + ' ' + (art.artist || '') + ' ' + (art.medium || '') + ' ' +
+            (Array.isArray(art.tags) ? art.tags.join(' ') : '')).toLowerCase();
+          var tagHit = false;
+          for (var ti = 0; ti < flt.tags.length; ti += 1) {
+            if (hay.indexOf(String(flt.tags[ti]).toLowerCase()) !== -1) { tagHit = true; break; }
+          }
+          if (!tagHit) return false;
+        }
+        return true;
+      }
+      return false;
+    }
     return false;
   }
 
@@ -2409,6 +2472,16 @@
       setChipSelected(shelfChipsById['feed-' + id], feedId === id);
     });
 
+    ExhibitionsList.forEach(function (exh) {
+      var exhFeedId = 'exh:' + exh.slug;
+      setChipSelected(shelfChipsById['feed-' + exhFeedId], feedId === exhFeedId);
+    });
+
+    PALETTE_SLUGS.forEach(function (slug) {
+      var palFeedId = 'pal:' + slug;
+      setChipSelected(shelfChipsById['feed-' + palFeedId], feedId === palFeedId);
+    });
+
     CATEGORY_SLUGS.forEach(function (slug) {
       var fid = 'feed-cat:' + slug;
       var btn = shelfChipsById[fid];
@@ -2495,8 +2568,9 @@
     });
 
     setChipSelected(shelfChipsById['lang-auto'], state.settings.localeOverride === null);
-    setChipSelected(shelfChipsById['lang-en'], state.settings.localeOverride === 'en');
-    setChipSelected(shelfChipsById['lang-ko'], state.settings.localeOverride === 'ko');
+    VALID_LOCALES.forEach(function (code) {
+      setChipSelected(shelfChipsById['lang-' + code], state.settings.localeOverride === code);
+    });
 
     focusById(shelfOverlayEl, preserveFocusId || defaultShelfFocusId());
   }
@@ -2604,6 +2678,49 @@
     });
     feedsSec.appendChild(feedsWrap);
     scroll.appendChild(feedsSec);
+
+    // 1b. Curated Exhibitions
+    if (ExhibitionsList.length > 0) {
+      var exhSec = makeSection('shelf_exhibitions');
+      var exhWrap = document.createElement('div');
+      exhWrap.className = 'chip-wrap';
+      ExhibitionsList.forEach(function (exh) {
+        var exhFeedId = 'exh:' + exh.slug;
+        exhWrap.appendChild(
+          makeShelfChip({
+            label: t(exh.title_key || ('exh_' + exh.slug)),
+            icon: 'sparkle',
+            selected: state.settings.activeFeedId === exhFeedId,
+            focusId: 'feed-' + exhFeedId,
+            onClick: function () {
+              selectFeed(exhFeedId);
+            },
+          })
+        );
+      });
+      exhSec.appendChild(exhWrap);
+      scroll.appendChild(exhSec);
+    }
+
+    // 1c. Color Palettes
+    var palSec = makeSection('shelf_palettes');
+    var palWrap = document.createElement('div');
+    palWrap.className = 'chip-wrap';
+    PALETTE_SLUGS.forEach(function (slug) {
+      var palFeedId = 'pal:' + slug;
+      palWrap.appendChild(
+        makeShelfChip({
+          label: t('palette_' + slug),
+          selected: state.settings.activeFeedId === palFeedId,
+          focusId: 'feed-' + palFeedId,
+          onClick: function () {
+            selectFeed(palFeedId);
+          },
+        })
+      );
+    });
+    palSec.appendChild(palWrap);
+    scroll.appendChild(palSec);
 
     // 2. 16 Categories (multi-select)
     var selectedCategories = TasteEngineModule.parseSelectedCategories(
@@ -2855,11 +2972,11 @@
     });
 
     addSettingGroup('settings_language', function (wrap) {
-      [
-        { val: null, label: t('language_auto'), fid: 'lang-auto' },
-        { val: 'en', label: t('language_en'), fid: 'lang-en' },
-        { val: 'ko', label: t('language_ko'), fid: 'lang-ko' },
-      ].forEach(function (opt) {
+      var langOpts = [{ val: null, label: t('language_auto'), fid: 'lang-auto' }];
+      VALID_LOCALES.forEach(function (code) {
+        langOpts.push({ val: code, label: t('language_' + code), fid: 'lang-' + code });
+      });
+      langOpts.forEach(function (opt) {
         wrap.appendChild(
           makeShelfChip({
             label: opt.label,
@@ -2901,6 +3018,67 @@
 
     scroll.appendChild(settingsSec);
 
+    // 4b. Phone Remote (Accountless Pairing)
+    if (RemotePairModule) {
+      var remoteSec = makeSection('shelf_remote');
+      var remoteBox = document.createElement('div');
+      remoteBox.className = 'remote-pair-box';
+      var remoteInfo = document.createElement('div');
+      remoteInfo.className = 'remote-pair-info';
+      var remoteSub = document.createElement('p');
+      remoteSub.className = 'about-body';
+      remoteSub.textContent = t('remote_subtitle');
+      remoteInfo.appendChild(remoteSub);
+
+      var pairState = RemotePairModule.getState ? RemotePairModule.getState() : { active: false, code: null };
+      var statusEl = document.createElement('div');
+      statusEl.className = 'remote-pair-status';
+      if (pairState && pairState.active && pairState.code) {
+        statusEl.textContent = t('remote_code_label') + ': ' + pairState.code + ' — ' + t('remote_connected');
+      } else {
+        statusEl.textContent = t('remote_disconnected');
+      }
+      remoteInfo.appendChild(statusEl);
+
+      var remoteActions = document.createElement('div');
+      remoteActions.className = 'chip-wrap';
+      remoteActions.appendChild(
+        makeShelfChip({
+          label: t('remote_new_code'),
+          focusId: 'remote-new-code',
+          onClick: function () {
+            startPhoneRemotePairing();
+          },
+        })
+      );
+      if (pairState && pairState.active) {
+        remoteActions.appendChild(
+          makeShelfChip({
+            label: t('remote_disconnect'),
+            focusId: 'remote-disconnect',
+            onClick: function () {
+              stopPhoneRemotePairing();
+            },
+          })
+        );
+      }
+      remoteInfo.appendChild(remoteActions);
+      remoteBox.appendChild(remoteInfo);
+
+      if (pairState && pairState.active && pairState.remoteUrl && QrModule && typeof QrModule.renderQrSvg === 'function') {
+        var qrWrap = document.createElement('div');
+        qrWrap.className = 'remote-pair-qr';
+        qrWrap.innerHTML = QrModule.renderQrSvg(pairState.remoteUrl, { size: 132 });
+        var qrHint = document.createElement('div');
+        qrHint.className = 'remote-pair-qr-hint';
+        qrHint.textContent = t('remote_scan_hint');
+        qrWrap.appendChild(qrHint);
+        remoteBox.appendChild(qrWrap);
+      }
+      remoteSec.appendChild(remoteBox);
+      scroll.appendChild(remoteSec);
+    }
+
     // 5. About the Commons
     var aboutSec = makeSection('shelf_about');
     var aboutBox = document.createElement('div');
@@ -2930,6 +3108,114 @@
 
     scroll.scrollTop = activeScrollTop;
     focusById(shelfOverlayEl, preserveFocusId || defaultShelfFocusId());
+  }
+
+  function handleRemoteCommand(cmd) {
+    if (!cmd || typeof cmd.type !== 'string') return;
+    var payload = cmd.payload && typeof cmd.payload === 'object' ? cmd.payload : {};
+    if (cmd.type === 'next') {
+      goNext(true);
+      return;
+    }
+    if (cmd.type === 'prev') {
+      goPrevious();
+      return;
+    }
+    if (cmd.type === 'unpin') {
+      if (state.settings.pinnedArtworkId !== null) {
+        updateSettings({ pinnedArtworkId: null });
+        showToast(t('toast_unpinned'));
+      }
+      return;
+    }
+    if (cmd.type === 'pin_artwork' && typeof payload.artwork_id === 'string') {
+      var targetId = payload.artwork_id.trim();
+      if (!targetId) return;
+      var localMatch = findArtworkById(targetId);
+      if (localMatch) {
+        updateSettings({ pinnedArtworkId: localMatch.id });
+        applySelectedArtwork(localMatch, { pushCurrentToHistory: true });
+        showToast(t('toast_pinned'));
+        return;
+      }
+      if (typeof fetch === 'function') {
+        fetch(REMOTE_API_BASE + '/api/artworks?ids=' + encodeURIComponent(targetId))
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) {
+            if (!data || !Array.isArray(data.artworks) || data.artworks.length === 0) return;
+            var art = CatalogModule && typeof CatalogModule.validateArtwork === 'function'
+              ? CatalogModule.validateArtwork(data.artworks[0], REMOTE_API_BASE)
+              : data.artworks[0];
+            if (!art) return;
+            if (state.catalog && Array.isArray(state.catalog.artworks) && !findArtworkById(art.id)) {
+              state.catalog.artworks.push(art);
+            }
+            updateSettings({ pinnedArtworkId: art.id });
+            applySelectedArtwork(art, { pushCurrentToHistory: true });
+            showToast(t('toast_pinned'));
+          })
+          .catch(function () {});
+      }
+      return;
+    }
+    if (cmd.type === 'set_feed' && typeof payload.feed_id === 'string') {
+      selectFeed(payload.feed_id);
+      return;
+    }
+    if (cmd.type === 'set_exhibition' && typeof payload.slug === 'string') {
+      selectFeed('exh:' + payload.slug);
+      return;
+    }
+    if (cmd.type === 'set_palette' && typeof payload.slug === 'string') {
+      selectFeed('pal:' + payload.slug);
+      return;
+    }
+    if (cmd.type === 'set_category' && typeof payload.slug === 'string') {
+      selectFeed('cat:' + payload.slug);
+      return;
+    }
+    if (cmd.type === 'set_settings') {
+      var patch = {};
+      if (VALID_MAT_STYLES.indexOf(payload.mat_style) !== -1) patch.matStyle = payload.mat_style;
+      if (VALID_DIPTYCH_MODES.indexOf(payload.diptych_mode) !== -1) patch.diptychMode = payload.diptych_mode;
+      if (VALID_NIGHT_DIMS.indexOf(payload.night_dim) !== -1) patch.nightDim = payload.night_dim;
+      if (VALID_CLOCK_MODES.indexOf(payload.clock_mode) !== -1) patch.clockMode = payload.clock_mode;
+      if (VALID_AMBIENT_AUDIO.indexOf(payload.ambient_audio) !== -1) patch.ambientAudio = payload.ambient_audio;
+      if (VALID_ASPECT_FILTERS.indexOf(payload.aspect_filter) !== -1) patch.aspectFilter = payload.aspect_filter;
+      if (VALID_ROTATION_CHOICES.indexOf(payload.rotation_seconds) !== -1) patch.rotationSeconds = payload.rotation_seconds;
+      if (Object.keys(patch).length > 0) {
+        updateSettings(patch);
+      }
+    }
+  }
+
+  function startPhoneRemotePairing() {
+    if (!RemotePairModule || typeof RemotePairModule.createSession !== 'function') return;
+    RemotePairModule.stop();
+    RemotePairModule.createSession(REMOTE_API_BASE)
+      .then(function () {
+        RemotePairModule.startPolling(handleRemoteCommand, function () {
+          if (state.showShelf) {
+            renderShelf('remote-new-code');
+          }
+        });
+        if (state.showShelf) {
+          renderShelf('remote-new-code');
+        }
+      })
+      .catch(function () {
+        if (state.showShelf) {
+          renderShelf('remote-new-code');
+        }
+      });
+  }
+
+  function stopPhoneRemotePairing() {
+    if (!RemotePairModule || typeof RemotePairModule.stop !== 'function') return;
+    RemotePairModule.stop();
+    if (state.showShelf) {
+      renderShelf('remote-new-code');
+    }
   }
 
   function openShelf() {

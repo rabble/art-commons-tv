@@ -691,7 +691,7 @@ test('Pin/Hold pauses rotation, toggles via Space/P/Media keys, persists, and re
   const savedAfterUnpin = JSON.parse(storage.getItem(SETTINGS_KEY));
   assert.equal(savedAfterUnpin.pinned_artwork_id, null);
   assert.ok(rebooted.activeRotationTimers().length > 0, 'rotation resumes after unpin');
-  assert.equal(rebooted.element('toast-pill').textContent, 'Resumed gallery rotation');
+  assert.equal(rebooted.element('toast-pill').textContent, 'Artwork unpinned — resuming rotation');
 
   // Press P (80) and Play (415) / Pause (19) also toggle cleanly
   rebooted.sendKey(80, 'p');
@@ -734,17 +734,17 @@ test('Auto-Diptych renders side-by-side 2-frame layout, updates caption & placar
   assert.ok(img1.src && img2.src);
   assert.notEqual(img1.src, img2.src, 'diptych must never show the same artwork twice');
 
-  // Caption shows both Left Frame and Right Frame
+  // Caption shows both Left Work and Right Work
   app.emitRoot('mousemove');
   const captionText = app.element('artwork-caption').textContent;
-  assert.match(captionText, /Left Frame:/);
-  assert.match(captionText, /Right Frame:/);
+  assert.match(captionText, /Left Work:/);
+  assert.match(captionText, /Right Work:/);
 
-  // Placard shows both Left Frame and companion Right Frame + Pin chip
+  // Placard shows both Left Work and companion Right Work + Pin chip
   app.sendKey(13, 'Enter');
   const placardText = app.element('placard-overlay').textContent;
-  assert.match(placardText, /Left Frame/);
-  assert.match(placardText, /Right Frame/);
+  assert.match(placardText, /Left Work/);
+  assert.match(placardText, /Right Work/);
   assert.ok(app.findFocusId('placard-overlay', 'placard-pin'));
   app.sendKey(27, 'Escape');
 

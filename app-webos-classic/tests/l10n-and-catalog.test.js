@@ -126,15 +126,21 @@ test('generated l10n and starter catalog contain complete 8 locales and 20 categ
   assert.equal(validateArtwork(ndArt, 'https://media.artcommonstv.rabblelabs.com'), null);
 });
 
-test('resolveLocale supports ko-KR / ko_KR -> ko and falls back unsupported locales like fr-FR / de-DE -> en', function () {
+test('resolveLocale supports all 8 locales and falls back unsupported locales like sv-SE / pl-PL -> en', function () {
   assert.equal(resolveLocale('ko'), 'ko');
   assert.equal(resolveLocale('ko-KR'), 'ko');
   assert.equal(resolveLocale('ko_KR'), 'ko');
   assert.equal(resolveLocale('KO-kr'), 'ko');
   assert.equal(resolveLocale('en'), 'en');
   assert.equal(resolveLocale('en-US'), 'en');
-  assert.equal(resolveLocale('fr-FR'), 'en');
-  assert.equal(resolveLocale('de-DE'), 'en');
+  assert.equal(resolveLocale('es-MX'), 'es');
+  assert.equal(resolveLocale('fr-FR'), 'fr');
+  assert.equal(resolveLocale('de-DE'), 'de');
+  assert.equal(resolveLocale('ja-JP'), 'ja');
+  assert.equal(resolveLocale('pt-BR'), 'pt');
+  assert.equal(resolveLocale('zh-Hans'), 'zh');
+  assert.equal(resolveLocale('sv-SE'), 'en');
+  assert.equal(resolveLocale('pl-PL'), 'en');
   assert.equal(resolveLocale(''), 'en');
   assert.equal(resolveLocale(null), 'en');
   assert.equal(resolveLocale(undefined), 'en');
@@ -1003,7 +1009,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
     Promise: Promise,
     isFinite: isFinite,
     parseInt: parseInt,
-    navigator: { language: 'fr-FR' },
+    navigator: { language: 'sv-SE' },
     document: mockDoc,
     localStorage: mockStorage,
     Image: function () {
@@ -1073,7 +1079,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
     if (ids['frame-img-b'].onload) ids['frame-img-b'].onload();
   }
 
-  // 1. Boots straight into art in English fallback for fr-FR system locale
+  // 1. Boots straight into art in English fallback for sv-SE unsupported system locale
   assert.equal(mockDoc.title, 'Art Commons TV');
   const firstSrc = ids['frame-img-a'].src || ids['frame-img-b'].src;
   assert.ok(firstSrc.indexOf('https://') === 0);

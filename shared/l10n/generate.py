@@ -10,11 +10,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 STRINGS_PATH = ROOT / "shared/l10n/strings.json"
 STARTER_CATALOG_PATH = ROOT / "shared/catalog/starter-catalog.json"
+EXHIBITIONS_PATH = ROOT / "shared/catalog/exhibitions.json"
+PALETTES_SRC_PATH = ROOT / "shared/catalog/palettes.js"
 
 FLUTTER_L10N_DIR = ROOT / "app-flutter/lib/l10n"
 FLUTTER_CATALOG_PATH = ROOT / "app-flutter/assets/catalog/starter-catalog.json"
 CLASSIC_L10N_PATH = ROOT / "app-webos-classic/js/l10n.generated.js"
 CLASSIC_CATALOG_PATH = ROOT / "app-webos-classic/js/starter-catalog.generated.js"
+CLASSIC_EXHIBITIONS_PATH = ROOT / "app-webos-classic/js/exhibitions.generated.js"
+CLASSIC_PALETTES_PATH = ROOT / "app-webos-classic/js/palettes.js"
 
 
 def to_camel_case(raw_key: str) -> str:
@@ -101,6 +105,19 @@ def main() -> None:
         build_umd_js("COMMONS_STARTER_CATALOG", starter_catalog),
         encoding="utf-8",
     )
+
+    if EXHIBITIONS_PATH.exists():
+        exhibitions = json.loads(EXHIBITIONS_PATH.read_text(encoding="utf-8"))
+        CLASSIC_EXHIBITIONS_PATH.write_text(
+            build_umd_js("COMMONS_EXHIBITIONS", exhibitions),
+            encoding="utf-8",
+        )
+
+    if PALETTES_SRC_PATH.exists():
+        CLASSIC_PALETTES_PATH.write_text(
+            PALETTES_SRC_PATH.read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
 
 
 if __name__ == "__main__":

@@ -65,10 +65,12 @@
     return '';
   }
 
+  var SUPPORTED_LOCALES = new Set(['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh']);
+
   function resolveLocale(tag) {
     var lang = normalizeLangTag(tag);
-    if (lang === 'ko') {
-      return 'ko';
+    if (SUPPORTED_LOCALES.has(lang)) {
+      return lang;
     }
     return 'en';
   }
