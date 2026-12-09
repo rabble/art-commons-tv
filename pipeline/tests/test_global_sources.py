@@ -27,9 +27,12 @@ from commons_pipeline.sources.wikimedia import (
         ("CC BY-SA 4.0", "CC-BY-SA 4.0"),
         ("CC-BY-SA 3.0", "CC-BY-SA 3.0"),
         ("KOGL Type 1", "KOGL Type 1"),
-        ("CC BY-NC 4.0", None),
-        ("CC BY-NC-SA 4.0", None),
+        ("KOGL Type 2", "KOGL Type 2"),
+        ("CC BY-NC 4.0", "CC-BY-NC 4.0"),
+        ("CC BY-NC-SA 4.0", "CC-BY-NC-SA 4.0"),
+        ("Open Non-Commercial", "Open Non-Commercial"),
         ("CC BY-ND 4.0", None),
+        ("CC BY-NC-ND 4.0", None),
         ("In Copyright", None),
         ("All Rights Reserved", None),
         ("Fair use", None),
@@ -144,7 +147,7 @@ def test_wikimedia_page_builder_prefers_official_url_and_uses_2048_thumb_for_tif
     assert work.year == "1072"
 
 
-def test_wikimedia_page_builder_rejects_nc_license() -> None:
+def test_wikimedia_page_builder_rejects_nd_license() -> None:
     spec = WIKIMEDIA_COLLECTIONS["nmk_korea"]
     page = {
         "title": "File:Restricted_Painting.jpg",
@@ -155,11 +158,35 @@ def test_wikimedia_page_builder_rejects_nc_license() -> None:
                 "mime": "image/jpeg",
                 "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Restricted_Painting.jpg",
                 "descriptionurl": "https://commons.wikimedia.org/wiki/File:Restricted_Painting.jpg",
-                "extmetadata": {"LicenseShortName": {"value": "CC BY-NC 4.0"}},
+                "extmetadata": {"LicenseShortName": {"value": "CC BY-ND 4.0"}},
             }
         ],
     }
     assert _build_raw_work_from_page(page, spec) is None
+
+
+def test_vam_record_to_raw_work() -> None:
+    from commons_pipeline.sources.vam import _record_to_raw_work
+
+    rec = {
+        "systemNumber": "O12345",
+        "_primaryTitle": "Landscape in Kashmir",
+        "_primaryMaker": {"name": "Indian Master"},
+        "_primaryDate": "ca. 1780",
+        "_primaryPlace": "India",
+        "objectType": "Painting",
+        "_images": {
+            "imageResolution": "high",
+            "_iiif_image_base_url": "https://framemark.vam.ac.uk/collections/2009CC1809/",
+        },
+    }
+    work = _record_to_raw_work(rec, width=2500, height=1500)
+    assert work is not None
+    assert work.id == "vam-o12345"
+    assert work.institution_slug == "vam_london"
+    assert work.license == "Open Non-Commercial"
+    assert work.source_url == "https://collections.vam.ac.uk/item/O12345/"
+    assert work.image_url == "https://framemark.vam.ac.uk/collections/2009CC1809/full/full/0/default.jpg"
 
 
 def test_smk_item_to_raw_work() -> None:
@@ -209,7 +236,7 @@ def test_aspect_bounds_reject_extreme_ribbons_and_bound_widescreen() -> None:
     assert not is_wall_worthy(ribbon)
 
 
-def test_all_19_institutions_and_20_categories_registered() -> None:
-    assert len(INSTITUTION_SLUGS) == 19
+def test_all_21_institutions_and_20_categories_registered() -> None:
+    assert len(INSTITUTION_SLUGS) == 21
     assert len(CATEGORY_SLUGS) == 20
     assert set(BULK_HARVESTERS.keys()) == set(INSTITUTION_SLUGS)

@@ -248,7 +248,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutLicenseNote =>
-      'All artworks are verified Public Domain, CC0 1.0, or Creative Commons Attribution (CC-BY / CC-BY-SA) with direct source links. Source code is Apache-2.0 licensed.';
+      'All artworks are verified Public Domain, CC0, Creative Commons (CC-BY / CC-BY-SA / CC-BY-NC), or non-commercial museum open access with full credit and source links. Source code is Apache-2.0 licensed.';
 
   @override
   String get aboutPrivacyNote =>
@@ -370,4 +370,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get instSmkDenmark => 'SMK — National Gallery of Denmark';
+
+  @override
+  String get instVamLondon => 'Victoria and Albert Museum (V&A)';
+
+  @override
+  String get instWikimediaFeatured => 'Wikimedia Commons Featured Gallery';
 }

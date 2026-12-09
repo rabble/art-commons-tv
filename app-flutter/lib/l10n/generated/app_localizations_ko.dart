@@ -244,7 +244,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aboutLicenseNote =>
-      '모든 수록 작품은 검증된 퍼블릭 도메인, CC0 1.0 또는 크리에이티브 커먼즈 저작자표시(CC-BY / CC-BY-SA) 라이선스이며 원문 출처를 제공합니다. 앱 소스코드는 Apache-2.0 라이선스입니다.';
+      '모든 수록 작품은 검증된 퍼블릭 도메인, CC0, 크리에이티브 커먼즈(CC-BY / CC-BY-SA / CC-BY-NC) 또는 비영리 공공 박물관 오픈 액세스 작품이며 원문 출처와 저작자 표시를 제공합니다. 앱 소스코드는 Apache-2.0 라이선스입니다.';
 
   @override
   String get aboutPrivacyNote =>
@@ -366,4 +366,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get instSmkDenmark => '덴마크 국립미술관 (SMK)';
+
+  @override
+  String get instVamLondon => '빅토리아 앨버트 박물관 (V&A)';
+
+  @override
+  String get instWikimediaFeatured => '위키미디어 커먼즈 엄선 갤러리';
 }

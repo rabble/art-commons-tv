@@ -452,6 +452,27 @@ def _smk(
     )
 
 
+def _vam(
+    client: httpx.Client,
+    *,
+    limit: int | None = None,
+    cache_dir: Path,
+    prefilter: bool = True,
+    skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
+    **kwargs: Any,
+) -> Iterator[RawWork]:
+    from commons_pipeline.sources.vam import iter_vam_bulk
+
+    yield from harvest(
+        iter_vam_bulk(client, **kwargs),
+        limit=limit,
+        prefilter=prefilter,
+        skip_ids=skip_ids,
+        aspect_only=aspect_only,
+    )
+
+
 def _make_wikimedia_harvester(slug: str) -> Callable[..., Iterator[RawWork]]:
     def _runner(
         client: httpx.Client,
@@ -498,6 +519,8 @@ BULK_HARVESTERS: dict[str, Callable[..., Iterator[RawWork]]] = {
     "auckland_art": _make_wikimedia_harvester("auckland_art"),
     "african_commons": _make_wikimedia_harvester("african_commons"),
     "smk_denmark": _smk,
+    "vam_london": _vam,
+    "wikimedia_featured": _make_wikimedia_harvester("wikimedia_featured"),
 }
 
 

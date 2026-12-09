@@ -30,6 +30,8 @@
     'portraits',
   ];
   var INSTITUTION_SLUGS = [
+    'wikimedia_featured',
+    'vam_london',
     'npm_taipei',
     'palace_beijing',
     'tnm_japan',

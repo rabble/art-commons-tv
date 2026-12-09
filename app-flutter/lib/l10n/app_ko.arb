@@ -77,7 +77,7 @@
   "exitDialogCancel": "계속 감상",
   "aboutTitle": "아트 커먼즈 TV 소개",
   "aboutBody": "아트 커먼즈 TV는 전 세계 공공 미술관과 문화 아카이브의 오픈 액세스 및 퍼블릭 도메인 예술 작품을 무료·무광고로 감상하는 오픈소스 갤러리입니다.",
-  "aboutLicenseNote": "모든 수록 작품은 검증된 퍼블릭 도메인, CC0 1.0 또는 크리에이티브 커먼즈 저작자표시(CC-BY / CC-BY-SA) 라이선스이며 원문 출처를 제공합니다. 앱 소스코드는 Apache-2.0 라이선스입니다.",
+  "aboutLicenseNote": "모든 수록 작품은 검증된 퍼블릭 도메인, CC0, 크리에이티브 커먼즈(CC-BY / CC-BY-SA / CC-BY-NC) 또는 비영리 공공 박물관 오픈 액세스 작품이며 원문 출처와 저작자 표시를 제공합니다. 앱 소스코드는 Apache-2.0 라이선스입니다.",
   "aboutPrivacyNote": "서버도, 계정도, 추적도 없습니다. 모든 취향 데이터는 오직 이 TV 안에만 저장됩니다.",
   "catLandscapes": "풍경화",
   "catNationalParks": "국립공원과 대자연",
@@ -117,5 +117,7 @@
   "instMnbaArgentina": "아르헨티나 국립미술관",
   "instAucklandArt": "오클랜드 미술관 · 테 파파 (뉴질랜드)",
   "instAfricanCommons": "아프리카 미술 · 문화유산 컬렉션",
-  "instSmkDenmark": "덴마크 국립미술관 (SMK)"
+  "instSmkDenmark": "덴마크 국립미술관 (SMK)",
+  "instVamLondon": "빅토리아 앨버트 박물관 (V&A)",
+  "instWikimediaFeatured": "위키미디어 커먼즈 엄선 갤러리"
 }

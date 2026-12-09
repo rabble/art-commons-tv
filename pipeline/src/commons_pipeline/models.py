@@ -82,6 +82,8 @@ INSTITUTION_SLUGS: tuple[str, ...] = (
     "auckland_art",
     "african_commons",
     "smk_denmark",
+    "vam_london",
+    "wikimedia_featured",
 )
 
 INSTITUTION_NAMES: dict[str, str] = {
@@ -104,6 +106,8 @@ INSTITUTION_NAMES: dict[str, str] = {
     "auckland_art": "Auckland Art Gallery & Te Papa (NZ)",
     "african_commons": "African Art & Heritage Collections",
     "smk_denmark": "SMK — National Gallery of Denmark",
+    "vam_london": "Victoria and Albert Museum (V&A)",
+    "wikimedia_featured": "Wikimedia Commons Featured Gallery",
 }
 
 CategorySlug = Literal[
@@ -149,6 +153,8 @@ InstitutionSlug = Literal[
     "auckland_art",
     "african_commons",
     "smk_denmark",
+    "vam_london",
+    "wikimedia_featured",
 ]
 LicenseType = Literal[
     "CC0 1.0",
@@ -157,7 +163,13 @@ LicenseType = Literal[
     "CC-BY 3.0",
     "CC-BY-SA 4.0",
     "CC-BY-SA 3.0",
+    "CC-BY-NC 4.0",
+    "CC-BY-NC 3.0",
+    "CC-BY-NC-SA 4.0",
+    "CC-BY-NC-SA 3.0",
     "KOGL Type 1",
+    "KOGL Type 2",
+    "Open Non-Commercial",
 ]
 AspectClass = Literal["widescreen", "standard", "portrait"]
 MoodType = Literal["warm", "cool", "moody", "bright"]

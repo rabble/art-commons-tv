@@ -66,12 +66,12 @@ function makeSampleArtwork(overrides) {
   return Object.assign(base, overrides || {});
 }
 
-test('generated l10n and starter catalog contain complete en/ko and 20 categories / 19 institutions', function () {
+test('generated l10n and starter catalog contain complete en/ko and 20 categories / 21 institutions', function () {
   assert.deepEqual(l10n.locales, ['en', 'ko']);
   assert.equal(Object.keys(l10n.categories.en).length, 20);
   assert.equal(Object.keys(l10n.categories.ko).length, 20);
-  assert.equal(Object.keys(l10n.institutions.en).length, 19);
-  assert.equal(Object.keys(l10n.institutions.ko).length, 19);
+  assert.equal(Object.keys(l10n.institutions.en).length, 21);
+  assert.equal(Object.keys(l10n.institutions.ko).length, 21);
   assert.equal(l10n.ui.en.app_title, 'Art Commons TV');
   assert.equal(l10n.ui.ko.app_title, '아트 커먼즈 TV');
   assert.equal(l10n.ui.en.categories_clear, 'Clear');
@@ -96,8 +96,18 @@ test('generated l10n and starter catalog contain complete en/ko and 20 categorie
   assert.ok(validated);
   assert.equal(validated.license, 'CC-BY 4.0');
 
-  var ncArt = makeSampleArtwork({ id: 'bad-nc', license: 'CC-BY-NC 4.0' });
-  assert.equal(validateArtwork(ncArt, 'https://media.artcommonstv.rabblelabs.com'), null);
+  var ccByNcArt = makeSampleArtwork({
+    id: 'vam-o123',
+    institution_slug: 'vam_london',
+    license: 'CC-BY-NC 4.0',
+    categories: ['south_asian'],
+  });
+  var validatedNc = validateArtwork(ccByNcArt, 'https://media.artcommonstv.rabblelabs.com');
+  assert.ok(validatedNc);
+  assert.equal(validatedNc.license, 'CC-BY-NC 4.0');
+
+  var ndArt = makeSampleArtwork({ id: 'bad-nd', license: 'CC-BY-ND 4.0' });
+  assert.equal(validateArtwork(ndArt, 'https://media.artcommonstv.rabblelabs.com'), null);
 });
 
 test('resolveLocale supports ko-KR / ko_KR -> ko and falls back unsupported locales like fr-FR / de-DE -> en', function () {

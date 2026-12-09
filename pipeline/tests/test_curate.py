@@ -115,7 +115,11 @@ def test_is_wall_worthy_rejects_artifacts_and_low_res():
     assert is_wall_worthy(_make_work(width=1200, height=800)) is False
     assert is_wall_worthy(_make_work(width=0, height=0)) is False
     assert is_wall_worthy(_make_work(license="In Copyright")) is False
-    assert is_wall_worthy(_make_work(license="CC BY-NC 4.0")) is False
+    assert is_wall_worthy(_make_work(license="CC BY-ND 4.0")) is False
+    assert is_wall_worthy(_make_work(license="CC BY-NC-ND 4.0")) is False
+    assert is_wall_worthy(_make_work(license="CC BY-NC 4.0")) is True
+    assert is_wall_worthy(_make_work(license="CC BY-NC-SA 4.0")) is True
+    assert is_wall_worthy(_make_work(license="Open Non-Commercial")) is True
     assert is_wall_worthy(_make_work(license="")) is False
     assert is_wall_worthy(_make_work(image_url="http://example.com/a.jpg")) is False
     assert is_wall_worthy(_make_work(image_url="")) is False

@@ -43,6 +43,8 @@ EXPECTED_INSTITUTIONS = CORE_STARTER_INSTITUTIONS | {
     "auckland_art",
     "african_commons",
     "smk_denmark",
+    "vam_london",
+    "wikimedia_featured",
 }
 EXPECTED_LICENSES = {
     "CC0 1.0",
@@ -51,7 +53,13 @@ EXPECTED_LICENSES = {
     "CC-BY 3.0",
     "CC-BY-SA 4.0",
     "CC-BY-SA 3.0",
+    "CC-BY-NC 4.0",
+    "CC-BY-NC 3.0",
+    "CC-BY-NC-SA 4.0",
+    "CC-BY-NC-SA 3.0",
     "KOGL Type 1",
+    "KOGL Type 2",
+    "Open Non-Commercial",
 }
 REQUIRED_ARTWORK_FIELDS = {
     "id",
@@ -244,7 +252,7 @@ def test_generator_emits_arb_and_classic_bundles():
                 "const cat = require('./app-webos-classic/js/starter-catalog.generated.js');"
                 "assert.ok(l10n.ui && l10n.ui.en && l10n.ui.ko);"
                 "assert.equal(Object.keys(l10n.categories.en).length, 20);"
-                "assert.equal(Object.keys(l10n.institutions.en).length, 19);"
+                "assert.equal(Object.keys(l10n.institutions.en).length, 21);"
                 f"assert.equal(cat.artworks.length, {len(starter_json['artworks'])});"
             ),
         ],

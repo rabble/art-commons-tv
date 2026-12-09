@@ -48,7 +48,13 @@ class Artwork {
     'CC-BY 3.0',
     'CC-BY-SA 4.0',
     'CC-BY-SA 3.0',
+    'CC-BY-NC 4.0',
+    'CC-BY-NC 3.0',
+    'CC-BY-NC-SA 4.0',
+    'CC-BY-NC-SA 3.0',
     'KOGL Type 1',
+    'KOGL Type 2',
+    'Open Non-Commercial',
   };
   static const Set<String> validAspectClasses = {
     'widescreen',
@@ -58,6 +64,8 @@ class Artwork {
   static const Set<String> validMoods = {'warm', 'cool', 'moody', 'bright'};
   static final RegExp _hexColorPattern = RegExp(r'^#[0-9a-fA-F]{6}$');
   static const Set<String> validInstitutionSlugs = {
+    'wikimedia_featured',
+    'vam_london',
     'npm_taipei',
     'palace_beijing',
     'tnm_japan',

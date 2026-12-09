@@ -40,26 +40,44 @@ ALLOWED_LICENSES: frozenset[str] = frozenset(
         "cc-by-sa 3.0",
         "cc by-sa 3.0",
         "cc-by-sa-3.0",
+        "cc-by-nc 4.0",
+        "cc by-nc 4.0",
+        "cc-by-nc-4.0",
+        "cc-by-nc 3.0",
+        "cc by-nc 3.0",
+        "cc-by-nc-3.0",
+        "cc-by-nc-sa 4.0",
+        "cc by-nc-sa 4.0",
+        "cc-by-nc-sa-4.0",
+        "cc-by-nc-sa 3.0",
+        "cc by-nc-sa 3.0",
+        "cc-by-nc-sa-3.0",
         "kogl type 1",
+        "kogl type 2",
+        "open non-commercial",
     }
 )
 
 
 def normalize_license(raw: str | None) -> str | None:
-    """Map raw museum/Commons license strings to a canonical permissive license, or None."""
+    """Map raw museum/Commons license strings to a canonical non-commercial/open license, or None.
+
+    Allows Public Domain, CC0, CC-BY(-SA), CC-BY-NC(-SA), KOGL Types 1-2, and explicit
+    museum Open Non-Commercial terms (for this free, ad-free nonprofit gallery with full credit).
+    Still strictly rejects NoDerivatives (-ND), All Rights Reserved, In Copyright, and Fair Use.
+    """
     if not raw or not isinstance(raw, str):
         return None
     s = re.sub(r"\s+", " ", raw).strip().lower()
     if not s:
         return None
-    # Strictly reject NonCommercial, NoDerivatives, fair use, or restricted rights.
     if re.search(
-        r"(?:\bnc\b|by-nc|non[\s-]?commercial|\bnd\b|by-nd|no[\s-]?deriv|"
+        r"(?:\bnd\b|by-nd|nc-nd|no[\s-]?deriv|"
         r"all\s+rights\s+reserved|in\s+copyright|copyrighted|fair\s+use|restricted)",
         s,
     ):
         return None
-    if "cc0" in s or "zero" in s and "creative commons" in s:
+    if "cc0" in s or ("zero" in s and "creative commons" in s):
         return "CC0 1.0"
     if (
         "public domain" in s
@@ -68,8 +86,25 @@ def normalize_license(raw: str | None) -> str | None:
         or "no known copyright" in s
     ):
         return "Public Domain"
-    if "kogl" in s and ("1" in s or "type 1" in s):
-        return "KOGL Type 1"
+    if "open non-commercial" in s or "open noncommercial" in s:
+        return "Open Non-Commercial"
+    if "kogl" in s:
+        if "type 2" in s or " 2" in s or "2유형" in s:
+            return "KOGL Type 2"
+        if "type 1" in s or " 1" in s or "1유형" in s:
+            return "KOGL Type 1"
+    if re.search(r"cc[\s-]?by[\s-]?nc[\s-]?sa", s):
+        if "4.0" in s or "4" in s:
+            return "CC-BY-NC-SA 4.0"
+        if any(v in s for v in ("3.0", "2.5", "2.0", "1.0")):
+            return "CC-BY-NC-SA 3.0"
+        return "CC-BY-NC-SA 4.0"
+    if re.search(r"cc[\s-]?by[\s-]?nc\b", s):
+        if "4.0" in s or "4" in s:
+            return "CC-BY-NC 4.0"
+        if any(v in s for v in ("3.0", "2.5", "2.0", "1.0")):
+            return "CC-BY-NC 3.0"
+        return "CC-BY-NC 4.0"
     if re.search(r"cc[\s-]?by[\s-]?sa", s):
         if "4.0" in s or "4" in s:
             return "CC-BY-SA 4.0"
@@ -138,7 +173,7 @@ _PICTURE_MEDIUM_OR_TYPE_RE = re.compile(
 _RESTRICTED_NOTICE_RE = re.compile(
     r"\b("
     r"in\s+copyright|all\s+rights\s+reserved|copyrighted|permission\s+required|"
-    r"restricted|cc[\s-]+by-nc|cc[\s-]+by-nd|by-nc|by-nd|non-commercial"
+    r"restricted|cc[\s-]+by-nd|by-nd|nc-nd"
     r")\b",
     re.IGNORECASE,
 )

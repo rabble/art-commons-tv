@@ -21,7 +21,13 @@
     'CC-BY 3.0',
     'CC-BY-SA 4.0',
     'CC-BY-SA 3.0',
+    'CC-BY-NC 4.0',
+    'CC-BY-NC 3.0',
+    'CC-BY-NC-SA 4.0',
+    'CC-BY-NC-SA 3.0',
     'KOGL Type 1',
+    'KOGL Type 2',
+    'Open Non-Commercial',
   ]);
   var VALID_ASPECT_CLASSES = new Set(['widescreen', 'standard', 'portrait']);
   var VALID_MOODS = new Set(['warm', 'cool', 'moody', 'bright']);

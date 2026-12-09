@@ -159,7 +159,7 @@ def test_harvest_dedupes_gates_license_and_wall_worthiness_and_caps() -> None:
         for work in [
             _work("met-1"),
             _work("met-1"),
-            _work("met-2", license="CC BY-NC 4.0"),
+            _work("met-2", license="CC BY-ND 4.0"),
             _work("met-3", object_type="Coin", medium="Gold"),
             _work("met-4", license="Public Domain"),
             _work("met-5"),

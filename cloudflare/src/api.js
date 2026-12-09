@@ -23,6 +23,7 @@ export const INSTITUTION_SLUGS = new Set([
   'npm_taipei', 'palace_beijing', 'tnm_japan', 'nmk_korea', 'nm_delhi',
   'mia_doha', 'munal_mexico', 'pinacoteca_sp', 'mnba_argentina',
   'auckland_art', 'african_commons', 'smk_denmark',
+  'vam_london', 'wikimedia_featured',
 ]);
 
 export const ASPECT_CLASSES = new Set(['widescreen', 'standard', 'portrait']);

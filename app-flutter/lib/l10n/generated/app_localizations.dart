@@ -563,7 +563,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutLicenseNote.
   ///
   /// In en, this message translates to:
-  /// **'All artworks are verified Public Domain, CC0 1.0, or Creative Commons Attribution (CC-BY / CC-BY-SA) with direct source links. Source code is Apache-2.0 licensed.'**
+  /// **'All artworks are verified Public Domain, CC0, Creative Commons (CC-BY / CC-BY-SA / CC-BY-NC), or non-commercial museum open access with full credit and source links. Source code is Apache-2.0 licensed.'**
   String get aboutLicenseNote;
 
   /// No description provided for @aboutPrivacyNote.
@@ -805,6 +805,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SMK — National Gallery of Denmark'**
   String get instSmkDenmark;
+
+  /// No description provided for @instVamLondon.
+  ///
+  /// In en, this message translates to:
+  /// **'Victoria and Albert Museum (V&A)'**
+  String get instVamLondon;
+
+  /// No description provided for @instWikimediaFeatured.
+  ///
+  /// In en, this message translates to:
+  /// **'Wikimedia Commons Featured Gallery'**
+  String get instWikimediaFeatured;
 }
 
 class _AppLocalizationsDelegate

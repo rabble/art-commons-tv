@@ -72,6 +72,7 @@ def fetch_all_sources(
     from commons_pipeline.sources.nga import fetch_nga
     from commons_pipeline.sources.rijksmuseum import fetch_rijksmuseum
     from commons_pipeline.sources.smk import fetch_smk
+    from commons_pipeline.sources.vam import fetch_vam
     from commons_pipeline.sources.wikimedia import WIKIMEDIA_COLLECTIONS, fetch_wikimedia_collection
 
     registry = {
@@ -93,6 +94,7 @@ def fetch_all_sources(
         "loc": lambda c: fetch_loc(query=query, limit=limit_per_source, client=c),
         "nps": lambda c: fetch_nps(query=query, limit=limit_per_source, client=c),
         "smk_denmark": lambda c: fetch_smk(query=query, limit=limit_per_source, client=c),
+        "vam_london": lambda c: fetch_vam(query=query, limit=limit_per_source, client=c),
     }
     for wm_slug in WIKIMEDIA_COLLECTIONS:
         registry[wm_slug] = lambda c, s=wm_slug: fetch_wikimedia_collection(

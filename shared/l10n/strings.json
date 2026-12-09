@@ -79,7 +79,7 @@
       "exit_dialog_cancel": "Keep Viewing",
       "about_title": "About Art Commons TV",
       "about_body": "Art Commons TV is a free, ad-free, open-source gallery showcasing open-access and Public Domain art and photography from museums and cultural archives across the world.",
-      "about_license_note": "All artworks are verified Public Domain, CC0 1.0, or Creative Commons Attribution (CC-BY / CC-BY-SA) with direct source links. Source code is Apache-2.0 licensed.",
+      "about_license_note": "All artworks are verified Public Domain, CC0, Creative Commons (CC-BY / CC-BY-SA / CC-BY-NC), or non-commercial museum open access with full credit and source links. Source code is Apache-2.0 licensed.",
       "about_privacy_note": "Zero servers, zero accounts, zero tracking. Your preferences stay strictly on this TV."
     },
     "ko": {
@@ -160,7 +160,7 @@
       "exit_dialog_cancel": "계속 감상",
       "about_title": "아트 커먼즈 TV 소개",
       "about_body": "아트 커먼즈 TV는 전 세계 공공 미술관과 문화 아카이브의 오픈 액세스 및 퍼블릭 도메인 예술 작품을 무료·무광고로 감상하는 오픈소스 갤러리입니다.",
-      "about_license_note": "모든 수록 작품은 검증된 퍼블릭 도메인, CC0 1.0 또는 크리에이티브 커먼즈 저작자표시(CC-BY / CC-BY-SA) 라이선스이며 원문 출처를 제공합니다. 앱 소스코드는 Apache-2.0 라이선스입니다.",
+      "about_license_note": "모든 수록 작품은 검증된 퍼블릭 도메인, CC0, 크리에이티브 커먼즈(CC-BY / CC-BY-SA / CC-BY-NC) 또는 비영리 공공 박물관 오픈 액세스 작품이며 원문 출처와 저작자 표시를 제공합니다. 앱 소스코드는 Apache-2.0 라이선스입니다.",
       "about_privacy_note": "서버도, 계정도, 추적도 없습니다. 모든 취향 데이터는 오직 이 TV 안에만 저장됩니다."
     }
   },
@@ -230,7 +230,9 @@
       "mnba_argentina": "Museo Nacional de Bellas Artes (Argentina)",
       "auckland_art": "Auckland Art Gallery & Te Papa (NZ)",
       "african_commons": "African Art & Heritage Collections",
-      "smk_denmark": "SMK — National Gallery of Denmark"
+      "smk_denmark": "SMK — National Gallery of Denmark",
+      "vam_london": "Victoria and Albert Museum (V&A)",
+      "wikimedia_featured": "Wikimedia Commons Featured Gallery"
     },
     "ko": {
       "met": "메트로폴리탄 미술관",
@@ -251,7 +253,9 @@
       "mnba_argentina": "아르헨티나 국립미술관",
       "auckland_art": "오클랜드 미술관 · 테 파파 (뉴질랜드)",
       "african_commons": "아프리카 미술 · 문화유산 컬렉션",
-      "smk_denmark": "덴마크 국립미술관 (SMK)"
+      "smk_denmark": "덴마크 국립미술관 (SMK)",
+      "vam_london": "빅토리아 앨버트 박물관 (V&A)",
+      "wikimedia_featured": "위키미디어 커먼즈 엄선 갤러리"
     }
   }
 }

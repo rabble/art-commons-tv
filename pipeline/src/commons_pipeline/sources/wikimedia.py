@@ -221,6 +221,22 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
         wikidata_qids=("Q1419469",),
         subcat_depth=1,
     ),
+    "wikimedia_featured": WikimediaCollectionSpec(
+        slug="wikimedia_featured",
+        culture="World Heritage & Fine Art",
+        default_subjects=("featured", "world", "landscape"),
+        commons_categories=(
+            "Category:Featured pictures of landscapes",
+            "Category:Featured pictures of Asia",
+            "Category:Featured pictures of Africa",
+            "Category:Featured pictures of South America",
+            "Category:Featured pictures of Oceania",
+            "Category:Featured pictures of architecture",
+            "Category:Featured pictures of paintings",
+        ),
+        wikidata_qids=(),
+        subcat_depth=1,
+    ),
 }
 
 
@@ -369,7 +385,9 @@ def _build_raw_work_from_page(
     artist = re.sub(r"\s*\([^)]{30,}\)\s*", " ", artist).strip() or "Unknown"
 
     year = _parse_year(hints.get("year") or _extract_meta_value(ext, "DateTimeOriginal"))
-    medium = hints.get("medium") or _extract_meta_value(ext, "Medium") or "Painting"
+    default_medium = "Photography & Fine Art" if spec.slug == "wikimedia_featured" else "Painting"
+    medium = hints.get("medium") or _extract_meta_value(ext, "Medium") or default_medium
+    object_type = "Photograph" if (spec.slug == "wikimedia_featured" and "paint" not in medium.lower()) else "Painting"
     description = _extract_meta_value(ext, "ImageDescription")[:400]
     institution_name = INSTITUTION_NAMES[spec.slug]
 
@@ -412,7 +430,7 @@ def _build_raw_work_from_page(
         artist=artist,
         year=year,
         medium=medium[:120],
-        object_type="Painting",
+        object_type=object_type,
         culture=spec.culture,
         description=description,
         source_institution=institution_name,
