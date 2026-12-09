@@ -4,6 +4,7 @@
         <field id="startup" type="assocarray" onChange="OnStartup" />
         <field id="preferencesChanged" type="string" />
         <field id="saveFailed" type="boolean" alwaysNotify="true" onChange="OnSaveFailed" />
+        <field id="exitRequested" type="boolean" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/GalleryModel.brs" />
     <script type="text/brightscript" uri="pkg:/components/GalleryScene.brs" />
@@ -12,13 +13,16 @@
         <Font id="koHeading" uri="pkg:/assets/fonts/NotoSansKR-Regular.ttf" size="37" />
         <Font id="koBody" uri="pkg:/assets/fonts/NotoSansKR-Regular.ttf" size="26" />
 
-        <Rectangle width="1920" height="1080" color="0x1C1814FF" />
-        <Rectangle translation="[24,24]" width="1872" height="1032" color="0x393027FF" />
-        <Rectangle translation="[26,26]" width="1868" height="1028" color="0x121110FF" />
+        <Rectangle id="matOuter" width="1920" height="1080" color="0x1C1814FF" />
+        <Rectangle id="matBevel" translation="[24,24]" width="1872" height="1032" color="0x393027FF" />
+        <Rectangle id="matInner" translation="[26,26]" width="1868" height="1028" color="0x121110FF" />
         <Poster id="preview" translation="[48,48]" width="1824" height="984" loadWidth="1824" loadHeight="984"
             loadDisplayMode="scaleToFit" />
         <Poster id="artwork" translation="[48,48]" width="1824" height="984" loadWidth="1824" loadHeight="984"
             loadDisplayMode="scaleToFit" />
+        <Rectangle id="dimVeil" width="1920" height="1080" color="0x000000FF" opacity="0.0" visible="false" />
+        <Label id="clockLabel" translation="[1660,964]" width="180" height="48"
+            horizAlign="right" font="font:MediumSystemFont" color="0xF0E2CBCC" visible="false" />
 
         <Group id="emptyState" visible="false">
             <Label id="emptyTitle" translation="[380,434]" width="1160" height="82"
@@ -74,5 +78,6 @@
         <Timer id="retry" duration="45" repeat="false" />
         <Timer id="hintTimeout" duration="7" repeat="false" />
         <Timer id="noticeTimeout" duration="4" repeat="false" />
+        <Timer id="clockTick" duration="30" repeat="true" />
     </children>
 </component>

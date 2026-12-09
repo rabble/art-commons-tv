@@ -32,6 +32,14 @@ function ReadArtwork(row as Dynamic) as Dynamic
             if categories.count() >= 16 then exit for
         end for
     end if
+    tags = []
+    if type(row.tags) = "roArray"
+        for each tag in row.tags
+            cleanTag = LCase(RokuText(tag).trim())
+            if cleanTag <> "" then tags.push(cleanTag)
+            if tags.count() >= 32 then exit for
+        end for
+    end if
     sourceUrl = RokuText(row.source_url)
     if Left(sourceUrl, 8) <> "https://" then sourceUrl = ""
     thumbUrl = RokuText(row.thumb_url)
@@ -39,6 +47,11 @@ function ReadArtwork(row as Dynamic) as Dynamic
     location = invalid
     if type(row.depicted_location) = "roAssociativeArray"
         location = {en: RokuText(row.depicted_location.en), ko: RokuText(row.depicted_location.ko)}
+    end if
+    dominantHex = RokuText(row.dominant_hex)
+    palette = RokuText(row.palette)
+    if not IsValidPalette(palette)
+        palette = ClassifyPalette(dominantHex)
     end if
     return {
         id: id
@@ -51,6 +64,11 @@ function ReadArtwork(row as Dynamic) as Dynamic
         license: license
         source_url: sourceUrl
         categories: categories
+        tags: tags
+        aspect_class: RokuText(row.aspect_class)
+        dominant_hex: dominantHex
+        mood: RokuText(row.mood)
+        palette: palette
         depicted_location: location
         image_url: image
         thumb_url: thumbUrl
@@ -126,12 +144,15 @@ function GalleryQueue(starter as Object, live as Object, favorites as Object, fe
 end function
 
 function ArtworkInFeed(art as Object, feed as String) as Boolean
-    if Left(feed, 4) <> "cat:" then return true
-    category = Mid(feed, 5)
-    for each slug in art.categories
-        if slug = category then return true
-    end for
-    return false
+    if Left(feed, 4) = "cat:"
+        category = Mid(feed, 5)
+        return HasAnyCategory(art, [category])
+    else if Left(feed, 4) = "pal:"
+        return ArtworkPalette(art) = Mid(feed, 5)
+    else if Left(feed, 4) = "exh:"
+        return ArtworkInExhibition(art, Mid(feed, 5))
+    end if
+    return true
 end function
 
 function ArtworkIndex(rows as Object, id as String) as Integer
@@ -150,12 +171,241 @@ function NextArtwork(rows as Object, id as String, direction as Integer) as Dyna
     return rows[(index + direction + count) mod count]
 end function
 
+function PaletteSlugs() as Object
+    return ["warm_earth", "deep_blues", "muted_neutrals", "lush_greens", "bold_vivid", "monochrome_ink"]
+end function
+
+function IsValidPalette(slug as String) as Boolean
+    for each candidate in PaletteSlugs()
+        if candidate = slug then return true
+    end for
+    return false
+end function
+
+function ParseHexNibble(ch as String) as Integer
+    code = Asc(UCase(ch))
+    if code >= 48 and code <= 57 then return code - 48
+    if code >= 65 and code <= 70 then return code - 55
+    return -1
+end function
+
+function ParseHexByte(pair as String) as Integer
+    if Len(pair) <> 2 then return -1
+    hi = ParseHexNibble(Mid(pair, 1, 1))
+    lo = ParseHexNibble(Mid(pair, 2, 1))
+    if hi < 0 or lo < 0 then return -1
+    return hi * 16 + lo
+end function
+
+function ParseHexColor(hex as String) as Dynamic
+    clean = hex.trim()
+    if Left(clean, 1) = "#" then clean = Mid(clean, 2)
+    if Len(clean) <> 6 then return invalid
+    r = ParseHexByte(Mid(clean, 1, 2))
+    g = ParseHexByte(Mid(clean, 3, 2))
+    b = ParseHexByte(Mid(clean, 5, 2))
+    if r < 0 or g < 0 or b < 0 then return invalid
+    return {r: r, g: g, b: b}
+end function
+
+function ClassifyPalette(hex as String) as String
+    rgb = ParseHexColor(hex)
+    if rgb = invalid then return "muted_neutrals"
+
+    r = rgb.r / 255.0
+    g = rgb.g / 255.0
+    b = rgb.b / 255.0
+
+    maxC = r
+    if g > maxC then maxC = g
+    if b > maxC then maxC = b
+    minC = r
+    if g < minC then minC = g
+    if b < minC then minC = b
+
+    l = (maxC + minC) / 2.0
+    delta = maxC - minC
+    s = 0.0
+    h = 0.0
+    if delta > 0.0
+        if l > 0.5
+            s = delta / (2.0 - maxC - minC)
+        else
+            s = delta / (maxC + minC)
+        end if
+        if maxC = r
+            h = (g - b) / delta
+            if g < b then h = h + 6.0
+        else if maxC = g
+            h = (b - r) / delta + 2.0
+        else
+            h = (r - g) / delta + 4.0
+        end if
+        h = h * 60.0
+    end if
+
+    if s < 0.07 or (l < 0.12 and s < 0.20) or (l > 0.88 and s < 0.10) then return "monochrome_ink"
+    if s < 0.16 then return "muted_neutrals"
+    if s >= 0.45 and l >= 0.20 and l <= 0.78 then return "bold_vivid"
+    if h < 55.0 or h >= 330.0 then return "warm_earth"
+    if h >= 55.0 and h < 175.0 then return "lush_greens"
+    if h >= 175.0 and h < 275.0 then return "deep_blues"
+    if s >= 0.30 then return "bold_vivid"
+    return "muted_neutrals"
+end function
+
+function ArtworkPalette(art as Object) as String
+    if type(art) <> "roAssociativeArray" then return "muted_neutrals"
+    palette = RokuText(art.palette)
+    if IsValidPalette(palette) then return palette
+    return ClassifyPalette(RokuText(art.dominant_hex))
+end function
+
+function FilterByPalette(rows as Object, palette as String) as Object
+    result = []
+    if not IsValidPalette(palette) then return result
+    for each art in rows
+        if ArtworkPalette(art) = palette then result.push(art)
+    end for
+    return result
+end function
+
+function ExhibitionSlugs() as Object
+    return [
+        "iconic_masterpieces",
+        "edo_rain_mist",
+        "parks_golden_hour",
+        "quiet_dutch_interiors",
+        "great_seascapes",
+        "night_candlelight",
+        "botanical_plates",
+        "modern_abstraction",
+        "sacred_architecture",
+        "global_portraits",
+        "winter_snow",
+        "autumn_gold"
+    ]
+end function
+
+function CuratedExhibitions() as Object
+    items = []
+    for each slug in ExhibitionSlugs()
+        items.push({slug: slug, titleKey: "exh_" + slug})
+    end for
+    return items
+end function
+
+function HasAnyCategory(art as Object, targets as Object) as Boolean
+    if type(art) <> "roAssociativeArray" or type(art.categories) <> "roArray" then return false
+    for each slug in art.categories
+        for each target in targets
+            if slug = target then return true
+        end for
+    end for
+    return false
+end function
+
+function ArtworkTokens(art as Object) as Object
+    tokens = {}
+    if type(art) <> "roAssociativeArray" then return tokens
+    parts = [RokuText(art.title), RokuText(art.artist)]
+    if type(art.tags) = "roArray"
+        for each tag in art.tags
+            parts.push(RokuText(tag))
+        end for
+    end if
+    for each part in parts
+        lower = LCase(part)
+        word = ""
+        for i = 1 to Len(lower)
+            ch = Mid(lower, i, 1)
+            code = Asc(ch)
+            if (code >= 97 and code <= 122) or (code >= 48 and code <= 57)
+                word = word + ch
+            else if word <> ""
+                tokens[word] = true
+                word = ""
+            end if
+        end for
+        if word <> "" then tokens[word] = true
+    end for
+    return tokens
+end function
+
+function HasAnyToken(art as Object, words as Object) as Boolean
+    tokens = ArtworkTokens(art)
+    for each word in words
+        if tokens.doesExist(word) then return true
+    end for
+    return false
+end function
+
+function ArtworkInExhibition(art as Object, slug as String) as Boolean
+    if type(art) <> "roAssociativeArray" then return false
+    if slug = "iconic_masterpieces"
+        return HasAnyToken(art, ["hokusai", "vermeer", "rembrandt", "gogh", "monet", "seurat", "leonardo", "turner", "mondrian", "cezanne", "caillebotte", "bierstadt", "botticelli", "klimt", "degas", "renoir", "hiroshige"])
+    else if slug = "edo_rain_mist"
+        return HasAnyCategory(art, ["ukiyo_e", "east_asian_ink"])
+    else if slug = "parks_golden_hour"
+        return HasAnyCategory(art, ["national_parks", "skies_sunsets"])
+    else if slug = "quiet_dutch_interiors"
+        return HasAnyCategory(art, ["dutch_masters"]) or RokuText(art.institution_slug) = "rijksmuseum"
+    else if slug = "great_seascapes"
+        return HasAnyCategory(art, ["seascapes"])
+    else if slug = "night_candlelight"
+        return HasAnyCategory(art, ["night_nocturnes"])
+    else if slug = "botanical_plates"
+        return HasAnyCategory(art, ["botanical", "still_life"])
+    else if slug = "modern_abstraction"
+        if HasAnyCategory(art, ["abstract_modern"]) then return true
+        return HasAnyCategory(art, ["impressionism"]) and HasAnyToken(art, ["abstract", "geometric", "modern", "mondrian", "kandinsky", "seurat", "pointillism"])
+    else if slug = "sacred_architecture"
+        return HasAnyCategory(art, ["architecture", "renaissance"])
+    else if slug = "global_portraits"
+        return HasAnyCategory(art, ["portraits"])
+    else if slug = "winter_snow"
+        return HasAnyToken(art, ["winter", "snow", "snowy", "ice", "skating", "frost", "glacier", "alpine", "blizzard", "frozen"])
+    else if slug = "autumn_gold"
+        if HasAnyToken(art, ["autumn", "fall", "sunset", "sunsets", "wheat", "harvest", "amber", "ochre", "foliage", "canyon", "cypresses"]) then return true
+        return HasAnyCategory(art, ["skies_sunsets"]) and RokuText(art.mood) = "warm"
+    end if
+    return false
+end function
+
+function FilterByExhibition(rows as Object, slug as String) as Object
+    result = []
+    for each art in rows
+        if ArtworkInExhibition(art, slug) then result.push(art)
+    end for
+    return result
+end function
+
 function RotationIntervals() as Object
     return [60, 90, 120, 300, 900, 0]
 end function
 
+function MatStyles() as Object
+    return ["darkGallery", "warmLinen", "museumWhite", "charcoalMatte"]
+end function
+
+function NightDimModes() as Object
+    return ["off", "dim70", "dim45"]
+end function
+
+function ClockModes() as Object
+    return ["off", "minimal"]
+end function
+
 function GalleryPreferences(saved as Dynamic) as Object
-    preferences = {interval: 60, language: "en", favorites: []}
+    preferences = {
+        interval: 60
+        language: "en"
+        favorites: []
+        pinnedArtworkId: ""
+        matStyle: "darkGallery"
+        nightDim: "off"
+        clockMode: "off"
+    }
     if type(saved) <> "roAssociativeArray" then return preferences
     kind = type(saved.interval)
     if kind = "Integer" or kind = "roInt"
@@ -165,6 +415,22 @@ function GalleryPreferences(saved as Dynamic) as Object
     end if
     if RokuText(saved.language) = "ko" then preferences.language = "ko"
     preferences.favorites = ArtworkRows({artworks: saved.favorites}, 40)
+    preferences.pinnedArtworkId = RokuText(saved.pinnedArtworkId)
+
+    matStyle = RokuText(saved.matStyle)
+    for each style in MatStyles()
+        if style = matStyle then preferences.matStyle = style
+    end for
+
+    nightDim = RokuText(saved.nightDim)
+    for each mode in NightDimModes()
+        if mode = nightDim then preferences.nightDim = mode
+    end for
+
+    clockMode = RokuText(saved.clockMode)
+    for each mode in ClockModes()
+        if mode = clockMode then preferences.clockMode = mode
+    end for
     return preferences
 end function
 
@@ -182,7 +448,146 @@ function ToggleFavorite(favorites as Object, art as Object) as Object
     return result
 end function
 
-function GalleryKey(key as String, press as Boolean, overlay as String, hasArtwork as Boolean) as String
+function TogglePin(preferences as Object, artworkId as String) as Boolean
+    if type(preferences) <> "roAssociativeArray" then return false
+    if artworkId = ""
+        preferences.pinnedArtworkId = ""
+        return false
+    end if
+    if RokuText(preferences.pinnedArtworkId) = artworkId
+        preferences.pinnedArtworkId = ""
+        return false
+    end if
+    preferences.pinnedArtworkId = artworkId
+    return true
+end function
+
+function IsArtworkPinned(preferences as Object, artworkId as String) as Boolean
+    if type(preferences) <> "roAssociativeArray" or artworkId = "" then return false
+    return RokuText(preferences.pinnedArtworkId) = artworkId
+end function
+
+function ResolveInitialArtwork(queue as Object, preferences as Object) as Dynamic
+    pinnedId = ""
+    if type(preferences) = "roAssociativeArray" then pinnedId = RokuText(preferences.pinnedArtworkId)
+    if pinnedId <> ""
+        index = ArtworkIndex(queue, pinnedId)
+        if index >= 0 then return queue[index]
+        preferences.pinnedArtworkId = ""
+    end if
+    return NextArtwork(queue, "", 1)
+end function
+
+function ShouldAutoRotate(preferences as Object, overlay as String, hasArtwork as Boolean) as Boolean
+    if overlay <> "" or not hasArtwork then return false
+    if type(preferences) <> "roAssociativeArray" then return false
+    if preferences.interval <= 0 then return false
+    if RokuText(preferences.pinnedArtworkId) <> "" then return false
+    return true
+end function
+
+function IsLightMat(matStyle as String) as Boolean
+    return matStyle = "warmLinen" or matStyle = "museumWhite"
+end function
+
+function ByteToHex(value as Integer) as String
+    n = value
+    if n < 0 then n = 0
+    if n > 255 then n = 255
+    digits = "0123456789ABCDEF"
+    hi = n \ 16
+    lo = n mod 16
+    return Mid(digits, hi + 1, 1) + Mid(digits, lo + 1, 1)
+end function
+
+function MatPaletteColors(matStyle as String, dominantHex as String) as Object
+    if matStyle = "warmLinen"
+        return {outer: "0xEAE2D3FF", bevel: "0xC9BEA9FF", inner: "0xE3DAC9FF"}
+    else if matStyle = "museumWhite"
+        return {outer: "0xF4F2ECFF", bevel: "0xD5D0C5FF", inner: "0xECE9E1FF"}
+    else if matStyle = "charcoalMatte"
+        return {outer: "0x1E1F22FF", bevel: "0x34363BFF", inner: "0x141518FF"}
+    end if
+    rgb = ParseHexColor(dominantHex)
+    if rgb <> invalid
+        orVal = Int(14 + rgb.r * 0.08)
+        ogVal = Int(13 + rgb.g * 0.08)
+        obVal = Int(12 + rgb.b * 0.08)
+        brVal = orVal + 20
+        bgVal = ogVal + 18
+        bbVal = obVal + 16
+        irVal = Int(10 + rgb.r * 0.04)
+        igVal = Int(9 + rgb.g * 0.04)
+        ibVal = Int(9 + rgb.b * 0.04)
+        return {
+            outer: "0x" + ByteToHex(orVal) + ByteToHex(ogVal) + ByteToHex(obVal) + "FF"
+            bevel: "0x" + ByteToHex(brVal) + ByteToHex(bgVal) + ByteToHex(bbVal) + "FF"
+            inner: "0x" + ByteToHex(irVal) + ByteToHex(igVal) + ByteToHex(ibVal) + "FF"
+        }
+    end if
+    return {outer: "0x1C1814FF", bevel: "0x393027FF", inner: "0x121110FF"}
+end function
+
+function EffectiveDimOpacity(nightDim as String, screensaverMode as Boolean) as Float
+    if nightDim = "dim45" then return 0.55
+    if nightDim = "dim70" then return 0.30
+    if screensaverMode then return 0.18
+    return 0.0
+end function
+
+function ClockCornerPosition(stepIndex as Integer) as Object
+    s = stepIndex
+    if s < 0 then s = 0
+    corner = s mod 4
+    drift = ((s \ 4) mod 3) * 6
+    if corner = 0
+        return {x: 1660 - drift, y: 964 - drift, align: "right"}
+    else if corner = 1
+        return {x: 80 + drift, y: 964 - drift, align: "left"}
+    else if corner = 2
+        return {x: 80 + drift, y: 72 + drift, align: "left"}
+    end if
+    return {x: 1660 - drift, y: 72 + drift, align: "right"}
+end function
+
+function FormatClockTime(hours as Integer, minutes as Integer) as String
+    h = hours mod 24
+    if h < 0 then h = h + 24
+    mn = minutes mod 60
+    if mn < 0 then mn = mn + 60
+    hStr = h.toStr().trim()
+    if h < 10 then hStr = "0" + hStr
+    mStr = mn.toStr().trim()
+    if mn < 10 then mStr = "0" + mStr
+    return hStr + ":" + mStr
+end function
+
+function BuildStartupState(data as Dynamic) as Object
+    payload = {}
+    if type(data) = "roAssociativeArray" then payload = data
+    screensaverMode = false
+    if payload.screensaverMode = true then screensaverMode = true
+    disk = {}
+    if type(payload.offline) = "roAssociativeArray" then disk = payload.offline
+    starter = ArtworkRows(payload.catalog, 250)
+    preferences = GalleryPreferences(payload.saved)
+    initialQueue = GalleryQueue(starter, [], preferences.favorites, "for_you", disk, true, {})
+    hadPin = RokuText(preferences.pinnedArtworkId) <> ""
+    initialArtwork = ResolveInitialArtwork(initialQueue, preferences)
+    pinCleared = hadPin and RokuText(preferences.pinnedArtworkId) = ""
+    return {
+        screensaverMode: screensaverMode
+        starter: starter
+        disk: disk
+        preferences: preferences
+        initialArtwork: initialArtwork
+        pinCleared: pinCleared
+        dimOpacity: EffectiveDimOpacity(preferences.nightDim, screensaverMode)
+        showHintsOnLaunch: not screensaverMode
+    }
+end function
+
+function GalleryKey(key as String, press as Boolean, overlay as String, hasArtwork as Boolean, screensaverMode = false as Boolean) as String
     if not press then return ""
     key = LCase(key)
     if overlay <> ""
@@ -190,12 +595,13 @@ function GalleryKey(key as String, press as Boolean, overlay as String, hasArtwo
         if overlay = "placard" or overlay = "menu" then return "close"
         return "menu"
     end if
+    if screensaverMode and key = "back" then return ""
     if key = "down" then return "menu"
     if not hasArtwork then return ""
     if key = "left" or key = "rewind" then return "previous"
     if key = "right" or key = "fastforward" then return "next"
     if key = "up" then return "favorite"
     if key = "ok" then return "placard"
-    if key = "play" then return "pause"
+    if key = "play" then return "pin"
     return ""
 end function
