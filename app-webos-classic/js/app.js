@@ -4,9 +4,11 @@
 
   var SETTINGS_KEY = 'commons_frame.frame_settings.v1';
   var VALID_ROTATION_CHOICES = [60, 90, 120, 300, 900, 0];
-  var VALID_MAT_STYLES = ['darkGallery', 'warmLinen', 'fullBleed'];
+  var VALID_MAT_STYLES = ['darkGallery', 'warmLinen', 'museumWhite', 'charcoalMatte', 'fullBleed'];
   var VALID_ASPECT_FILTERS = ['all', 'widescreen'];
+  var VALID_NIGHT_DIMS = ['off', 'dim70', 'dim45'];
   var VALID_PILL_MODES = ['always', 'fade15s', 'off'];
+  var MOOD_SLUGS = ['warm', 'cool', 'moody', 'bright'];
   var CATEGORY_SLUGS = [
     'landscapes',
     'national_parks',
@@ -67,6 +69,7 @@
   var MAX_QR_CACHE_ENTRIES = 40;
 
   var L10N = window.COMMONS_L10N;
+  var ExhibitionsModule = window.CommonsExhibitions || null;
   var STARTER_CATALOG = window.COMMONS_STARTER_CATALOG;
   var TasteEngineModule = window.CommonsTasteEngine;
   var CatalogModule = window.CommonsCatalog;
@@ -89,6 +92,7 @@
   var imgA = document.getElementById('frame-img-a');
   var imgB = document.getElementById('frame-img-b');
   var emptyStateEl = document.getElementById('empty-state');
+  var nightDimVeilEl = document.getElementById('night-dim-veil');
   var locationPillEl = document.getElementById('location-pill');
   var artworkCaptionEl = document.getElementById('artwork-caption');
   var hoverControlsEl = document.getElementById('hover-controls');
@@ -164,6 +168,8 @@
       rotationSeconds: 90,
       matStyle: 'darkGallery',
       aspectFilter: 'all',
+      nightDim: 'off',
+      pinnedArtworkId: null,
       locationPillMode: 'always',
       localeOverride: null,
       activeFeedId: 'for_you',
@@ -191,6 +197,14 @@
         VALID_ASPECT_FILTERS.indexOf(json.aspect_filter) !== -1
         ? json.aspect_filter
         : defaults.aspectFilter;
+      var nightDim = typeof json.night_dim === 'string' &&
+        VALID_NIGHT_DIMS.indexOf(json.night_dim) !== -1
+        ? json.night_dim
+        : defaults.nightDim;
+      var pinnedId = typeof json.pinned_artwork_id === 'string' &&
+        json.pinned_artwork_id.trim().length > 0
+        ? json.pinned_artwork_id.trim()
+        : null;
       var pill = typeof json.location_pill_mode === 'string' &&
         VALID_PILL_MODES.indexOf(json.location_pill_mode) !== -1
         ? json.location_pill_mode
@@ -208,6 +222,8 @@
         rotationSeconds: rot,
         matStyle: mat,
         aspectFilter: aspect,
+        nightDim: nightDim,
+        pinnedArtworkId: pinnedId,
         locationPillMode: pill,
         localeOverride: locOv,
         activeFeedId: feed,
@@ -226,6 +242,8 @@
           rotation_seconds: settings.rotationSeconds,
           mat_style: settings.matStyle,
           aspect_filter: settings.aspectFilter,
+          night_dim: settings.nightDim,
+          pinned_artwork_id: settings.pinnedArtworkId,
           location_pill_mode: settings.locationPillMode,
           locale_override: settings.localeOverride,
           active_feed_id: settings.activeFeedId,
@@ -289,7 +307,22 @@
   function matStyleLabel(style) {
     if (style === 'darkGallery') return t('mat_dark_gallery');
     if (style === 'warmLinen') return t('mat_warm_linen');
+    if (style === 'museumWhite') return t('mat_museum_white');
+    if (style === 'charcoalMatte') return t('mat_charcoal_matte');
     return t('mat_full_bleed');
+  }
+
+  function nightDimLabel(mode) {
+    if (mode === 'dim70') return t('dim_70');
+    if (mode === 'dim45') return t('dim_45');
+    return t('dim_off');
+  }
+
+  function applyNightDim() {
+    if (!nightDimVeilEl) return;
+    var mode = state.settings.nightDim;
+    nightDimVeilEl.className = 'night-dim-veil' +
+      (mode === 'dim70' ? ' is-dim-70' : mode === 'dim45' ? ' is-dim-45' : '');
   }
 
   function pillModeLabel(mode) {
@@ -397,6 +430,10 @@
       compass: '<circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>',
       moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>',
       gallery: '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline>',
+      lock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>',
+      unlock: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path>',
+      user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>',
+      palette: '<circle cx="13.5" cy="6.5" r=".5"></circle><circle cx="17.5" cy="10.5" r=".5"></circle><circle cx="8.5" cy="7.5" r=".5"></circle><circle cx="6.5" cy="12.5" r=".5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>',
       wifiOff: '<line x1="1" y1="1" x2="23" y2="23"></line><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path><path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line>',
     };
     return open + (paths[name] || '') + '</svg>';
@@ -459,6 +496,13 @@
     labelSpan.textContent = options.label;
     btn.appendChild(labelSpan);
 
+    if (options.badge) {
+      var badgeSpan = document.createElement('span');
+      badgeSpan.className = 'chip-badge';
+      badgeSpan.textContent = options.badge;
+      btn.appendChild(badgeSpan);
+    }
+
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
       options.onClick();
@@ -511,7 +555,10 @@
       }, dwellSec * 1000);
     }
 
-    if (intervalSec > 0 && !hasOpenOverlay()) {
+    var isPinned =
+      !!state.currentArtwork &&
+      state.settings.pinnedArtworkId === state.currentArtwork.id;
+    if (intervalSec > 0 && !isPinned && !hasOpenOverlay()) {
       state.timers.rotation = setTimeout(function () {
         if (!hasOpenOverlay()) {
           goNext(false);
@@ -556,6 +603,8 @@
     layerEl.classList.remove('is-full-bleed');
     layerEl.classList.remove('is-full-bleed-contain');
     layerEl.classList.remove('is-warm-linen');
+    layerEl.classList.remove('is-museum-white');
+    layerEl.classList.remove('is-charcoal-matte');
 
     var wantsFullBleed = state.settings.matStyle === 'fullBleed';
     var autoFullBleed = canFillScreen(artwork);
@@ -577,6 +626,18 @@
     if (state.settings.matStyle === 'warmLinen') {
       layerEl.classList.add('is-warm-linen');
       layerEl.style.backgroundColor = '#DDD5C7';
+      return;
+    }
+
+    if (state.settings.matStyle === 'museumWhite') {
+      layerEl.classList.add('is-museum-white');
+      layerEl.style.backgroundColor = '#F3F1EC';
+      return;
+    }
+
+    if (state.settings.matStyle === 'charcoalMatte') {
+      layerEl.classList.add('is-charcoal-matte');
+      layerEl.style.backgroundColor = '#1D1E22';
       return;
     }
 
@@ -792,6 +853,7 @@
     }
     var focusedIndex = Array.prototype.indexOf.call(hoverControlsEl.children, document.activeElement);
     var isFav = tasteEngine.isFavorite(state.currentArtwork.id);
+    var isPinned = state.settings.pinnedArtworkId === state.currentArtwork.id;
     clearEl(hoverControlsEl);
 
     var buttons = [
@@ -802,6 +864,13 @@
         cls: isFav ? 'is-liked' : '',
         pressed: isFav,
         action: toggleFavorite,
+      },
+      {
+        icon: isPinned ? 'lock' : 'unlock',
+        title: isPinned ? t('placard_unpin') : t('placard_pin'),
+        cls: isPinned ? 'is-pinned' : '',
+        pressed: isPinned,
+        action: togglePinCurrentArtwork,
       },
       { icon: 'info', title: t('hint_ok_info'), action: openPlacard },
       { icon: 'tune', title: t('hint_down_menu'), action: openShelf },
@@ -1154,6 +1223,17 @@
     if (typeof feedId === 'string' && feedId.indexOf('inst:') === 0) {
       return art.institution_slug === feedId.substring(5);
     }
+    if (typeof feedId === 'string' && feedId.indexOf('mood:') === 0) {
+      return typeof art.mood === 'string' && art.mood.toLowerCase() === feedId.substring(5).trim().toLowerCase();
+    }
+    if (typeof feedId === 'string' && feedId.indexOf('artist:') === 0) {
+      var targetArtist = feedId.substring(7).trim().toLowerCase();
+      return targetArtist.length > 0 && typeof art.artist === 'string' && art.artist.trim().toLowerCase() === targetArtist;
+    }
+    if (typeof feedId === 'string' && feedId.indexOf('exh:') === 0) {
+      var exhSlug = feedId.substring(4).trim();
+      return !!(ExhibitionsModule && ExhibitionsModule.matchesExhibition(art, exhSlug));
+    }
     return false;
   }
 
@@ -1180,6 +1260,9 @@
   // Called by the feed controller after a fetched page was merged into state.catalog.artworks.
   function handlePoolChanged() {
     if (!state.catalog) return;
+    if (state.showShelf) {
+      refreshShelfFilmstrip();
+    }
     if (state.currentArtwork) {
       fillUpcomingQueue();
       return;
@@ -1346,6 +1429,9 @@
       state.failedArtworkIdsInStreak.clear();
       state.consecutiveImageErrors = 0;
       state.allImagesFailed = false;
+      if (state.settings.pinnedArtworkId !== null) {
+        updateSettings({ pinnedArtworkId: null });
+      }
     }
 
     var next = null;
@@ -1383,6 +1469,9 @@
   function goPrevious() {
     state.failedArtworkIdsInStreak.clear();
     state.consecutiveImageErrors = 0;
+    if (state.settings.pinnedArtworkId !== null) {
+      updateSettings({ pinnedArtworkId: null });
+    }
     while (state.history.length > 0) {
       var candidate = state.history.pop();
       if (
@@ -1469,14 +1558,49 @@
     return 'feed-' + feedId;
   }
 
+  function togglePinCurrentArtwork() {
+    var current = state.currentArtwork;
+    if (!current) return;
+    var isNowPinned = state.settings.pinnedArtworkId !== current.id;
+    updateSettings({ pinnedArtworkId: isNowPinned ? current.id : null });
+    showToast(
+      isNowPinned ? t('toast_pinned') : t('toast_unpinned'),
+      isNowPinned ? 'lock' : 'unlock'
+    );
+    if (state.showPlacard) {
+      renderPlacard('placard-pin');
+    }
+    renderHoverControls();
+  }
+
+  function exploreCurrentArtist() {
+    var current = state.currentArtwork;
+    if (!current || !current.artist || current.artist.toLowerCase() === 'unknown') return;
+    var artistFeed = 'artist:' + current.artist;
+    closePlacard();
+    showToast(t('toast_artist_feed') + ': ' + current.artist, 'user');
+    selectFeed(artistFeed);
+  }
+
+  function selectArtworkFromFilmstrip(art) {
+    if (!art || typeof art.id !== 'string') return;
+    if (state.settings.pinnedArtworkId !== null && state.settings.pinnedArtworkId !== art.id) {
+      updateSettings({ pinnedArtworkId: null });
+    }
+    closeShelf();
+    if (!state.currentArtwork || state.currentArtwork.id !== art.id) {
+      displayArtwork(art, { pushCurrentToHistory: true });
+    }
+  }
+
   function selectFeed(feedId, preserveFocusId) {
     clearUpcomingQueue();
     state.failedArtworkIdsInStreak.clear();
     state.consecutiveImageErrors = 0;
     state.allImagesFailed = false;
     state.history = [];
-    if (state.settings.activeFeedId !== feedId) {
-      updateSettings({ activeFeedId: feedId });
+    if (state.settings.activeFeedId !== feedId || state.settings.pinnedArtworkId !== null) {
+      updateSettings({ activeFeedId: feedId, pinnedArtworkId: null });
     }
     selectInitialForActiveFeed();
     maybeTopUpPool();
@@ -1510,6 +1634,8 @@
       rotationSeconds: hasOwn(patch, 'rotationSeconds') ? patch.rotationSeconds : prev.rotationSeconds,
       matStyle: hasOwn(patch, 'matStyle') ? patch.matStyle : prev.matStyle,
       aspectFilter: hasOwn(patch, 'aspectFilter') ? patch.aspectFilter : prev.aspectFilter,
+      nightDim: hasOwn(patch, 'nightDim') ? patch.nightDim : prev.nightDim,
+      pinnedArtworkId: hasOwn(patch, 'pinnedArtworkId') ? patch.pinnedArtworkId : prev.pinnedArtworkId,
       locationPillMode: hasOwn(patch, 'locationPillMode') ? patch.locationPillMode : prev.locationPillMode,
       localeOverride: hasOwn(patch, 'localeOverride') ? patch.localeOverride : prev.localeOverride,
       activeFeedId: hasOwn(patch, 'activeFeedId') ? patch.activeFeedId : prev.activeFeedId,
@@ -1517,11 +1643,14 @@
     state.settings = next;
     saveSettings(next);
 
-    if (prev.rotationSeconds !== next.rotationSeconds) {
+    if (prev.rotationSeconds !== next.rotationSeconds || prev.pinnedArtworkId !== next.pinnedArtworkId) {
       armTimersForCurrent();
     }
     if (prev.matStyle !== next.matStyle) {
       refreshActiveLayerFraming();
+    }
+    if (prev.nightDim !== next.nightDim) {
+      applyNightDim();
     }
     if (prev.aspectFilter !== next.aspectFilter) {
       clearUpcomingQueue();
@@ -1633,6 +1762,7 @@
 
     var actions = document.createElement('div');
     actions.className = 'chip-wrap';
+    var isPinned = state.settings.pinnedArtworkId === art.id;
     actions.appendChild(
       makeChip({
         label: isFav ? t('placard_liked') : t('placard_like'),
@@ -1642,6 +1772,26 @@
         onClick: toggleFavorite,
       })
     );
+    actions.appendChild(
+      makeChip({
+        label: isPinned ? t('placard_unpin') : t('placard_pin'),
+        icon: isPinned ? 'lock' : 'unlock',
+        selected: isPinned,
+        focusId: 'placard-pin',
+        onClick: togglePinCurrentArtwork,
+      })
+    );
+    if (art.artist && art.artist.toLowerCase() !== 'unknown') {
+      actions.appendChild(
+        makeChip({
+          label: t('placard_more_by_artist'),
+          icon: 'user',
+          selected: state.settings.activeFeedId === 'artist:' + art.artist,
+          focusId: 'placard-artist',
+          onClick: exploreCurrentArtist,
+        })
+      );
+    }
     actions.appendChild(
       makeChip({
         label: t('placard_less_like_this'),
@@ -1728,6 +1878,79 @@
   /* Bottom Shelf */
   var shelfChipsById = {};
   var shelfCatHeaderRow = null;
+  var shelfFilmstripEl = null;
+
+  function buildFilmstripCandidates(maxCount) {
+    var limit = typeof maxCount === 'number' && maxCount > 0 ? maxCount : 16;
+    var out = [];
+    var seen = new Set();
+    var feedId = state.settings.activeFeedId;
+
+    function pushIfValid(art) {
+      if (!art || typeof art.id !== 'string' || seen.has(art.id)) return;
+      if (tasteEngine.isHidden(art.id)) return;
+      if (!matchesFeed(art, feedId) && (!state.currentArtwork || state.currentArtwork.id !== art.id)) return;
+      seen.add(art.id);
+      out.push(art);
+    }
+
+    if (state.currentArtwork) {
+      pushIfValid(state.currentArtwork);
+    }
+    var i;
+    for (i = 0; i < state.upcomingQueue.length && out.length < limit; i += 1) {
+      pushIfValid(state.upcomingQueue[i]);
+    }
+    if (state.catalog && Array.isArray(state.catalog.artworks)) {
+      for (i = 0; i < state.catalog.artworks.length && out.length < limit; i += 1) {
+        pushIfValid(state.catalog.artworks[i]);
+      }
+    }
+    return out;
+  }
+
+  function refreshShelfFilmstrip() {
+    if (!shelfFilmstripEl) return;
+    clearEl(shelfFilmstripEl);
+    var items = buildFilmstripCandidates(16);
+    var currentId = state.currentArtwork ? state.currentArtwork.id : null;
+    items.forEach(function (art, idx) {
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'filmstrip-card' + (art.id === currentId ? ' is-current' : '');
+      card.setAttribute('data-focusable', 'true');
+      card.setAttribute('data-focus-id', 'filmstrip-' + idx);
+      card.setAttribute('aria-label', art.title + ' — ' + art.artist);
+
+      var thumbWrap = document.createElement('div');
+      thumbWrap.className = 'filmstrip-thumb-wrap';
+      var img = document.createElement('img');
+      img.className = 'filmstrip-thumb';
+      img.alt = '';
+      img.decoding = 'async';
+      img.src = art.thumb_url || art.image_url;
+      thumbWrap.appendChild(img);
+      card.appendChild(thumbWrap);
+
+      var meta = document.createElement('div');
+      meta.className = 'filmstrip-meta';
+      var titleEl = document.createElement('div');
+      titleEl.className = 'filmstrip-title';
+      titleEl.textContent = art.title;
+      var artistEl = document.createElement('div');
+      artistEl.className = 'filmstrip-artist';
+      artistEl.textContent = art.artist;
+      meta.appendChild(titleEl);
+      meta.appendChild(artistEl);
+      card.appendChild(meta);
+
+      card.addEventListener('click', function (e) {
+        e.stopPropagation();
+        selectArtworkFromFilmstrip(art);
+      });
+      shelfFilmstripEl.appendChild(card);
+    });
+  }
 
   function setChipSelected(btn, isSelected) {
     if (!btn) return;
@@ -1746,6 +1969,20 @@
     ['for_you', 'favorites', 'new_to_you'].forEach(function (id) {
       setChipSelected(shelfChipsById['feed-' + id], feedId === id);
     });
+
+    if (ExhibitionsModule && Array.isArray(ExhibitionsModule.EXHIBITIONS)) {
+      ExhibitionsModule.EXHIBITIONS.forEach(function (exh) {
+        var exhFeedId = 'exh:' + exh.slug;
+        setChipSelected(shelfChipsById['feed-' + exhFeedId], feedId === exhFeedId);
+      });
+    }
+
+    MOOD_SLUGS.forEach(function (moodSlug) {
+      var moodFeedId = 'mood:' + moodSlug;
+      setChipSelected(shelfChipsById['feed-' + moodFeedId], feedId === moodFeedId);
+    });
+
+    refreshShelfFilmstrip();
 
     CATEGORY_SLUGS.forEach(function (slug) {
       var fid = 'feed-cat:' + slug;
@@ -1801,6 +2038,10 @@
       setChipSelected(shelfChipsById['aspect-' + mode], state.settings.aspectFilter === mode);
     });
 
+    VALID_NIGHT_DIMS.forEach(function (mode) {
+      setChipSelected(shelfChipsById['dim-' + mode], state.settings.nightDim === mode);
+    });
+
     VALID_PILL_MODES.forEach(function (mode) {
       setChipSelected(shelfChipsById['pill-' + mode], state.settings.locationPillMode === mode);
     });
@@ -1819,6 +2060,7 @@
       state.shelfRenderedLang = null;
       shelfChipsById = {};
       shelfCatHeaderRow = null;
+      shelfFilmstripEl = null;
       return;
     }
 
@@ -1841,6 +2083,7 @@
     clearEl(shelfOverlayEl);
     shelfChipsById = {};
     shelfCatHeaderRow = null;
+    shelfFilmstripEl = null;
     state.shelfRenderedLang = activeLang;
 
     function makeShelfChip(options) {
@@ -1892,6 +2135,15 @@
       return sec;
     }
 
+    // 0. Visual Thumbnail Filmstrip ("In This Gallery")
+    var stripSec = makeSection('shelf_browse_feed');
+    var stripEl = document.createElement('div');
+    stripEl.className = 'shelf-filmstrip';
+    shelfFilmstripEl = stripEl;
+    refreshShelfFilmstrip();
+    stripSec.appendChild(stripEl);
+    scroll.appendChild(stripSec);
+
     // 1. Smart Feeds
     var feedsSec = makeSection('shelf_feeds');
     var feedsWrap = document.createElement('div');
@@ -1915,6 +2167,52 @@
     });
     feedsSec.appendChild(feedsWrap);
     scroll.appendChild(feedsSec);
+
+    // 1b. Curated Exhibitions (with ISO-week "Weekly Pick" first)
+    if (ExhibitionsModule && typeof ExhibitionsModule.getOrderedExhibitions === 'function') {
+      var exhSec = makeSection('shelf_exhibitions');
+      var exhWrap = document.createElement('div');
+      exhWrap.className = 'chip-wrap';
+      var weeklySlug = ExhibitionsModule.getWeeklyExhibitionSlug();
+      ExhibitionsModule.getOrderedExhibitions().forEach(function (exh) {
+        var exhFeedId = 'exh:' + exh.slug;
+        exhWrap.appendChild(
+          makeShelfChip({
+            label: t(exh.title_key),
+            icon: exh.slug === weeklySlug ? 'sparkle' : 'gallery',
+            badge: exh.slug === weeklySlug ? t('exhibition_weekly_badge') : null,
+            selected: state.settings.activeFeedId === exhFeedId,
+            focusId: 'feed-' + exhFeedId,
+            onClick: function () {
+              selectFeed(exhFeedId);
+            },
+          })
+        );
+      });
+      exhSec.appendChild(exhWrap);
+      scroll.appendChild(exhSec);
+    }
+
+    // 1c. Atmosphere & Mood
+    var moodSec = makeSection('shelf_moods');
+    var moodWrap = document.createElement('div');
+    moodWrap.className = 'chip-wrap';
+    MOOD_SLUGS.forEach(function (moodSlug) {
+      var moodFeedId = 'mood:' + moodSlug;
+      moodWrap.appendChild(
+        makeShelfChip({
+          label: t('mood_' + moodSlug),
+          icon: 'palette',
+          selected: state.settings.activeFeedId === moodFeedId,
+          focusId: 'feed-' + moodFeedId,
+          onClick: function () {
+            selectFeed(moodFeedId);
+          },
+        })
+      );
+    });
+    moodSec.appendChild(moodWrap);
+    scroll.appendChild(moodSec);
 
     // 2. 16 Categories (multi-select)
     var selectedCategories = TasteEngineModule.parseSelectedCategories(
@@ -2055,6 +2353,24 @@
             focusId: fid,
             onClick: function () {
               updateSettings({ aspectFilter: mode });
+              renderShelf(fid);
+            },
+          })
+        );
+      });
+    });
+
+    addSettingGroup('settings_night_dim', function (wrap) {
+      VALID_NIGHT_DIMS.forEach(function (mode) {
+        var fid = 'dim-' + mode;
+        wrap.appendChild(
+          makeShelfChip({
+            label: nightDimLabel(mode),
+            icon: mode === 'off' ? null : 'moon',
+            selected: state.settings.nightDim === mode,
+            focusId: fid,
+            onClick: function () {
+              updateSettings({ nightDim: mode });
               renderShelf(fid);
             },
           })
@@ -2568,6 +2884,9 @@
     } else if (code === KEY_DOWN || keyName === 'ArrowDown') {
       e.preventDefault();
       openShelf();
+    } else if (code === 32 || keyName === ' ' || keyName === 'MediaPlayPause') {
+      e.preventDefault();
+      togglePinCurrentArtwork();
     } else if (
       code === KEY_ENTER ||
       code === KEY_WEBOS_INFO ||
@@ -2612,12 +2931,75 @@
     });
   }
 
+  function readQueryParams() {
+    var out = {};
+    try {
+      var raw = window.location && typeof window.location.search === 'string' ? window.location.search : '';
+      if (!raw || raw.charAt(0) !== '?') return out;
+      var parts = raw.substring(1).split('&');
+      for (var i = 0; i < parts.length; i += 1) {
+        var eq = parts[i].indexOf('=');
+        if (eq === -1) continue;
+        var k = decodeURIComponent(parts[i].substring(0, eq).replace(/\+/g, ' '));
+        var v = decodeURIComponent(parts[i].substring(eq + 1).replace(/\+/g, ' '));
+        if (k) out[k] = v;
+      }
+    } catch (err) {
+      return out;
+    }
+    return out;
+  }
+
+  function hydrateDeepLinkWork(cdnBaseUrl, workId) {
+    if (!workId || !/^[a-z0-9-]{1,128}$/.test(workId)) return;
+    if (state.catalog && Array.isArray(state.catalog.artworks)) {
+      for (var i = 0; i < state.catalog.artworks.length; i += 1) {
+        if (state.catalog.artworks[i].id === workId) {
+          displayArtwork(state.catalog.artworks[i], { pushCurrentToHistory: false });
+          return;
+        }
+      }
+    }
+    if (typeof window.fetch !== 'function' || !CatalogModule || typeof CatalogModule.fetchJsonWithTimeout !== 'function') {
+      return;
+    }
+    var url = cdnBaseUrl.replace(/\/+$/, '') + '/api/artworks?ids=' + encodeURIComponent(workId);
+    CatalogModule.fetchJsonWithTimeout(
+      function (u, opts) { return window.fetch(u, opts); },
+      url,
+      5000
+    )
+      .then(function (payload) {
+        if (!payload || !Array.isArray(payload.artworks) || payload.artworks.length === 0) return;
+        var art = payload.artworks[0];
+        if (!art || typeof art.id !== 'string') return;
+        if (FeedModule && state.catalog) {
+          state.catalog.artworks = FeedModule.mergeIntoPool(state.catalog.artworks, [art], {
+            isProtected: isProtectedArtworkId,
+            isHidden: tasteEngine.isHidden,
+            hasSeen: tasteEngine.hasSeen,
+            maxSize: FeedModule.MAX_POOL_SIZE,
+          });
+        }
+        displayArtwork(art, { pushCurrentToHistory: false });
+      })
+      .catch(function () {
+        // Leave initial artwork displaying cleanly on network error.
+      });
+  }
+
   function boot() {
     document.title = t('app_title');
     TVPlatform.init();
+    applyNightDim();
     wireEvents();
     detectWebOSLocaleAsync();
     rootEl.focus();
+
+    var queryParams = readQueryParams();
+    if (typeof queryParams.feed === 'string' && queryParams.feed.trim().length > 0) {
+      updateSettings({ activeFeedId: queryParams.feed.trim(), pinnedArtworkId: null });
+    }
 
     var cdnBaseUrl = typeof window.COMMONS_CDN_BASE_URL === 'string'
       ? window.COMMONS_CDN_BASE_URL
@@ -2634,6 +3016,10 @@
     state.starterArtworks = state.catalog.artworks.slice();
     initFavoritesPool(legacyFavorites);
     selectInitialForActiveFeed();
+
+    if (typeof queryParams.work === 'string' && queryParams.work.trim().length > 0) {
+      hydrateDeepLinkWork(cdnBaseUrl, queryParams.work.trim());
+    }
 
     // Rolling pool: /api/manifest + /api/feed pages, topped up after each display and feed switch.
     startFeedController(cdnBaseUrl);

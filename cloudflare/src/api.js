@@ -6,10 +6,13 @@
  * See docs/superpowers/specs/2026-12-06-cloudflare-100k-scale-design.md §5.2 and §7.
  */
 
+import { EXHIBITIONS, getExhibition, getWeeklyExhibitionSlug } from './exhibitions.js';
+
 export const RING_SIZE = 2147483648; // rand_key ∈ [0, 2^31)
 export const DEFAULT_LIMIT = 60;
 export const MAX_LIMIT = 120;
 export const MAX_IDS = 50;
+export const MAX_SEARCH_LIMIT = 60;
 export const API_VERSION = 2;
 
 export const CATEGORY_SLUGS = new Set([
@@ -28,6 +31,7 @@ export const INSTITUTION_SLUGS = new Set([
 ]);
 
 export const ASPECT_CLASSES = new Set(['widescreen', 'standard', 'portrait']);
+export const MOOD_SLUGS = new Set(['warm', 'cool', 'moody', 'bright']);
 
 export const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -137,6 +141,24 @@ export function parseFeedParams(searchParams) {
     if (!INSTITUTION_SLUGS.has(slug)) throw new ApiError(400, `unknown institution: ${slug}`);
     kind = 'inst';
     slugs = [slug];
+  } else if (feed.startsWith('exh:')) {
+    const slug = feed.slice(4).trim();
+    const exh = getExhibition(slug);
+    if (!exh) throw new ApiError(400, `unknown exhibition: ${slug}`);
+    kind = 'exh';
+    slugs = exh.categories.slice();
+  } else if (feed.startsWith('mood:')) {
+    const m = feed.slice(5).trim().toLowerCase();
+    if (!MOOD_SLUGS.has(m)) throw new ApiError(400, `unknown mood: ${m}`);
+    kind = 'mood';
+    slugs = [m];
+  } else if (feed.startsWith('artist:')) {
+    const artistName = feed.slice(7).trim();
+    if (!artistName || artistName.length > 140) {
+      throw new ApiError(400, 'artist name must be 1..140 characters');
+    }
+    kind = 'artist';
+    slugs = [artistName];
   } else {
     throw new ApiError(400, `unsupported feed: ${feed}`);
   }
@@ -158,12 +180,22 @@ export function parseFeedParams(searchParams) {
     aspect = rawAspect;
   }
 
+  const rawMood = (searchParams.get('mood') || '').trim().toLowerCase();
+  let mood = null;
+  if (rawMood && rawMood !== 'all') {
+    if (!MOOD_SLUGS.has(rawMood)) {
+      throw new ApiError(400, `unsupported mood: ${rawMood}`);
+    }
+    mood = rawMood;
+  }
+  const exhibition = kind === 'exh' ? getExhibition(feed.slice(4).trim()) : null;
+
   const cursor = parseRingInt(searchParams, 'cursor');
   const seed = parseRingInt(searchParams, 'seed');
   const explicit = cursor !== null || seed !== null;
   const resolvedSeed = seed !== null ? seed : cursor !== null ? cursor : randomSeed();
   const start = cursor !== null ? cursor : resolvedSeed;
-  return { feed, kind, slugs, aspect, limit, start, seed: resolvedSeed, explicit };
+  return { feed, kind, slugs, aspect, mood, exhibition, limit, start, seed: resolvedSeed, explicit };
 }
 
 /**
@@ -172,53 +204,72 @@ export function parseFeedParams(searchParams) {
  */
 function sliceStatements(db, params, forward, limit) {
   const op = forward ? '>=' : '<';
-  const { kind, slugs, aspect, start } = params;
-  if (kind === 'all') {
-    if (aspect) {
-      return [
-        db.prepare(
-          `SELECT ${COLS} FROM artworks WHERE aspect_class = ?1 AND rand_key ${op} ?2
-           ORDER BY rand_key LIMIT ?3`
-        ).bind(aspect, start, limit),
-      ];
+  const { kind, slugs, aspect, mood, exhibition, start } = params;
+
+  if (kind === 'all' || kind === 'inst' || kind === 'mood' || kind === 'artist') {
+    const conds = [];
+    const binds = [];
+    if (kind === 'inst') {
+      conds.push(`institution_slug = ?${binds.length + 1}`);
+      binds.push(slugs[0]);
+    } else if (kind === 'mood') {
+      conds.push(`mood = ?${binds.length + 1}`);
+      binds.push(slugs[0]);
+    } else if (kind === 'artist') {
+      conds.push(`artist = ?${binds.length + 1} COLLATE NOCASE`);
+      binds.push(slugs[0]);
     }
+    if (aspect) {
+      conds.push(`aspect_class = ?${binds.length + 1}`);
+      binds.push(aspect);
+    }
+    if (mood && kind !== 'mood') {
+      conds.push(`mood = ?${binds.length + 1}`);
+      binds.push(mood);
+    }
+    conds.push(`rand_key ${op} ?${binds.length + 1}`);
+    binds.push(start);
+    const limitIdx = binds.length + 1;
+    binds.push(limit);
     return [
-      db.prepare(`SELECT ${COLS} FROM artworks WHERE rand_key ${op} ?1 ORDER BY rand_key LIMIT ?2`)
-        .bind(start, limit),
+      db
+        .prepare(`SELECT ${COLS} FROM artworks WHERE ${conds.join(' AND ')} ORDER BY rand_key LIMIT ?${limitIdx}`)
+        .bind(...binds),
     ];
   }
-  if (kind === 'inst') {
+
+  // cat / cats / exh: one indexed range per category slug, merged by caller.
+  const exhMoods =
+    exhibition && Array.isArray(exhibition.moods) && exhibition.moods.length > 0 && !mood
+      ? exhibition.moods
+      : null;
+
+  return slugs.map((slug) => {
+    const conds = ['c.category_slug = ?1'];
+    const binds = [slug];
     if (aspect) {
-      return [
-        db.prepare(
-          `SELECT ${COLS} FROM artworks WHERE institution_slug = ?1 AND aspect_class = ?2 AND rand_key ${op} ?3
-           ORDER BY rand_key LIMIT ?4`
-        ).bind(slugs[0], aspect, start, limit),
-      ];
+      conds.push(`a.aspect_class = ?${binds.length + 1}`);
+      binds.push(aspect);
     }
-    return [
-      db.prepare(
-        `SELECT ${COLS} FROM artworks WHERE institution_slug = ?1 AND rand_key ${op} ?2
-         ORDER BY rand_key LIMIT ?3`
-      ).bind(slugs[0], start, limit),
-    ];
-  }
-  // cat / cats: one indexed range per slug, each capped at `limit`; merged by the caller.
-  if (aspect) {
-    return slugs.map((slug) =>
-      db.prepare(
+    if (mood) {
+      conds.push(`a.mood = ?${binds.length + 1}`);
+      binds.push(mood);
+    } else if (exhMoods) {
+      const mPh = exhMoods.map((_, i) => `?${binds.length + i + 1}`).join(', ');
+      conds.push(`a.mood IN (${mPh})`);
+      binds.push(...exhMoods);
+    }
+    conds.push(`c.rand_key ${op} ?${binds.length + 1}`);
+    binds.push(start);
+    const limitIdx = binds.length + 1;
+    binds.push(limit);
+    return db
+      .prepare(
         `SELECT ${A_COLS} FROM artwork_categories c JOIN artworks a ON a.id = c.artwork_id
-         WHERE c.category_slug = ?1 AND a.aspect_class = ?2 AND c.rand_key ${op} ?3
-         ORDER BY c.rand_key LIMIT ?4`
-      ).bind(slug, aspect, start, limit)
-    );
-  }
-  return slugs.map((slug) =>
-    db.prepare(
-      `SELECT ${A_COLS} FROM artwork_categories c JOIN artworks a ON a.id = c.artwork_id
-       WHERE c.category_slug = ?1 AND c.rand_key ${op} ?2 ORDER BY c.rand_key LIMIT ?3`
-    ).bind(slug, start, limit)
-  );
+         WHERE ${conds.join(' AND ')} ORDER BY c.rand_key LIMIT ?${limitIdx}`
+      )
+      .bind(...binds);
+  });
 }
 
 function mergeSlices(results, limit, seenIds) {
@@ -304,6 +355,128 @@ async function handleArtworks(db, url) {
   return json({ artworks }, 200, 'public, max-age=900, stale-while-revalidate=3600');
 }
 
+async function handleExhibitions() {
+  const featured = getWeeklyExhibitionSlug();
+  return json(
+    {
+      api_version: API_VERSION,
+      featured_weekly: featured,
+      exhibitions: EXHIBITIONS,
+    },
+    200,
+    'public, max-age=900, stale-while-revalidate=3600'
+  );
+}
+
+async function handleSearch(db, url) {
+  const sp = url.searchParams;
+  const q = (sp.get('q') || '').trim().slice(0, 120);
+  const rawAspect = (sp.get('aspect') || '').trim().toLowerCase();
+  const rawMood = (sp.get('mood') || '').trim().toLowerCase();
+  const rawCategory = (sp.get('category') || '').trim();
+  const rawInstitution = (sp.get('institution') || '').trim();
+  const rawArtist = (sp.get('artist') || '').trim().slice(0, 140);
+
+  let aspect = null;
+  if (rawAspect && rawAspect !== 'all') {
+    if (!ASPECT_CLASSES.has(rawAspect)) throw new ApiError(400, `unsupported aspect: ${rawAspect}`);
+    aspect = rawAspect;
+  }
+  let mood = null;
+  if (rawMood && rawMood !== 'all') {
+    if (!MOOD_SLUGS.has(rawMood)) throw new ApiError(400, `unsupported mood: ${rawMood}`);
+    mood = rawMood;
+  }
+  let category = null;
+  if (rawCategory && rawCategory !== 'all') {
+    if (!CATEGORY_SLUGS.has(rawCategory)) throw new ApiError(400, `unknown category: ${rawCategory}`);
+    category = rawCategory;
+  }
+  let institution = null;
+  if (rawInstitution && rawInstitution !== 'all') {
+    if (!INSTITUTION_SLUGS.has(rawInstitution)) {
+      throw new ApiError(400, `unknown institution: ${rawInstitution}`);
+    }
+    institution = rawInstitution;
+  }
+
+  let limit = 24;
+  const rawLimit = sp.get('limit');
+  if (rawLimit !== null && rawLimit !== '') {
+    if (!INT_PATTERN.test(rawLimit)) throw new ApiError(400, `limit must be an integer in [1, ${MAX_SEARCH_LIMIT}]`);
+    limit = Number(rawLimit);
+    if (limit < 1 || limit > MAX_SEARCH_LIMIT) {
+      throw new ApiError(400, `limit must be an integer in [1, ${MAX_SEARCH_LIMIT}]`);
+    }
+  }
+
+  let offset = 0;
+  const rawOffset = sp.get('offset');
+  if (rawOffset !== null && rawOffset !== '') {
+    if (!INT_PATTERN.test(rawOffset)) throw new ApiError(400, 'offset must be a non-negative integer');
+    offset = Math.min(Number(rawOffset), 5000);
+  }
+
+  const conds = [];
+  const binds = [];
+  let fromClause = 'FROM artworks a';
+  if (category) {
+    fromClause = 'FROM artwork_categories c JOIN artworks a ON a.id = c.artwork_id';
+    conds.push(`c.category_slug = ?${binds.length + 1}`);
+    binds.push(category);
+  }
+  if (aspect) {
+    conds.push(`a.aspect_class = ?${binds.length + 1}`);
+    binds.push(aspect);
+  }
+  if (mood) {
+    conds.push(`a.mood = ?${binds.length + 1}`);
+    binds.push(mood);
+  }
+  if (institution) {
+    conds.push(`a.institution_slug = ?${binds.length + 1}`);
+    binds.push(institution);
+  }
+  if (rawArtist) {
+    conds.push(`a.artist = ?${binds.length + 1} COLLATE NOCASE`);
+    binds.push(rawArtist);
+  }
+  if (q) {
+    const like = `%${q.replace(/[%_]/g, '')}%`;
+    const p = binds.length + 1;
+    conds.push(
+      `(a.title LIKE ?${p} COLLATE NOCASE OR a.artist LIKE ?${p} COLLATE NOCASE OR a.source_institution LIKE ?${p} COLLATE NOCASE OR a.tags_json LIKE ?${p} COLLATE NOCASE OR IFNULL(a.depicted_location_json, '') LIKE ?${p} COLLATE NOCASE)`
+    );
+    binds.push(like);
+  }
+
+  const whereClause = conds.length > 0 ? `WHERE ${conds.join(' AND ')}` : '';
+  const limitIdx = binds.length + 1;
+  const offsetIdx = binds.length + 2;
+  binds.push(limit + 1, offset);
+
+  const { results } = await db
+    .prepare(`SELECT ${A_COLS} ${fromClause} ${whereClause} ORDER BY a.rand_key LIMIT ?${limitIdx} OFFSET ?${offsetIdx}`)
+    .bind(...binds)
+    .all();
+
+  const rows = results || [];
+  const hasMore = rows.length > limit;
+  const page = hasMore ? rows.slice(0, limit) : rows;
+
+  return json(
+    {
+      api_version: API_VERSION,
+      query: q,
+      offset,
+      has_more: hasMore,
+      artworks: page.map(rowToArtwork),
+    },
+    200,
+    'public, max-age=180, stale-while-revalidate=600'
+  );
+}
+
 /** Entry point for every `/api/*` request. Never throws. */
 export async function handleApiRequest(request, env, url) {
   if (request.method === 'OPTIONS') {
@@ -323,6 +496,10 @@ export async function handleApiRequest(request, env, url) {
         return await handleManifest(db);
       case '/api/artworks':
         return await handleArtworks(db, url);
+      case '/api/exhibitions':
+        return await handleExhibitions();
+      case '/api/search':
+        return await handleSearch(db, url);
       default:
         return json({ error: 'not found' }, 404, 'no-store');
     }

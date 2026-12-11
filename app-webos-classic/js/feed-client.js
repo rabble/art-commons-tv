@@ -76,6 +76,18 @@
       var inst = trimmed.substring(5).trim();
       return inst.length > 0 ? 'inst:' + inst : null;
     }
+    if (trimmed.indexOf('exh:') === 0) {
+      var exh = trimmed.substring(4).trim();
+      return exh.length > 0 ? 'exh:' + exh : null;
+    }
+    if (trimmed.indexOf('mood:') === 0) {
+      var mood = trimmed.substring(5).trim().toLowerCase();
+      return mood.length > 0 ? 'mood:' + mood : null;
+    }
+    if (trimmed.indexOf('artist:') === 0) {
+      var artist = trimmed.substring(7).trim();
+      return artist.length > 0 ? 'artist:' + artist : null;
+    }
     return null;
   }
 

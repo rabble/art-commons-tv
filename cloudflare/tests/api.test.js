@@ -328,3 +328,51 @@ test('aspect=widescreen filters for_you, cat:, and inst: feeds and rejects inval
   const badAspect = await call(env, '/api/feed?feed=for_you&aspect=panoramic&cursor=0');
   assert.equal(badAspect.res.status, 400);
 });
+
+test('/api/exhibitions returns 12 exhibitions and a deterministic featured_weekly slug', async () => {
+  const { env } = setup(20);
+  const { res, body } = await call(env, '/api/exhibitions');
+  assert.equal(res.status, 200);
+  assert.equal(body.exhibitions.length, 12);
+  assert.ok(body.exhibitions.some((e) => e.slug === body.featured_weekly));
+});
+
+test('exh:, mood:, and artist: feeds filter accurately and reject invalid inputs', async () => {
+  const { env } = setup(60);
+  const exh = await call(env, '/api/feed?feed=exh:great_seascapes&cursor=0&limit=60');
+  assert.equal(exh.res.status, 200);
+  assert.ok(exh.body.artworks.every((a) => a.categories.includes('seascapes')));
+
+  const badExh = await call(env, '/api/feed?feed=exh:does_not_exist&cursor=0');
+  assert.equal(badExh.res.status, 400);
+
+  const mood = await call(env, '/api/feed?feed=mood:cool&cursor=0&limit=60');
+  assert.equal(mood.res.status, 200);
+  assert.ok(mood.body.artworks.length > 0);
+  assert.ok(mood.body.artworks.every((a) => a.mood === 'cool'));
+
+  const badMood = await call(env, '/api/feed?feed=mood:chaotic&cursor=0');
+  assert.equal(badMood.res.status, 400);
+
+  const artist = await call(env, '/api/feed?feed=artist:artist&cursor=0&limit=60');
+  assert.equal(artist.res.status, 200);
+  assert.ok(artist.body.artworks.length > 0);
+  assert.ok(artist.body.artworks.every((a) => a.artist.toLowerCase() === 'artist'));
+});
+
+test('/api/search filters by text query, aspect, mood, category, institution, and pagination', async () => {
+  const { env } = setup(60);
+  const res1 = await call(env, '/api/search?q=Title%201&aspect=widescreen&limit=10');
+  assert.equal(res1.res.status, 200);
+  assert.ok(res1.body.artworks.length > 0);
+  assert.ok(res1.body.artworks.every((a) => a.aspect_class === 'widescreen'));
+  assert.ok(res1.body.artworks.every((a) => /title 1/i.test(a.title)));
+
+  const res2 = await call(env, '/api/search?institution=met&mood=cool&limit=5&offset=0');
+  assert.equal(res2.res.status, 200);
+  assert.ok(res2.body.artworks.length > 0);
+  assert.ok(res2.body.artworks.every((a) => a.institution_slug === 'met' && a.mood === 'cool'));
+
+  const badCat = await call(env, '/api/search?category=nope');
+  assert.equal(badCat.res.status, 400);
+});

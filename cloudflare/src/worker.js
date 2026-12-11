@@ -111,6 +111,16 @@ export default {
       url.pathname = '/app/';
       return Response.redirect(url.toString(), 301);
     }
+    if (url.pathname === '/explore' || url.pathname === '/explore/') {
+      const exploreUrl = new URL(url.toString());
+      exploreUrl.pathname = '/explore';
+      return env.ASSETS.fetch(new Request(exploreUrl.toString(), request));
+    }
+    if (url.pathname === '/work' || url.pathname.startsWith('/work/')) {
+      const workUrl = new URL(url.toString());
+      workUrl.pathname = '/work';
+      return env.ASSETS.fetch(new Request(workUrl.toString(), request));
+    }
     return env.ASSETS.fetch(request);
   },
 };

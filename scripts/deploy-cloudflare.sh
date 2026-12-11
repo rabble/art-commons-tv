@@ -16,8 +16,10 @@ echo "==> Syncing landing page (/), web gallery (/app/), and privacy policy (/pr
 rm -rf "${PUBLIC_DIR}"
 mkdir -p "${PUBLIC_DIR}/app"
 
-# Main project website at /
+# Main project website at /, visual catalog at /explore, and artwork cards at /work/<id>
 cp "${ROOT_DIR}/site/index.html" "${PUBLIC_DIR}/index.html"
+cp "${ROOT_DIR}/site/explore.html" "${PUBLIC_DIR}/explore.html"
+cp "${ROOT_DIR}/site/work.html" "${PUBLIC_DIR}/work.html"
 cp -R "${ROOT_DIR}/site/assets" "${PUBLIC_DIR}/assets"
 
 # Live web gallery at /app/

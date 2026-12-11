@@ -1,14 +1,24 @@
 /* ES2019 UMD deterministic on-device taste scoring engine for Commons Frame Classic. */
 (function (root, factory) {
   'use strict';
-  var api = factory();
+  var exhibitionsApi = null;
+  if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {
+    try {
+      exhibitionsApi = require('./exhibitions.js');
+    } catch (e) {
+      exhibitionsApi = null;
+    }
+  }
+  var api = factory(function () {
+    return exhibitionsApi || (root ? root.CommonsExhibitions : null) || null;
+  });
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
   if (root) {
     root.CommonsTasteEngine = api;
   }
-})(typeof window !== 'undefined' ? window : globalThis, function () {
+})(typeof window !== 'undefined' ? window : globalThis, function (getExhibitionsApi) {
   'use strict';
 
   var STORAGE_KEY = 'commons_frame.taste_profile.v1';
@@ -449,6 +459,28 @@
         if (instSlug.length === 0) return [];
         return visible.filter(function (a) {
           return getInstitutionSlug(a) === instSlug;
+        });
+      }
+      if (typeof feedId === 'string' && feedId.indexOf('mood:') === 0) {
+        var moodSlug = feedId.substring(5).trim().toLowerCase();
+        if (moodSlug.length === 0) return [];
+        return visible.filter(function (a) {
+          return normalizeString(a.mood).toLowerCase() === moodSlug;
+        });
+      }
+      if (typeof feedId === 'string' && feedId.indexOf('artist:') === 0) {
+        var artistName = feedId.substring(7).trim().toLowerCase();
+        if (artistName.length === 0) return [];
+        return visible.filter(function (a) {
+          return normalizeString(a.artist).toLowerCase() === artistName;
+        });
+      }
+      if (typeof feedId === 'string' && feedId.indexOf('exh:') === 0) {
+        var exhSlug = feedId.substring(4).trim();
+        var exhApi = typeof getExhibitionsApi === 'function' ? getExhibitionsApi() : null;
+        if (!exhSlug || !exhApi || typeof exhApi.matchesExhibition !== 'function') return [];
+        return visible.filter(function (a) {
+          return exhApi.matchesExhibition(a, exhSlug);
         });
       }
       return [];

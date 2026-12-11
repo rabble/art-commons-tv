@@ -255,6 +255,105 @@ class AppLocalizationsEn extends AppLocalizations {
       'Zero servers, zero accounts, zero tracking. Your preferences stay strictly on this TV.';
 
   @override
+  String get shelfBrowseFeed => 'In This Gallery';
+
+  @override
+  String get shelfExhibitions => 'Curated Exhibitions';
+
+  @override
+  String get exhibitionWeeklyBadge => 'Weekly Pick';
+
+  @override
+  String get shelfMoods => 'Atmosphere & Mood';
+
+  @override
+  String get moodWarm => 'Warm & Golden';
+
+  @override
+  String get moodCool => 'Cool & Serene';
+
+  @override
+  String get moodMoody => 'Moody & Dramatic';
+
+  @override
+  String get moodBright => 'Bright & Airy';
+
+  @override
+  String get matMuseumWhite => 'Museum White Mat';
+
+  @override
+  String get matCharcoalMatte => 'Charcoal Matte';
+
+  @override
+  String get settingsNightDim => 'Evening Brightness';
+
+  @override
+  String get dimOff => 'Full Brightness';
+
+  @override
+  String get dim70 => 'Soft Dim (70%)';
+
+  @override
+  String get dim45 => 'Night Mode (45%)';
+
+  @override
+  String get placardMoreByArtist => 'More by This Artist';
+
+  @override
+  String get placardPin => 'Hold on Wall';
+
+  @override
+  String get placardUnpin => 'Resume Rotation';
+
+  @override
+  String get placardShareCard => 'Artwork Card & Info';
+
+  @override
+  String get toastPinned => 'Held on wall — rotation paused';
+
+  @override
+  String get toastUnpinned => 'Rotation resumed';
+
+  @override
+  String get toastArtistFeed => 'Solo exhibition';
+
+  @override
+  String get exhIconicMasterpieces => 'Iconic Masterpieces';
+
+  @override
+  String get exhEdoRainMist => 'Edo Rain, Mist & Ink';
+
+  @override
+  String get exhParksGoldenHour => 'Wild Horizons & Golden Hour';
+
+  @override
+  String get exhGreatSeascapes => 'Oceans, Harbors & Stormy Seas';
+
+  @override
+  String get exhNightCandlelight => 'Nocturnes & Moonlight';
+
+  @override
+  String get exhQuietDutchInteriors => 'Northern Light & Still Life';
+
+  @override
+  String get exhBotanicalPlates => 'Botanical Studies & Florals';
+
+  @override
+  String get exhSilkRoadMiniatures => 'Silk Road, Persian & South Asian';
+
+  @override
+  String get exhSacredArchitecture => 'Grand Cities & Architecture';
+
+  @override
+  String get exhImpressionistLight => 'Impressionist Light & Air';
+
+  @override
+  String get exhGlobalHorizons => 'Americas, Africa & Pacific';
+
+  @override
+  String get exhModernAbstraction => 'Abstract, Modern & Geometry';
+
+  @override
   String get catLandscapes => 'Landscapes';
 
   @override

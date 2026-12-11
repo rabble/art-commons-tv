@@ -572,6 +572,204 @@ abstract class AppLocalizations {
   /// **'Zero servers, zero accounts, zero tracking. Your preferences stay strictly on this TV.'**
   String get aboutPrivacyNote;
 
+  /// No description provided for @shelfBrowseFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'In This Gallery'**
+  String get shelfBrowseFeed;
+
+  /// No description provided for @shelfExhibitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Curated Exhibitions'**
+  String get shelfExhibitions;
+
+  /// No description provided for @exhibitionWeeklyBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly Pick'**
+  String get exhibitionWeeklyBadge;
+
+  /// No description provided for @shelfMoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Atmosphere & Mood'**
+  String get shelfMoods;
+
+  /// No description provided for @moodWarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm & Golden'**
+  String get moodWarm;
+
+  /// No description provided for @moodCool.
+  ///
+  /// In en, this message translates to:
+  /// **'Cool & Serene'**
+  String get moodCool;
+
+  /// No description provided for @moodMoody.
+  ///
+  /// In en, this message translates to:
+  /// **'Moody & Dramatic'**
+  String get moodMoody;
+
+  /// No description provided for @moodBright.
+  ///
+  /// In en, this message translates to:
+  /// **'Bright & Airy'**
+  String get moodBright;
+
+  /// No description provided for @matMuseumWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'Museum White Mat'**
+  String get matMuseumWhite;
+
+  /// No description provided for @matCharcoalMatte.
+  ///
+  /// In en, this message translates to:
+  /// **'Charcoal Matte'**
+  String get matCharcoalMatte;
+
+  /// No description provided for @settingsNightDim.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening Brightness'**
+  String get settingsNightDim;
+
+  /// No description provided for @dimOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Brightness'**
+  String get dimOff;
+
+  /// No description provided for @dim70.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft Dim (70%)'**
+  String get dim70;
+
+  /// No description provided for @dim45.
+  ///
+  /// In en, this message translates to:
+  /// **'Night Mode (45%)'**
+  String get dim45;
+
+  /// No description provided for @placardMoreByArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'More by This Artist'**
+  String get placardMoreByArtist;
+
+  /// No description provided for @placardPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold on Wall'**
+  String get placardPin;
+
+  /// No description provided for @placardUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume Rotation'**
+  String get placardUnpin;
+
+  /// No description provided for @placardShareCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Artwork Card & Info'**
+  String get placardShareCard;
+
+  /// No description provided for @toastPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Held on wall — rotation paused'**
+  String get toastPinned;
+
+  /// No description provided for @toastUnpinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotation resumed'**
+  String get toastUnpinned;
+
+  /// No description provided for @toastArtistFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo exhibition'**
+  String get toastArtistFeed;
+
+  /// No description provided for @exhIconicMasterpieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Iconic Masterpieces'**
+  String get exhIconicMasterpieces;
+
+  /// No description provided for @exhEdoRainMist.
+  ///
+  /// In en, this message translates to:
+  /// **'Edo Rain, Mist & Ink'**
+  String get exhEdoRainMist;
+
+  /// No description provided for @exhParksGoldenHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Wild Horizons & Golden Hour'**
+  String get exhParksGoldenHour;
+
+  /// No description provided for @exhGreatSeascapes.
+  ///
+  /// In en, this message translates to:
+  /// **'Oceans, Harbors & Stormy Seas'**
+  String get exhGreatSeascapes;
+
+  /// No description provided for @exhNightCandlelight.
+  ///
+  /// In en, this message translates to:
+  /// **'Nocturnes & Moonlight'**
+  String get exhNightCandlelight;
+
+  /// No description provided for @exhQuietDutchInteriors.
+  ///
+  /// In en, this message translates to:
+  /// **'Northern Light & Still Life'**
+  String get exhQuietDutchInteriors;
+
+  /// No description provided for @exhBotanicalPlates.
+  ///
+  /// In en, this message translates to:
+  /// **'Botanical Studies & Florals'**
+  String get exhBotanicalPlates;
+
+  /// No description provided for @exhSilkRoadMiniatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Silk Road, Persian & South Asian'**
+  String get exhSilkRoadMiniatures;
+
+  /// No description provided for @exhSacredArchitecture.
+  ///
+  /// In en, this message translates to:
+  /// **'Grand Cities & Architecture'**
+  String get exhSacredArchitecture;
+
+  /// No description provided for @exhImpressionistLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Impressionist Light & Air'**
+  String get exhImpressionistLight;
+
+  /// No description provided for @exhGlobalHorizons.
+  ///
+  /// In en, this message translates to:
+  /// **'Americas, Africa & Pacific'**
+  String get exhGlobalHorizons;
+
+  /// No description provided for @exhModernAbstraction.
+  ///
+  /// In en, this message translates to:
+  /// **'Abstract, Modern & Geometry'**
+  String get exhModernAbstraction;
+
   /// No description provided for @catLandscapes.
   ///
   /// In en, this message translates to:

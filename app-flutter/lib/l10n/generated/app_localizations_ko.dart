@@ -251,6 +251,105 @@ class AppLocalizationsKo extends AppLocalizations {
       '서버도, 계정도, 추적도 없습니다. 모든 취향 데이터는 오직 이 TV 안에만 저장됩니다.';
 
   @override
+  String get shelfBrowseFeed => '이 갤러리 작품 미리보기';
+
+  @override
+  String get shelfExhibitions => '큐레이션 전시';
+
+  @override
+  String get exhibitionWeeklyBadge => '이주의 전시';
+
+  @override
+  String get shelfMoods => '분위기 및 색감';
+
+  @override
+  String get moodWarm => '따뜻하고 황금빛';
+
+  @override
+  String get moodCool => '차분하고 시원한';
+
+  @override
+  String get moodMoody => '깊고 극적인';
+
+  @override
+  String get moodBright => '밝고 화사한';
+
+  @override
+  String get matMuseumWhite => '뮤지엄 화이트 매트';
+
+  @override
+  String get matCharcoalMatte => '차콜 매트';
+
+  @override
+  String get settingsNightDim => '야간 밝기 조절';
+
+  @override
+  String get dimOff => '기본 밝기';
+
+  @override
+  String get dim70 => '은은한 밝기 (70%)';
+
+  @override
+  String get dim45 => '야간 모드 (45%)';
+
+  @override
+  String get placardMoreByArtist => '이 작가의 다른 작품';
+
+  @override
+  String get placardPin => '이 작품 고정';
+
+  @override
+  String get placardUnpin => '자동 전환 재개';
+
+  @override
+  String get placardShareCard => '작품 카드 및 상세 정보';
+
+  @override
+  String get toastPinned => '작품을 고정했습니다 (전환 일시정지)';
+
+  @override
+  String get toastUnpinned => '작품 자동 전환을 재개합니다';
+
+  @override
+  String get toastArtistFeed => '작가 개인전';
+
+  @override
+  String get exhIconicMasterpieces => '시대의 걸작선';
+
+  @override
+  String get exhEdoRainMist => '에도의 비와 수묵 산수';
+
+  @override
+  String get exhParksGoldenHour => '대자연과 황금빛 하늘';
+
+  @override
+  String get exhGreatSeascapes => '바다와 항구의 파노라마';
+
+  @override
+  String get exhNightCandlelight => '야경과 달빛 녹턴';
+
+  @override
+  String get exhQuietDutchInteriors => '북유럽의 빛과 정물';
+
+  @override
+  String get exhBotanicalPlates => '식물 도감과 꽃의 정원';
+
+  @override
+  String get exhSilkRoadMiniatures => '실크로드 · 페르시아 · 인도 미술';
+
+  @override
+  String get exhSacredArchitecture => '위대한 도시와 건축';
+
+  @override
+  String get exhImpressionistLight => '인상주의의 빛과 공기';
+
+  @override
+  String get exhGlobalHorizons => '아메리카 · 아프리카 · 오세아니아';
+
+  @override
+  String get exhModernAbstraction => '추상 · 현대 · 기하학';
+
+  @override
   String get catLandscapes => '풍경화';
 
   @override
