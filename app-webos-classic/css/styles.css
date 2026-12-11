@@ -714,10 +714,14 @@ button:focus {
 }
 
 /* Bottom Shelf */
+.shelf-backdrop {
+  background-color: rgba(0, 0, 0, 0.34);
+}
+
 .shelf-panel {
   width: 100%;
   max-width: 1680px;
-  max-height: 74vh;
+  max-height: 62vh;
   display: flex;
   flex-direction: column;
   border-top-left-radius: 24px;
@@ -729,12 +733,40 @@ button:focus {
 }
 
 .shelf-header {
-  padding: 22px 36px 14px 36px;
+  padding: 16px 36px 12px 36px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
+}
+
+.shelf-preview-dock {
+  flex-shrink: 0;
+  padding: 12px 36px 10px 36px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  background-color: rgba(10, 12, 16, 0.55);
+}
+
+.shelf-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.shelf-preview-head .shelf-section-title {
+  margin: 0;
+}
+
+.shelf-preview-active {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 60%;
 }
 
 .shelf-app-title {
@@ -964,23 +996,23 @@ button:focus {
   .meta-label { width: auto; margin-bottom: 3px; }
 }
 
-/* Visual thumbnail filmstrip inside bottom shelf */
+/* Visual thumbnail filmstrip pinned inside bottom shelf */
 .shelf-filmstrip {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 4px 2px 12px 2px;
+  padding: 2px 2px 6px 2px;
   scrollbar-width: thin;
   scrollbar-color: rgba(212, 175, 106, 0.4) transparent;
 }
 
 .filmstrip-card {
-  flex: 0 0 220px;
-  width: 220px;
-  margin-right: 14px;
-  border-radius: 14px;
+  flex: 0 0 184px;
+  width: 184px;
+  margin-right: 12px;
+  border-radius: 12px;
   overflow: hidden;
   background-color: var(--surface-chip);
   border: 2px solid rgba(255, 255, 255, 0.12);
@@ -1007,7 +1039,7 @@ button:focus {
 .filmstrip-thumb-wrap {
   position: relative;
   width: 100%;
-  height: 124px;
+  height: 94px;
   background-color: #0e1015;
   overflow: hidden;
 }
@@ -1020,11 +1052,11 @@ button:focus {
 }
 
 .filmstrip-meta {
-  padding: 10px 12px 11px 12px;
+  padding: 7px 10px 8px 10px;
 }
 
 .filmstrip-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
@@ -1033,8 +1065,8 @@ button:focus {
 }
 
 .filmstrip-artist {
-  margin-top: 3px;
-  font-size: 12px;
+  margin-top: 2px;
+  font-size: 11px;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;

@@ -1061,6 +1061,9 @@
     }
     renderLocationPill();
     renderHoverControls();
+    if (state.showShelf) {
+      refreshShelfFilmstrip();
+    }
     armTimersForCurrent();
 
     var targetSlot = state.activeSlot === 0 ? 1 : 0;
@@ -1879,6 +1882,33 @@
   var shelfChipsById = {};
   var shelfCatHeaderRow = null;
   var shelfFilmstripEl = null;
+  var shelfPreviewActiveEl = null;
+  var lastFilmstripFeedId = null;
+
+  function activeFeedDisplayName() {
+    var feedId = state.settings.activeFeedId;
+    if (feedId === 'for_you') return t('feed_for_you');
+    if (feedId === 'favorites') return t('feed_favorites');
+    if (feedId === 'new_to_you') return t('feed_new_to_you');
+    if (typeof feedId === 'string' && feedId.indexOf('exh:') === 0) {
+      var exh = ExhibitionsModule ? ExhibitionsModule.getExhibition(feedId.substring(4)) : null;
+      return exh ? t(exh.title_key) : feedId.substring(4);
+    }
+    if (typeof feedId === 'string' && feedId.indexOf('mood:') === 0) {
+      return t('mood_' + feedId.substring(5));
+    }
+    if (typeof feedId === 'string' && feedId.indexOf('artist:') === 0) {
+      return feedId.substring(7);
+    }
+    if (typeof feedId === 'string' && feedId.indexOf('inst:') === 0) {
+      return tInstitution(feedId.substring(5));
+    }
+    if (typeof feedId === 'string' && (feedId.indexOf('cat:') === 0 || feedId.indexOf('cats:') === 0)) {
+      var cats = TasteEngineModule.parseSelectedCategories(feedId);
+      return cats.map(tCategory).join(' + ');
+    }
+    return '';
+  }
 
   function buildFilmstripCandidates(maxCount) {
     var limit = typeof maxCount === 'number' && maxCount > 0 ? maxCount : 16;
@@ -1911,6 +1941,11 @@
 
   function refreshShelfFilmstrip() {
     if (!shelfFilmstripEl) return;
+    if (shelfPreviewActiveEl) {
+      shelfPreviewActiveEl.textContent = activeFeedDisplayName();
+    }
+    var feedChanged = lastFilmstripFeedId !== state.settings.activeFeedId;
+    lastFilmstripFeedId = state.settings.activeFeedId;
     clearEl(shelfFilmstripEl);
     var items = buildFilmstripCandidates(16);
     var currentId = state.currentArtwork ? state.currentArtwork.id : null;
@@ -1950,6 +1985,9 @@
       });
       shelfFilmstripEl.appendChild(card);
     });
+    if (feedChanged) {
+      shelfFilmstripEl.scrollLeft = 0;
+    }
   }
 
   function setChipSelected(btn, isSelected) {
@@ -2061,6 +2099,8 @@
       shelfChipsById = {};
       shelfCatHeaderRow = null;
       shelfFilmstripEl = null;
+      shelfPreviewActiveEl = null;
+      lastFilmstripFeedId = null;
       return;
     }
 
@@ -2084,6 +2124,8 @@
     shelfChipsById = {};
     shelfCatHeaderRow = null;
     shelfFilmstripEl = null;
+    shelfPreviewActiveEl = null;
+    lastFilmstripFeedId = null;
     state.shelfRenderedLang = activeLang;
 
     function makeShelfChip(options) {
@@ -2122,6 +2164,27 @@
     );
     panel.appendChild(header);
 
+    // Pinned live visual thumbnail strip — stays visible as you scroll feeds/categories/museums.
+    var previewDock = document.createElement('div');
+    previewDock.className = 'shelf-preview-dock';
+    var previewHead = document.createElement('div');
+    previewHead.className = 'shelf-preview-head';
+    var previewTitle = document.createElement('h3');
+    previewTitle.className = 'shelf-section-title';
+    previewTitle.textContent = t('shelf_browse_feed');
+    var previewActive = document.createElement('span');
+    previewActive.className = 'shelf-preview-active';
+    shelfPreviewActiveEl = previewActive;
+    previewHead.appendChild(previewTitle);
+    previewHead.appendChild(previewActive);
+    previewDock.appendChild(previewHead);
+    var stripEl = document.createElement('div');
+    stripEl.className = 'shelf-filmstrip';
+    shelfFilmstripEl = stripEl;
+    refreshShelfFilmstrip();
+    previewDock.appendChild(stripEl);
+    panel.appendChild(previewDock);
+
     var scroll = document.createElement('div');
     scroll.className = 'shelf-scroll';
 
@@ -2134,15 +2197,6 @@
       sec.appendChild(h);
       return sec;
     }
-
-    // 0. Visual Thumbnail Filmstrip ("In This Gallery")
-    var stripSec = makeSection('shelf_browse_feed');
-    var stripEl = document.createElement('div');
-    stripEl.className = 'shelf-filmstrip';
-    shelfFilmstripEl = stripEl;
-    refreshShelfFilmstrip();
-    stripSec.appendChild(stripEl);
-    scroll.appendChild(stripSec);
 
     // 1. Smart Feeds
     var feedsSec = makeSection('shelf_feeds');
