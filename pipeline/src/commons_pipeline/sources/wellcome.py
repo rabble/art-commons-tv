@@ -32,14 +32,18 @@ WELLCOME_IMAGES_URL = "https://api.wellcomecollection.org/catalogue/v2/images"
 WELLCOME_MAX_EDGE = 3840
 
 WELLCOME_BULK_QUERIES: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("botanical flower plant illustration", ("botanical", "natural history", "illustration")),
-    ("astronomical constellation star celestial map", ("space_cosmos", "astronomy", "vintage map")),
-    ("vintage map cartography world atlas", ("architecture", "cartography", "landscape")),
-    ("bird butterfly animal natural history plate", ("wildlife", "natural history", "illustration")),
-    ("landscape painting engraving panorama", ("landscapes", "print", "historic")),
-    ("japanese woodblock ukiyo-e print", ("ukiyo_e", "japanese art", "print")),
-    ("architecture temple cathedral bridge engraving", ("architecture", "historic", "engraving")),
-    ("seascape ship harbour ocean map", ("seascapes", "maritime", "engraving")),
+    ("panorama", ("landscapes", "print", "historic")),
+    ("aquatint", ("landscapes", "print", "historic")),
+    ("landscape", ("landscapes", "print", "historic")),
+    ("botanical", ("botanical", "natural history", "illustration")),
+    ("map of", ("architecture", "cartography", "landscape")),
+    ("astronomy", ("space_cosmos", "astronomy", "vintage map")),
+    ("view of", ("architecture", "landscapes", "engraving")),
+    ("natural history", ("wildlife", "natural history", "illustration")),
+    ("harbour", ("seascapes", "maritime", "engraving")),
+    ("garden", ("botanical", "landscapes", "print")),
+    ("mountain", ("landscapes", "print", "historic")),
+    ("constellation", ("space_cosmos", "astronomy", "vintage map")),
 )
 
 _SKIP_WELLCOME_RE = re.compile(
