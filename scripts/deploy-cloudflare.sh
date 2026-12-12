@@ -28,6 +28,13 @@ cp -R "${ROOT_DIR}/app-webos-classic/css" "${PUBLIC_DIR}/app/css"
 cp -R "${ROOT_DIR}/app-webos-classic/js" "${PUBLIC_DIR}/app/js"
 cp -R "${ROOT_DIR}/app-webos-classic/assets" "${PUBLIC_DIR}/app/assets"
 
+# Permanent production hosted origins for partner OEM TVs (/tv/{titan,vizio,vidaa,whale,tivo}/)
+node "${ROOT_DIR}/platforms/build-web.mjs" all >/dev/null
+mkdir -p "${PUBLIC_DIR}/tv"
+for tv_target in titan vizio vidaa whale tivo; do
+  cp -R "${ROOT_DIR}/build/tv/${tv_target}" "${PUBLIC_DIR}/tv/${tv_target}"
+done
+
 # Bilingual LG Seller Lounge Privacy Policy at /privacy-policy(.html)
 cp "${ROOT_DIR}/docs/lg-store/privacy-policy.html" "${PUBLIC_DIR}/privacy-policy.html"
 
