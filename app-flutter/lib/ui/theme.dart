@@ -229,6 +229,8 @@ String categoryLabel(AppLocalizations l10n, String slug) {
     'still_life' => l10n.catStillLife,
     'abstract_modern' => l10n.catAbstractModern,
     'portraits' => l10n.catPortraits,
+    'space_cosmos' => l10n.catSpaceCosmos,
+    'photography' => l10n.catPhotography,
     _ => slug,
   };
 }
@@ -262,6 +264,13 @@ String? tryInstitutionLabel(AppLocalizations l10n, String slug) {
     'smithsonian' => l10n.instSmithsonian,
     'europeana' => l10n.instEuropeana,
     'tepapa_nz' => l10n.instTepapaNz,
+    'nasa_images' => l10n.instNasaImages,
+    'esa_eso' => l10n.instEsaEso,
+    'usgs_earth' => l10n.instUsgsEarth,
+    'wp_photos' => l10n.instWpPhotos,
+    'wiki_loves' => l10n.instWikiLoves,
+    'wellcome' => l10n.instWellcome,
+    'japan_search' => l10n.instJapanSearch,
     _ => null,
   };
 }

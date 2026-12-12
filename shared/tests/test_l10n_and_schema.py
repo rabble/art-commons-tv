@@ -28,6 +28,8 @@ EXPECTED_CATEGORIES = CORE_STARTER_CATEGORIES | {
     "islamic_persian",
     "latin_american",
     "african_oceanic",
+    "space_cosmos",
+    "photography",
 }
 CORE_STARTER_INSTITUTIONS = {"met", "aic", "cma", "nga", "rijksmuseum", "nps", "loc"}
 EXPECTED_INSTITUTIONS = CORE_STARTER_INSTITUTIONS | {
@@ -49,6 +51,13 @@ EXPECTED_INSTITUTIONS = CORE_STARTER_INSTITUTIONS | {
     "smithsonian",
     "europeana",
     "tepapa_nz",
+    "nasa_images",
+    "esa_eso",
+    "usgs_earth",
+    "wp_photos",
+    "wiki_loves",
+    "wellcome",
+    "japan_search",
 }
 EXPECTED_LICENSES = {
     "CC0 1.0",
@@ -255,8 +264,8 @@ def test_generator_emits_arb_and_classic_bundles():
                 "const l10n = require('./app-webos-classic/js/l10n.generated.js');"
                 "const cat = require('./app-webos-classic/js/starter-catalog.generated.js');"
                 "assert.ok(l10n.ui && l10n.ui.en && l10n.ui.ko);"
-                "assert.equal(Object.keys(l10n.categories.en).length, 20);"
-                "assert.equal(Object.keys(l10n.institutions.en).length, 25);"
+                "assert.equal(Object.keys(l10n.categories.en).length, 22);"
+                "assert.equal(Object.keys(l10n.institutions.en).length, 32);"
                 f"assert.equal(cat.artworks.length, {len(starter_json['artworks'])});"
             ),
         ],

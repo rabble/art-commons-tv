@@ -65,6 +65,13 @@ class Artwork {
   static final RegExp _hexColorPattern = RegExp(r'^#[0-9a-fA-F]{6}$');
   static const Set<String> validInstitutionSlugs = {
     'wikimedia_featured',
+    'nasa_images',
+    'esa_eso',
+    'usgs_earth',
+    'wp_photos',
+    'wiki_loves',
+    'wellcome',
+    'japan_search',
     'vam_london',
     'harvard_art',
     'smithsonian',
@@ -111,6 +118,8 @@ class Artwork {
     'still_life',
     'abstract_modern',
     'portraits',
+    'space_cosmos',
+    'photography',
   };
 
   final String id;

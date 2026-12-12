@@ -37,6 +37,8 @@ CATEGORY_SLUGS: tuple[str, ...] = (
     "still_life",
     "abstract_modern",
     "portraits",
+    "space_cosmos",
+    "photography",
 )
 
 CATEGORY_LABELS_EN: dict[str, str] = {
@@ -60,6 +62,8 @@ CATEGORY_LABELS_EN: dict[str, str] = {
     "still_life": "Still Life",
     "abstract_modern": "Abstract, Modern & Geometric",
     "portraits": "Portraits & Figures",
+    "space_cosmos": "Space & Cosmos",
+    "photography": "Photography",
 }
 
 INSTITUTION_SLUGS: tuple[str, ...] = (
@@ -88,6 +92,13 @@ INSTITUTION_SLUGS: tuple[str, ...] = (
     "smithsonian",
     "europeana",
     "tepapa_nz",
+    "nasa_images",
+    "esa_eso",
+    "usgs_earth",
+    "wp_photos",
+    "wiki_loves",
+    "wellcome",
+    "japan_search",
 )
 
 INSTITUTION_NAMES: dict[str, str] = {
@@ -116,6 +127,13 @@ INSTITUTION_NAMES: dict[str, str] = {
     "smithsonian": "Smithsonian Open Access",
     "europeana": "Europeana Cultural Heritage",
     "tepapa_nz": "Te Papa Tongarewa (New Zealand)",
+    "nasa_images": "NASA Image & Video Library",
+    "esa_eso": "ESA/Webb & ESO Observatory",
+    "usgs_earth": "USGS Earth as Art",
+    "wp_photos": "WordPress Photo Directory",
+    "wiki_loves": "Wiki Loves Earth & Monuments",
+    "wellcome": "Wellcome Collection",
+    "japan_search": "Japan Search Cultural Archives",
 }
 
 CategorySlug = Literal[
@@ -139,6 +157,8 @@ CategorySlug = Literal[
     "still_life",
     "abstract_modern",
     "portraits",
+    "space_cosmos",
+    "photography",
 ]
 
 InstitutionSlug = Literal[
@@ -167,6 +187,13 @@ InstitutionSlug = Literal[
     "smithsonian",
     "europeana",
     "tepapa_nz",
+    "nasa_images",
+    "esa_eso",
+    "usgs_earth",
+    "wp_photos",
+    "wiki_loves",
+    "wellcome",
+    "japan_search",
 ]
 LicenseType = Literal[
     "CC0 1.0",

@@ -376,3 +376,18 @@ test('/api/search filters by text query, aspect, mood, category, institution, an
   const badCat = await call(env, '/api/search?category=nope');
   assert.equal(badCat.res.status, 400);
 });
+
+test('new space_cosmos, photography categories and 7 open-photography institution slugs are accepted', () => {
+  for (const cat of ['space_cosmos', 'photography']) {
+    const p = parseFeedParams(new URLSearchParams(`feed=cat:${cat}`));
+    assert.equal(p.kind, 'cat');
+    assert.deepEqual(p.slugs, [cat]);
+  }
+  for (const inst of [
+    'nasa_images', 'esa_eso', 'usgs_earth', 'wp_photos', 'wiki_loves', 'wellcome', 'japan_search',
+  ]) {
+    const p = parseFeedParams(new URLSearchParams(`feed=inst:${inst}`));
+    assert.equal(p.kind, 'inst');
+    assert.deepEqual(p.slugs, [inst]);
+  }
+});

@@ -827,6 +827,27 @@ _CATEGORY_RULES: tuple[tuple[CategorySlug, re.Pattern[str]], ...] = (
         ),
     ),
     (
+        "space_cosmos",
+        re.compile(
+            r"\b(nebul(?:a|ae)|galax(?:y|ies)|cosmos|cosmic|jwst|james\s+webb|hubble|"
+            r"supernova|milky\s+way|deep\s+space|exoplanet|mars\s+surface|martian|"
+            r"lunar\s+surface|international\s+space\s+station|earth\s+from\s+space|"
+            r"earth\s+as\s+art|landsat|satellite\s+imagery|atacama|paranal|observatory|"
+            r"star\s+cluster|constellation|celestial|astronom(?:y|ical)|aurora\s+(?:borealis|australis))\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "photography",
+        re.compile(
+            r"\b(photograph(?:y|s|ic)?|digital\s+photo|fine\s+art\s+photography|"
+            r"landscape\s+photography|street\s+photography|aerial\s+photography|"
+            r"wiki\s+loves\s+(?:earth|monuments)|wordpress\s+photo|"
+            r"daguerreotype|albumen\s+print|gelatin\s+silver|cyanotype|photogravure)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
         "landscapes",
         re.compile(
             r"\b(landscapes?|valleys?|mountains?|alpine|meadows?|pastoral|"
@@ -857,6 +878,12 @@ def match_category_rules(work: RawWork) -> list[CategorySlug]:
     matched: list[CategorySlug] = []
     if work.institution_slug == "nps":
         matched.append("national_parks")
+    elif work.institution_slug in ("nasa_images", "esa_eso"):
+        matched.append("space_cosmos")
+    elif work.institution_slug == "usgs_earth":
+        matched.extend(["space_cosmos", "abstract_modern"])
+    elif work.institution_slug in ("wp_photos", "wiki_loves"):
+        matched.append("photography")
     elif work.institution_slug == "nm_delhi":
         matched.append("south_asian")
     elif work.institution_slug == "mia_doha":

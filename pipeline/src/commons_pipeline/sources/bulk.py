@@ -557,6 +557,132 @@ def _tepapa(
     )
 
 
+def _nasa(
+    client: httpx.Client,
+    *,
+    limit: int | None = None,
+    cache_dir: Path,
+    prefilter: bool = True,
+    skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
+    **kwargs: Any,
+) -> Iterator[RawWork]:
+    from commons_pipeline.sources.nasa import iter_nasa_bulk
+
+    yield from harvest(
+        iter_nasa_bulk(client, aspect_only=aspect_only, **kwargs),
+        limit=limit,
+        prefilter=prefilter,
+        skip_ids=skip_ids,
+        aspect_only=aspect_only,
+    )
+
+
+def _esa_eso(
+    client: httpx.Client,
+    *,
+    limit: int | None = None,
+    cache_dir: Path,
+    prefilter: bool = True,
+    skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
+    **kwargs: Any,
+) -> Iterator[RawWork]:
+    from commons_pipeline.sources.esa_eso import iter_esa_eso_bulk
+
+    yield from harvest(
+        iter_esa_eso_bulk(client, aspect_only=aspect_only, **kwargs),
+        limit=limit,
+        prefilter=prefilter,
+        skip_ids=skip_ids,
+        aspect_only=aspect_only,
+    )
+
+
+def _usgs_earth(
+    client: httpx.Client,
+    *,
+    limit: int | None = None,
+    cache_dir: Path,
+    prefilter: bool = True,
+    skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
+    **kwargs: Any,
+) -> Iterator[RawWork]:
+    from commons_pipeline.sources.usgs_earth import iter_usgs_earth_bulk
+
+    yield from harvest(
+        iter_usgs_earth_bulk(client, aspect_only=aspect_only, **kwargs),
+        limit=limit,
+        prefilter=prefilter,
+        skip_ids=skip_ids,
+        aspect_only=aspect_only,
+    )
+
+
+def _wp_photos(
+    client: httpx.Client,
+    *,
+    limit: int | None = None,
+    cache_dir: Path,
+    prefilter: bool = True,
+    skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
+    **kwargs: Any,
+) -> Iterator[RawWork]:
+    from commons_pipeline.sources.wp_photos import iter_wp_photos_bulk
+
+    yield from harvest(
+        iter_wp_photos_bulk(client, aspect_only=aspect_only, **kwargs),
+        limit=limit,
+        prefilter=prefilter,
+        skip_ids=skip_ids,
+        aspect_only=aspect_only,
+    )
+
+
+def _wellcome(
+    client: httpx.Client,
+    *,
+    limit: int | None = None,
+    cache_dir: Path,
+    prefilter: bool = True,
+    skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
+    **kwargs: Any,
+) -> Iterator[RawWork]:
+    from commons_pipeline.sources.wellcome import iter_wellcome_bulk
+
+    yield from harvest(
+        iter_wellcome_bulk(client, aspect_only=aspect_only, **kwargs),
+        limit=limit,
+        prefilter=prefilter,
+        skip_ids=skip_ids,
+        aspect_only=aspect_only,
+    )
+
+
+def _japan_search(
+    client: httpx.Client,
+    *,
+    limit: int | None = None,
+    cache_dir: Path,
+    prefilter: bool = True,
+    skip_ids: Container[str] | None = None,
+    aspect_only: str | None = None,
+    **kwargs: Any,
+) -> Iterator[RawWork]:
+    from commons_pipeline.sources.japan_search import iter_japan_search_bulk
+
+    yield from harvest(
+        iter_japan_search_bulk(client, aspect_only=aspect_only, **kwargs),
+        limit=limit,
+        prefilter=prefilter,
+        skip_ids=skip_ids,
+        aspect_only=aspect_only,
+    )
+
+
 def _make_wikimedia_harvester(slug: str) -> Callable[..., Iterator[RawWork]]:
     def _runner(
         client: httpx.Client,
@@ -609,6 +735,13 @@ BULK_HARVESTERS: dict[str, Callable[..., Iterator[RawWork]]] = {
     "smithsonian": _smithsonian,
     "europeana": _europeana,
     "tepapa_nz": _tepapa,
+    "nasa_images": _nasa,
+    "esa_eso": _esa_eso,
+    "usgs_earth": _usgs_earth,
+    "wp_photos": _wp_photos,
+    "wiki_loves": _make_wikimedia_harvester("wiki_loves"),
+    "wellcome": _wellcome,
+    "japan_search": _japan_search,
 }
 
 

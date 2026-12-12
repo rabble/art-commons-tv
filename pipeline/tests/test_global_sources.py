@@ -423,7 +423,225 @@ def test_tepapa_record_normalization_and_rights_guard() -> None:
     assert normalize_tepapa_record(bad_closed) is None
 
 
-def test_all_25_institutions_and_20_categories_registered() -> None:
-    assert len(INSTITUTION_SLUGS) == 25
-    assert len(CATEGORY_SLUGS) == 20
+def test_nasa_connector_parses_assets_and_filters_diagrams() -> None:
+    from commons_pipeline.sources.nasa import (
+        _build_nasa_work,
+        _extract_dimensions,
+        _is_candidate_worthy,
+        _pick_asset_urls,
+    )
+
+    assets = [
+        "http://images-assets.nasa.gov/image/iss030e119777/iss030e119777~orig.jpg",
+        "http://images-assets.nasa.gov/image/iss030e119777/iss030e119777~large.jpg",
+        "http://images-assets.nasa.gov/image/iss030e119777/iss030e119777~medium.jpg",
+        "http://images-assets.nasa.gov/image/iss030e119777/metadata.json",
+    ]
+    img_url, thumb_url, meta_url = _pick_asset_urls(assets)
+    assert img_url == "https://images-assets.nasa.gov/image/iss030e119777/iss030e119777~orig.jpg"
+    assert thumb_url == "https://images-assets.nasa.gov/image/iss030e119777/iss030e119777~medium.jpg"
+    assert meta_url == "https://images-assets.nasa.gov/image/iss030e119777/metadata.json"
+
+    w, h = _extract_dimensions({"File:ImageWidth": 4256, "File:ImageHeight": 2832})
+    assert (w, h) == (4256, 2832)
+
+    data = {
+        "nasa_id": "iss030e119777",
+        "title": "Aurora Borealis over Earth from ISS",
+        "center": "JSC",
+        "date_created": "2012-03-03T00:00:00Z",
+        "media_type": "image",
+        "description": "Night view of Earth showing green aurora from orbit.",
+        "keywords": ["aurora", "ISS", "Earth"],
+    }
+    assert _is_candidate_worthy(data)
+    work = _build_nasa_work(data, image_url=img_url, thumb_url=thumb_url, width=w, height=h)
+    assert work is not None
+    assert work.institution_slug == "nasa_images"
+    assert work.license == "Public Domain"
+    assert work.source_url == "https://images.nasa.gov/details/iss030e119777"
+    assert "space_cosmos" in classify_categories(work)
+
+    # Reject press conferences and diagrams
+    assert not _is_candidate_worthy({**data, "title": "NASA Press Conference at Headquarters"})
+    assert not _is_candidate_worthy({**data, "title": "Orbital Trajectory Schematic Diagram"})
+
+
+def test_esa_eso_parser_extracts_credit_dimensions_and_cc_by() -> None:
+    from commons_pipeline.sources.esa_eso import _ARCHIVE_SOURCES, parse_item_page
+
+    html_doc = """
+    <html><head><meta property="og:description" content="Deep-space nebula captured by Webb." /></head>
+    <body>
+      <h1>Carina Nebula Cosmic Cliffs (NIRCam)</h1>
+      <table>
+        <tr><td>Size:</td><td>4200 x 2400 px</td></tr>
+        <tr><td>Release date:</td><td>12 July 2022</td></tr>
+        <tr><td>Credit:</td><td>NASA, ESA, CSA, and STScI</td></tr>
+      </table>
+      <a href="https://cdn.esawebb.org/archives/images/large/weic2205a.jpg">Large</a>
+      <a href="https://cdn.esawebb.org/archives/images/screen/weic2205a.jpg">Screen</a>
+    </body></html>
+    """
+    webb = _ARCHIVE_SOURCES[0]
+    work = parse_item_page(html_doc, webb, "weic2205a", aspect_only="widescreen")
+    assert work is not None
+    assert work.institution_slug == "esa_eso"
+    assert work.license == "CC-BY 4.0"
+    assert work.width == 4200 and work.height == 2400
+    assert work.image_url == "https://cdn.esawebb.org/archives/images/large/weic2205a.jpg"
+    assert work.source_url == "https://esawebb.org/images/weic2205a/"
+    assert "ESA/Webb" in work.attribution_text
+    assert "space_cosmos" in classify_categories(work)
+
+
+def test_usgs_earth_parser_builds_public_domain_work() -> None:
+    from commons_pipeline.sources.usgs_earth import parse_eaa_item_page, parse_iotw_item_page
+
+    eaa_html = """
+    <html><head><meta name="description" content="Landsat 8 satellite view of desert dunes in 2021." /></head>
+    <body>
+      <h1>Desert Ribbons</h1>
+      <img src="/sites/eros.usgs.gov/files/imagegallery/desert-ribbons.jpg" />
+      <a href="https://edcintl.cr.usgs.gov/downloads/sciweb1/shared/co/media_gallery/earth_art/desert-ribbons_jpg.zip">JPG</a>
+    </body></html>
+    """
+    work = parse_eaa_item_page(eaa_html, "/media-gallery/earth-as-art/6/desert-ribbons", collection_num=6, preview_size=(464, 500))
+    assert work is not None
+    assert work.institution_slug == "usgs_earth"
+    assert work.license == "Public Domain"
+    assert work.source_url == "https://eros.usgs.gov/media-gallery/earth-as-art/6/desert-ribbons"
+    assert "space_cosmos" in classify_categories(work)
+
+    iotw_html = """<html><body><h1>Lake Eyre Basin</h1></body></html>"""
+    wide_work = parse_iotw_item_page(
+        iotw_html,
+        "/media-gallery/image-of-the-week/lake-eyre",
+        image_url="https://eros.usgs.gov/sites/eros.usgs.gov/files/2025-06/LakeEyre.png",
+        width=1920,
+        height=1080,
+    )
+    assert wide_work is not None
+    assert wide_work.width == 1920 and wide_work.height == 1080
+
+
+def test_wp_photos_parser_cc0_and_widescreen() -> None:
+    from commons_pipeline.sources.wp_photos import parse_wp_photo
+
+    item = {
+        "id": 9901,
+        "slug": "abc123def",
+        "date_gmt": "2026-05-12T10:00:00",
+        "link": "https://wordpress.org/photos/photo/abc123def/",
+        "title": {"rendered": "Misty Alpine Valley at Sunrise"},
+        "_embedded": {
+            "author": [{"name": "Elena Novak"}],
+            "wp:featuredmedia": [
+                {
+                    "source_url": "https://pd.w.org/2026/05/abc123def.jpg",
+                    "alt_text": "Misty mountains at dawn",
+                    "media_details": {
+                        "width": 3840,
+                        "height": 2160,
+                        "sizes": {"large": {"source_url": "https://pd.w.org/2026/05/abc123def-1024x576.jpg"}},
+                    },
+                }
+            ],
+            "wp:term": [[{"taxonomy": "photo-categories", "name": "Nature"}]],
+        },
+    }
+    work = parse_wp_photo(item, category_label="nature", aspect_only="widescreen")
+    assert work is not None
+    assert work.institution_slug == "wp_photos"
+    assert work.license == "CC0 1.0"
+    assert work.artist == "Elena Novak"
+    assert work.source_url == "https://wordpress.org/photos/photo/abc123def/"
+    assert "photography" in classify_categories(work)
+
+
+def test_wellcome_parser_iiif_4k_and_license() -> None:
+    from commons_pipeline.sources.wellcome import parse_wellcome_result
+
+    item = {
+        "id": "L0016049",
+        "aspectRatio": 1.6,
+        "source": {"id": "c2jj7zfd", "title": "Celestial Star Chart of the Southern Sky, 1790"},
+        "locations": [
+            {
+                "url": "https://iiif.wellcomecollection.org/image/L0016049/info.json",
+                "credit": "Wellcome Collection",
+                "license": {"id": "pdm", "label": "Public Domain Mark"},
+            }
+        ],
+    }
+    work = parse_wellcome_result(item, width=5600, height=3500, extra_subjects=("space_cosmos",))
+    assert work is not None
+    assert work.institution_slug == "wellcome"
+    assert work.license == "Public Domain"
+    assert work.image_url == "https://iiif.wellcomecollection.org/image/L0016049/full/!3840,3840/0/default.jpg"
+    assert work.width == 3840 and work.height == 2400
+    assert work.source_url == "https://wellcomecollection.org/works/c2jj7zfd"
+
+
+def test_japan_search_parser_strict_license_filter() -> None:
+    from commons_pipeline.sources.japan_search import _map_jps_license, parse_jps_item
+
+    assert _map_jps_license("cc0") == "CC0 1.0"
+    assert _map_jps_license("pdm") == "Public Domain"
+    assert _map_jps_license("ccby") == "CC-BY 4.0"
+    assert _map_jps_license("ccbysa") == "CC-BY-SA 4.0"
+    assert _map_jps_license("ccbync") == "CC-BY-NC 4.0"
+    assert _map_jps_license("ccbyncsa") == "CC-BY-NC-SA 4.0"
+    assert _map_jps_license("ccbynd") is None
+    assert _map_jps_license("ccbyncnd") is None
+    assert _map_jps_license("incr") is None
+    assert _map_jps_license("others") is None
+
+    item = {
+        "id": "tfam_art_db-6548",
+        "common": {
+            "title": "雪禽図屏風",
+            "contentsRightsType": "cc0",
+            "contributor": ["伊藤若冲"],
+            "ownerOrg": "東京富士美術館",
+            "linkUrl": "https://www.fujibi.or.jp/collection/artwork/06548/",
+        },
+    }
+    work = parse_jps_item(
+        item,
+        image_url="https://www.fujibi.or.jp/webp/assets/images/artwork/source/06548_01.jpg.webp",
+        thumb_url="https://www.fujibi.or.jp/webp/assets/images/artwork/500x500/06548_01.jpg.webp",
+        width=3200,
+        height=1800,
+        extra_subjects=("byobu",),
+    )
+    assert work is not None
+    assert work.institution_slug == "japan_search"
+    assert work.license == "CC0 1.0"
+    assert work.source_url == "https://www.fujibi.or.jp/collection/artwork/06548/"
+
+    # Reject -ND strictly
+    nd_item = {**item, "common": {**item["common"], "contentsRightsType": "ccbyncnd"}}
+    assert parse_jps_item(
+        nd_item,
+        image_url="https://example.org/img.jpg",
+        thumb_url="https://example.org/thumb.jpg",
+        width=3200,
+        height=1800,
+    ) is None
+
+
+def test_wiki_loves_collection_registered_in_wikimedia() -> None:
+    assert "wiki_loves" in WIKIMEDIA_COLLECTIONS
+    spec = WIKIMEDIA_COLLECTIONS["wiki_loves"]
+    assert any("Wiki Loves Earth" in c for c in spec.commons_categories)
+    assert any("Wiki Loves Monuments" in c for c in spec.commons_categories)
+    assert any("Pictures of the Year" in c for c in spec.commons_categories)
+
+
+def test_all_32_institutions_and_22_categories_registered() -> None:
+    assert len(INSTITUTION_SLUGS) == 32
+    assert len(CATEGORY_SLUGS) == 22
+    assert "space_cosmos" in CATEGORY_SLUGS
+    assert "photography" in CATEGORY_SLUGS
     assert set(BULK_HARVESTERS.keys()) == set(INSTITUTION_SLUGS)

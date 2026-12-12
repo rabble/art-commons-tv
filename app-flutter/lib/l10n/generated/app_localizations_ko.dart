@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -410,6 +411,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get catPortraits => '초상화와 인물';
 
   @override
+  String get catSpaceCosmos => '우주와 성운';
+
+  @override
+  String get catPhotography => '사진';
+
+  @override
   String get instMet => '메트로폴리탄 미술관';
 
   @override
@@ -483,4 +490,25 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get instTepapaNz => '뉴질랜드 테 파파 국립박물관';
+
+  @override
+  String get instNasaImages => 'NASA 이미지 라이브러리';
+
+  @override
+  String get instEsaEso => '유럽우주국(ESA/Webb) · ESO 천문대';
+
+  @override
+  String get instUsgsEarth => '미국 지질조사국(USGS) 지구의 예술';
+
+  @override
+  String get instWpPhotos => '워드프레스 포토 디렉토리';
+
+  @override
+  String get instWikiLoves => '위키 러브스 어스 & 모뉴먼트';
+
+  @override
+  String get instWellcome => '웰컴 컬렉션';
+
+  @override
+  String get instJapanSearch => '재팬 서치 문화 아카이브';
 }

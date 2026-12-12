@@ -63,7 +63,7 @@ import 'app_localizations_ko.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -86,16 +86,16 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('ko')
+    Locale('ko'),
   ];
 
   /// No description provided for @appTitle.
@@ -890,6 +890,18 @@ abstract class AppLocalizations {
   /// **'Portraits & Figures'**
   String get catPortraits;
 
+  /// No description provided for @catSpaceCosmos.
+  ///
+  /// In en, this message translates to:
+  /// **'Space & Cosmos'**
+  String get catSpaceCosmos;
+
+  /// No description provided for @catPhotography.
+  ///
+  /// In en, this message translates to:
+  /// **'Photography'**
+  String get catPhotography;
+
   /// No description provided for @instMet.
   ///
   /// In en, this message translates to:
@@ -1039,6 +1051,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Te Papa Tongarewa (New Zealand)'**
   String get instTepapaNz;
+
+  /// No description provided for @instNasaImages.
+  ///
+  /// In en, this message translates to:
+  /// **'NASA Image & Video Library'**
+  String get instNasaImages;
+
+  /// No description provided for @instEsaEso.
+  ///
+  /// In en, this message translates to:
+  /// **'ESA/Webb & ESO Observatory'**
+  String get instEsaEso;
+
+  /// No description provided for @instUsgsEarth.
+  ///
+  /// In en, this message translates to:
+  /// **'USGS Earth as Art'**
+  String get instUsgsEarth;
+
+  /// No description provided for @instWpPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'WordPress Photo Directory'**
+  String get instWpPhotos;
+
+  /// No description provided for @instWikiLoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiki Loves Earth & Monuments'**
+  String get instWikiLoves;
+
+  /// No description provided for @instWellcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Wellcome Collection'**
+  String get instWellcome;
+
+  /// No description provided for @instJapanSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Japan Search Cultural Archives'**
+  String get instJapanSearch;
 }
 
 class _AppLocalizationsDelegate
@@ -1068,8 +1122,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

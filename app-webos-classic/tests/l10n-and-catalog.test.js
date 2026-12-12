@@ -66,12 +66,12 @@ function makeSampleArtwork(overrides) {
   return Object.assign(base, overrides || {});
 }
 
-test('generated l10n and starter catalog contain complete en/ko and 20 categories / 25 institutions', function () {
+test('generated l10n and starter catalog contain complete en/ko and 22 categories / 32 institutions', function () {
   assert.deepEqual(l10n.locales, ['en', 'ko']);
-  assert.equal(Object.keys(l10n.categories.en).length, 20);
-  assert.equal(Object.keys(l10n.categories.ko).length, 20);
-  assert.equal(Object.keys(l10n.institutions.en).length, 25);
-  assert.equal(Object.keys(l10n.institutions.ko).length, 25);
+  assert.equal(Object.keys(l10n.categories.en).length, 22);
+  assert.equal(Object.keys(l10n.categories.ko).length, 22);
+  assert.equal(Object.keys(l10n.institutions.en).length, 32);
+  assert.equal(Object.keys(l10n.institutions.ko).length, 32);
   assert.equal(l10n.ui.en.app_title, 'Art Commons TV');
   assert.equal(l10n.ui.ko.app_title, '아트 커먼즈 TV');
   assert.equal(l10n.ui.en.categories_clear, 'Clear');

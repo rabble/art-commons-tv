@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -414,6 +415,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catPortraits => 'Portraits & Figures';
 
   @override
+  String get catSpaceCosmos => 'Space & Cosmos';
+
+  @override
+  String get catPhotography => 'Photography';
+
+  @override
   String get instMet => 'The Metropolitan Museum of Art';
 
   @override
@@ -487,4 +494,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get instTepapaNz => 'Te Papa Tongarewa (New Zealand)';
+
+  @override
+  String get instNasaImages => 'NASA Image & Video Library';
+
+  @override
+  String get instEsaEso => 'ESA/Webb & ESO Observatory';
+
+  @override
+  String get instUsgsEarth => 'USGS Earth as Art';
+
+  @override
+  String get instWpPhotos => 'WordPress Photo Directory';
+
+  @override
+  String get instWikiLoves => 'Wiki Loves Earth & Monuments';
+
+  @override
+  String get instWellcome => 'Wellcome Collection';
+
+  @override
+  String get instJapanSearch => 'Japan Search Cultural Archives';
 }
