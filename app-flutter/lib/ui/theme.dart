@@ -310,6 +310,15 @@ String aspectFilterLabel(AppLocalizations l10n, AspectFilter mode) {
   };
 }
 
+/// Returns the localized label for a [MediaFilter].
+String mediaFilterLabel(AppLocalizations l10n, MediaFilter mode) {
+  return switch (mode) {
+    MediaFilter.all => l10n.mediaAll,
+    MediaFilter.painting => l10n.mediaPainting,
+    MediaFilter.photo => l10n.mediaPhoto,
+  };
+}
+
 /// Returns the localized label for a [LocationPillMode].
 String locationPillModeLabel(AppLocalizations l10n, LocationPillMode mode) {
   return switch (mode) {

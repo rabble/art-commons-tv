@@ -71,6 +71,7 @@ Uri buildFeedUri(
   String feedParam, {
   int limit = feedPageSize,
   String? aspect,
+  String? media,
   int? cursor,
   int? seed,
 }) {
@@ -79,11 +80,14 @@ Uri buildFeedUri(
   final includeAspect = cleanAspect == 'widescreen' ||
       cleanAspect == 'standard' ||
       cleanAspect == 'portrait';
+  final cleanMedia = media?.trim().toLowerCase();
+  final includeMedia = cleanMedia == 'painting' || cleanMedia == 'photo';
   return Uri.parse('${_trimBase(baseUrl)}/api/feed').replace(
     queryParameters: <String, String>{
       'feed': feedParam,
       'limit': '$clamped',
       if (includeAspect) 'aspect': cleanAspect!,
+      if (includeMedia) 'media': cleanMedia!,
       if (cursor != null) 'cursor': '$cursor' else if (seed != null) 'seed': '$seed',
     },
   );
@@ -228,6 +232,7 @@ class FeedApiClient {
     String feedParam, {
     int limit = feedPageSize,
     String? aspect,
+    String? media,
     int? cursor,
     int? seed,
   }) async {
@@ -239,6 +244,7 @@ class FeedApiClient {
           feedParam,
           limit: limit,
           aspect: aspect,
+          media: media,
           cursor: cursor,
           seed: seed,
         ),

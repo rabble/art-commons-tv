@@ -33,6 +33,7 @@ export const INSTITUTION_SLUGS = new Set([
 ]);
 
 export const ASPECT_CLASSES = new Set(['widescreen', 'standard', 'portrait']);
+export const MEDIA_TYPES = new Set(['painting', 'photo']);
 export const MOOD_SLUGS = new Set(['warm', 'cool', 'moody', 'bright']);
 
 export const CORS_HEADERS = {
@@ -182,6 +183,15 @@ export function parseFeedParams(searchParams) {
     aspect = rawAspect;
   }
 
+  const rawMedia = (searchParams.get('media') || '').trim().toLowerCase();
+  let media = null;
+  if (rawMedia && rawMedia !== 'all') {
+    if (!MEDIA_TYPES.has(rawMedia)) {
+      throw new ApiError(400, `unsupported media: ${rawMedia}`);
+    }
+    media = rawMedia;
+  }
+
   const rawMood = (searchParams.get('mood') || '').trim().toLowerCase();
   let mood = null;
   if (rawMood && rawMood !== 'all') {
@@ -197,7 +207,7 @@ export function parseFeedParams(searchParams) {
   const explicit = cursor !== null || seed !== null;
   const resolvedSeed = seed !== null ? seed : cursor !== null ? cursor : randomSeed();
   const start = cursor !== null ? cursor : resolvedSeed;
-  return { feed, kind, slugs, aspect, mood, exhibition, limit, start, seed: resolvedSeed, explicit };
+  return { feed, kind, slugs, aspect, media, mood, exhibition, limit, start, seed: resolvedSeed, explicit };
 }
 
 /**
@@ -206,7 +216,7 @@ export function parseFeedParams(searchParams) {
  */
 function sliceStatements(db, params, forward, limit) {
   const op = forward ? '>=' : '<';
-  const { kind, slugs, aspect, mood, exhibition, start } = params;
+  const { kind, slugs, aspect, media, mood, exhibition, start } = params;
 
   if (kind === 'all' || kind === 'inst' || kind === 'mood' || kind === 'artist') {
     const conds = [];
@@ -224,6 +234,10 @@ function sliceStatements(db, params, forward, limit) {
     if (aspect) {
       conds.push(`aspect_class = ?${binds.length + 1}`);
       binds.push(aspect);
+    }
+    if (media) {
+      conds.push(`media_type = ?${binds.length + 1}`);
+      binds.push(media);
     }
     if (mood && kind !== 'mood') {
       conds.push(`mood = ?${binds.length + 1}`);
@@ -252,6 +266,10 @@ function sliceStatements(db, params, forward, limit) {
     if (aspect) {
       conds.push(`a.aspect_class = ?${binds.length + 1}`);
       binds.push(aspect);
+    }
+    if (media) {
+      conds.push(`a.media_type = ?${binds.length + 1}`);
+      binds.push(media);
     }
     if (mood) {
       conds.push(`a.mood = ?${binds.length + 1}`);
@@ -302,6 +320,7 @@ function metaFromRows(rows) {
     counts_by_category: counts(meta.counts_by_category),
     counts_by_institution: counts(meta.counts_by_institution),
     counts_by_aspect: counts(meta.counts_by_aspect),
+    counts_by_media: counts(meta.counts_by_media),
   };
 }
 
@@ -374,6 +393,7 @@ async function handleSearch(db, url) {
   const sp = url.searchParams;
   const q = (sp.get('q') || '').trim().slice(0, 120);
   const rawAspect = (sp.get('aspect') || '').trim().toLowerCase();
+  const rawMedia = (sp.get('media') || '').trim().toLowerCase();
   const rawMood = (sp.get('mood') || '').trim().toLowerCase();
   const rawCategory = (sp.get('category') || '').trim();
   const rawInstitution = (sp.get('institution') || '').trim();
@@ -383,6 +403,11 @@ async function handleSearch(db, url) {
   if (rawAspect && rawAspect !== 'all') {
     if (!ASPECT_CLASSES.has(rawAspect)) throw new ApiError(400, `unsupported aspect: ${rawAspect}`);
     aspect = rawAspect;
+  }
+  let media = null;
+  if (rawMedia && rawMedia !== 'all') {
+    if (!MEDIA_TYPES.has(rawMedia)) throw new ApiError(400, `unsupported media: ${rawMedia}`);
+    media = rawMedia;
   }
   let mood = null;
   if (rawMood && rawMood !== 'all') {
@@ -430,6 +455,10 @@ async function handleSearch(db, url) {
   if (aspect) {
     conds.push(`a.aspect_class = ?${binds.length + 1}`);
     binds.push(aspect);
+  }
+  if (media) {
+    conds.push(`a.media_type = ?${binds.length + 1}`);
+    binds.push(media);
   }
   if (mood) {
     conds.push(`a.mood = ?${binds.length + 1}`);

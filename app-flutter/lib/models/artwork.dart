@@ -146,6 +146,55 @@ class Artwork {
   bool get isCc0 => license == 'CC0 1.0';
   bool get isWidescreen => aspectClass == 'widescreen';
 
+  static const Set<String> _photoInstitutionSlugs = {
+    'nps',
+    'loc',
+    'nasa_images',
+    'esa_eso',
+    'usgs_earth',
+    'wp_photos',
+    'wiki_loves',
+  };
+
+  static const Set<String> _fineArtStyleCategories = {
+    'impressionism',
+    'dutch_masters',
+    'renaissance',
+    'ukiyo_e',
+    'east_asian_ink',
+    'south_asian',
+    'islamic_persian',
+    'latin_american',
+    'african_oceanic',
+  };
+
+  static final RegExp _photoMediumPattern = RegExp(
+    r'(?:photograph|daguerreotype|albumen|gelatin\s+silver|silver\s+gelatin|'
+    r'cyanotype|tintype|ambrotype|chromogenic|waxed\s+paper\s+negative|'
+    r'salted\s+paper\s+print|photogravure|satellite\s+earth\s+imagery|'
+    r'telescope\s+imaging|space\s+imaging)',
+    caseSensitive: false,
+  );
+
+  /// True when this work is a photograph, orbital/telescope image, or satellite
+  /// capture rather than a painting, print, drawing, or traditional fine art.
+  bool get isPhotograph {
+    if (_photoInstitutionSlugs.contains(institutionSlug)) return true;
+    if (categories.contains('photography')) return true;
+    if (institutionSlug == 'wikimedia_featured') {
+      if (categories.any(_fineArtStyleCategories.contains)) return false;
+      final titleAndTags = '$title ${tags.join(' ')}'.toLowerCase();
+      return !titleAndTags.contains('painting');
+    }
+    final med = medium.trim().toLowerCase();
+    if (med.isNotEmpty &&
+        med != 'photography & fine art' &&
+        _photoMediumPattern.hasMatch(med)) {
+      return true;
+    }
+    return false;
+  }
+
   /// True when the artwork's real pixel dimensions naturally fill a 16:9 TV
   /// screen edge-to-edge without heavy cropping or low-res vertical upscaling.
   bool get canFillScreen {

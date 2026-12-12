@@ -135,6 +135,7 @@ class FeedController {
     required TasteEngine engine,
     required String Function() getFeedId,
     AspectFilter Function()? getAspectFilter,
+    MediaFilter Function()? getMediaFilter,
     required List<Artwork> Function() getPool,
     required void Function(List<Artwork> pool) setPool,
     required bool Function(String id) isProtected,
@@ -149,6 +150,7 @@ class FeedController {
         _engine = engine,
         _getFeedId = getFeedId,
         _getAspectFilter = getAspectFilter ?? _defaultAspectFilter,
+        _getMediaFilter = getMediaFilter ?? _defaultMediaFilter,
         _getPool = getPool,
         _setPool = setPool,
         _isProtected = isProtected,
@@ -157,11 +159,13 @@ class FeedController {
         _random = random ?? Random();
 
   static AspectFilter _defaultAspectFilter() => AspectFilter.all;
+  static MediaFilter _defaultMediaFilter() => MediaFilter.all;
 
   final FeedApiClient _client;
   final TasteEngine _engine;
   final String Function() _getFeedId;
   final AspectFilter Function() _getAspectFilter;
+  final MediaFilter Function() _getMediaFilter;
   final List<Artwork> Function() _getPool;
   final void Function(List<Artwork> pool) _setPool;
   final bool Function(String id) _isProtected;
@@ -213,10 +217,13 @@ class FeedController {
   int countEligible() {
     final feedId = _getFeedId();
     final widescreenOnly = _getAspectFilter() == AspectFilter.widescreen;
+    final mediaFilter = _getMediaFilter();
     var count = 0;
     for (final art in _getPool()) {
       if (_engine.isHidden(art.id) || _engine.hasSeen(art.id)) continue;
       if (widescreenOnly && !art.canFillScreen) continue;
+      if (mediaFilter == MediaFilter.photo && !art.isPhotograph) continue;
+      if (mediaFilter == MediaFilter.painting && art.isPhotograph) continue;
       if (artworkMatchesFeed(
         art,
         feedId,
@@ -248,12 +255,21 @@ class FeedController {
     if (_disposed || _paused || _inFlight || !_client.isEnabled) return false;
     final feedId = _getFeedId();
     final aspectFilter = _getAspectFilter();
+    final mediaFilter = _getMediaFilter();
     final aspectParam =
         aspectFilter == AspectFilter.widescreen ? 'widescreen' : null;
+    final mediaParam = switch (mediaFilter) {
+      MediaFilter.painting => 'painting',
+      MediaFilter.photo => 'photo',
+      MediaFilter.all => null,
+    };
     final param = apiFeedParam(feedId);
     if (param == null) return false;
-    final feedKey =
-        aspectParam == null ? feedId : '$feedId|$aspectParam';
+    final feedKey = [
+      feedId,
+      if (aspectParam != null) aspectParam,
+      if (mediaParam != null) mediaParam,
+    ].join('|');
     final retryAfter = _retryAfter;
     if (retryAfter != null && _now().isBefore(retryAfter)) return false;
     final idleUntil = _idleUntil;
@@ -276,6 +292,7 @@ class FeedController {
         param,
         limit: pageSize,
         aspect: aspectParam,
+        media: mediaParam,
         cursor: _cursor,
         seed: seed,
       );
@@ -296,9 +313,11 @@ class FeedController {
     _retryAfter = null;
     _cancelRetryTimer();
 
-    if (_getFeedId() != feedId || _getAspectFilter() != aspectFilter) {
-      // The user switched feeds or aspect filter mid-flight: drop the stale
-      // page and fetch for the new selection instead.
+    if (_getFeedId() != feedId ||
+        _getAspectFilter() != aspectFilter ||
+        _getMediaFilter() != mediaFilter) {
+      // The user switched feeds, aspect, or media filter mid-flight: drop the
+      // stale page and fetch for the new selection instead.
       unawaited(maybeTopUp());
       return false;
     }

@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -86,6 +85,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aspectWidescreen => '전체 화면 작품만 (16:9)';
+
+  @override
+  String get settingsMediaFilter => '작품 유형';
+
+  @override
+  String get mediaAll => '회화 및 사진 전체';
+
+  @override
+  String get mediaPainting => '회화 · 미술';
+
+  @override
+  String get mediaPhoto => '사진 · 포토';
 
   @override
   String get settingsLocationPill => '풍경 위치 표시';

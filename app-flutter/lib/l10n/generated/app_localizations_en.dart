@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -86,6 +85,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aspectWidescreen => 'Full-Screen Only (16:9)';
+
+  @override
+  String get settingsMediaFilter => 'Artwork Type';
+
+  @override
+  String get mediaAll => 'Paintings & Photos';
+
+  @override
+  String get mediaPainting => 'Paintings & Art';
+
+  @override
+  String get mediaPhoto => 'Photos & Pictures';
 
   @override
   String get settingsLocationPill => 'Landscape Location Pill';

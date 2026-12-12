@@ -35,6 +35,15 @@ test('CommonsFeed.apiFeedParam forwards exh:, mood:, and artist: feeds', functio
   assert.equal(feedClient.apiFeedParam('artist:   '), null);
 });
 
+test('CommonsFeed.buildFeedUrl includes media=painting and media=photo when selected', function () {
+  var paintUrl = feedClient.buildFeedUrl('https://media.example', 'for_you', { media: 'painting', cursor: 0 });
+  var photoUrl = feedClient.buildFeedUrl('https://media.example', 'for_you', { media: 'photo', cursor: 0 });
+  var allUrl = feedClient.buildFeedUrl('https://media.example', 'for_you', { media: 'all', cursor: 0 });
+  assert.ok(paintUrl.indexOf('&media=painting') !== -1);
+  assert.ok(photoUrl.indexOf('&media=photo') !== -1);
+  assert.equal(allUrl.indexOf('media='), -1);
+});
+
 test('CommonsTasteEngine filters exh:, mood:, and artist: feeds accurately', function () {
   var engine = tasteEngineModule.createTasteEngine(null, function () { return 0.5; });
   var catalog = [

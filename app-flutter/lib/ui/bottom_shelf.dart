@@ -304,6 +304,29 @@ class _BottomShelfState extends State<BottomShelf> {
 
                             const SizedBox(height: 18),
                             _SettingGroupLabel(
+                                label: l10n.settingsMediaFilter),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: MediaFilter.values
+                                  .map(
+                                    (mode) => CommonsFocusChip(
+                                      label: mediaFilterLabel(l10n, mode),
+                                      selected:
+                                          widget.settings.mediaFilter == mode,
+                                      onPressed: () => widget.onUpdateSettings(
+                                        widget.settings.copyWith(
+                                          mediaFilter: mode,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                  .toList(growable: false),
+                            ),
+
+                            const SizedBox(height: 18),
+                            _SettingGroupLabel(
                                 label: l10n.settingsAspectFilter),
                             const SizedBox(height: 10),
                             Wrap(

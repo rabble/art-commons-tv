@@ -147,23 +147,29 @@ class _GalleryScreenState extends State<GalleryScreen>
       _rearmTimersForCurrent();
     }
     if ((oldWidget.settings.activeFeedId != widget.settings.activeFeedId ||
-            oldWidget.settings.aspectFilter != widget.settings.aspectFilter) &&
+            oldWidget.settings.aspectFilter != widget.settings.aspectFilter ||
+            oldWidget.settings.mediaFilter != widget.settings.mediaFilter) &&
         _catalog != null) {
-      final aspectChangedOnly =
+      final filterChangedOnly =
           oldWidget.settings.activeFeedId == widget.settings.activeFeedId;
       _cancelPendingImageLoad();
       _clearUpcomingQueue();
       _failedArtworkIdsInStreak.clear();
       _consecutiveImageErrors = 0;
       _allImagesFailed = false;
-      if (aspectChangedOnly &&
-          widget.settings.aspectFilter == AspectFilter.all &&
-          _currentArtwork != null) {
+      final currentStillMatches = _currentArtwork != null &&
+          _matchesActiveFilters(_currentArtwork!);
+      if (filterChangedOnly && currentStillMatches) {
         _fillUpcomingQueue();
-        _maybeTopUp();
+        final ctrl = _feedController;
+        if (ctrl != null) {
+          unawaited(ctrl.fetchNextPage());
+        } else {
+          _maybeTopUp();
+        }
       } else {
         _selectInitialForActiveFeed();
-        if (aspectChangedOnly) {
+        if (filterChangedOnly) {
           final ctrl = _feedController;
           if (ctrl != null) {
             unawaited(ctrl.fetchNextPage());
@@ -238,6 +244,7 @@ class _GalleryScreenState extends State<GalleryScreen>
       engine: widget.tasteEngine,
       getFeedId: () => widget.settings.activeFeedId,
       getAspectFilter: () => widget.settings.aspectFilter,
+      getMediaFilter: () => widget.settings.mediaFilter,
       getPool: () => _catalog?.artworks ?? const <Artwork>[],
       setPool: _applyPool,
       isProtected: _isPoolProtected,
@@ -334,11 +341,27 @@ class _GalleryScreenState extends State<GalleryScreen>
     return true;
   }
 
+  bool _matchesActiveFilters(Artwork art) {
+    if (widget.settings.aspectFilter == AspectFilter.widescreen &&
+        !art.canFillScreen) {
+      return false;
+    }
+    if (widget.settings.mediaFilter == MediaFilter.photo && !art.isPhotograph) {
+      return false;
+    }
+    if (widget.settings.mediaFilter == MediaFilter.painting &&
+        art.isPhotograph) {
+      return false;
+    }
+    return true;
+  }
+
   List<Artwork> _filteredPool(List<Artwork> source) {
-    if (widget.settings.aspectFilter != AspectFilter.widescreen) {
+    if (widget.settings.aspectFilter != AspectFilter.widescreen &&
+        widget.settings.mediaFilter == MediaFilter.all) {
       return source;
     }
-    return source.where((art) => art.canFillScreen).toList(growable: false);
+    return source.where(_matchesActiveFilters).toList(growable: false);
   }
 
   /// Picks the next work for the active feed from the pool, falling back to
@@ -678,8 +701,7 @@ class _GalleryScreenState extends State<GalleryScreen>
   }
 
   bool _matchesFeed(Artwork art, String feedId) {
-    if (widget.settings.aspectFilter == AspectFilter.widescreen &&
-        !art.canFillScreen) {
+    if (!_matchesActiveFilters(art)) {
       return false;
     }
     return artworkMatchesFeed(
