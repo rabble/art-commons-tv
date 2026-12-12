@@ -134,7 +134,7 @@ def _resolve_jps_image(
             scale = JPS_MAX_EDGE / max(w, h)
             out_w = JPS_MAX_EDGE if w >= h else max(1, round(w * scale))
             out_h = JPS_MAX_EDGE if h > w else max(1, round(h * scale))
-            image_url = f"{iiif_base}/full/!{JPS_MAX_EDGE},{JPS_MAX_EDGE}/0/default.jpg"
+            image_url = f"{iiif_base}/full/{out_w},/0/default.jpg"
         else:
             out_w, out_h = w, h
             image_url = f"{iiif_base}/full/full/0/default.jpg"
