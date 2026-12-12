@@ -4,6 +4,9 @@
 # Environment & secrets
 .env
 .env.*
+*.jks
+*.keystore
+*.p12
 
 # Python
 .venv/

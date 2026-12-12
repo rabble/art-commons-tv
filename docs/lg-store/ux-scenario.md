@@ -39,11 +39,13 @@ LG references: [Back guide](https://webostv.developer.lge.com/develop/guides/bac
 
 ## Placard, collections and settings
 
-Placard: pause rotation while open. Display title, artist, year, medium, institution, CC0/Public Domain badge, full attribution, verified depicted place when available, and a QR link to the institutional source. Like toggles favorites; Less like this hides the work and advances. Test scanning the displayed QR with a phone.
+Placard: pause rotation while open. Display title, artist, year, medium, institution, license badge (CC0 / Public Domain / open-access attribution), full attribution line, verified depicted place when available, and a QR link to the institutional source. Actions include Add to Favorites, Hold on Wall (pin current work), More by This Artist (opens artist solo gallery), Less like this (hides the work and advances), and Close. Test scanning the displayed QR with a phone.
 
-Shelf: For You, Favorites and New to You; 16 categories with multi-category selection; seven museum/archive filters; framing, interval, location pill and language settings; taste reset and About. Verify English and Korean. There is no Keep-Awake switch.
+Shelf: pinned live Visual Filmstrip preview dock ("In This Gallery") stays visible while browsing Feeds (For You, Favorites, New to You), 12 Curated Exhibitions (with rotating Weekly Pick), Atmosphere & Mood palettes, 18 categories with multi-category selection, 25 museum/archive filters across 6,600+ works, Display & Framing settings (interval 60/90/120/300/900 seconds or paused; Dark Gallery Mat, Museum White, Warm Linen, Charcoal Matte, or Fill Screen; Night Dimming off/70%/45%; location pill always/fade/off; language system/English/Korean), taste reset, and About. Verify English and Korean. There is no Keep-Awake switch.
 
-Preferences: interval choices 60/90/120/300/900 seconds or paused; Dark Gallery Mat, Warm Linen or Fill Screen; location pill always/fade/off; language system/English/Korean. Ignore legacy keep_awake values while retaining other preferences and favorites.
+Play/Pause / Space: toggles Hold on Wall (pauses/resumes rotation on the current work with a brief toast).
+
+Preferences: interval choices 60/90/120/300/900 seconds or paused; Dark Gallery Mat, Museum White, Warm Linen, Charcoal Matte, or Fill Screen; Night Dimming off/70%/45%; location pill always/fade/off; language system/English/Korean. Ignore legacy keep_awake values while retaining other preferences and favorites.
 
 ## OLED gallery and lifecycle tests
 

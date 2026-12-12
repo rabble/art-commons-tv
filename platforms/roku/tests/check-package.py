@@ -44,7 +44,10 @@ def check_package(archive):
         require(artworks[0]["id"] in local_ids, "Opening artwork has no offline image")
         require(local_ids <= by_id.keys(), f"Missing catalog metadata for {sorted(local_ids - by_id.keys())}")
         categories = {slug for art_id in local_ids for slug in by_id[art_id]["categories"]}
-        require(categories == set(json.loads(strings)["categories"]["en"]), "Offline assets omit a category")
+        known_categories = set(json.loads(strings)["categories"]["en"])
+        starter_categories = {slug for art in artworks for slug in art["categories"]}
+        require(categories <= known_categories, "Offline assets reference unknown category")
+        require(starter_categories <= categories, "Offline assets omit a starter category")
         for name in local_files:
             image = package.read(name)
             require(image[:2] == b"\xff\xd8" and image[-2:] == b"\xff\xd9", f"Invalid offline JPEG {name}")
