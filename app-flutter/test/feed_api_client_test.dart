@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:commons_frame/models/artwork.dart';
+import 'package:commons_frame/models/frame_settings.dart';
 import 'package:commons_frame/services/feed_api_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -334,6 +336,46 @@ void main() {
         httpClient: MockClient((_) async => http.Response('{not json', 200)),
       );
       expect(await garbage.fetchManifest(), isNull);
+    });
+  });
+
+  group('MediaFilter (painting vs photo)', () {
+    test('buildFeedUri includes media=painting and media=photo', () {
+      final paint = buildFeedUri(_base, 'for_you', media: 'painting', cursor: 0);
+      final photo = buildFeedUri(_base, 'for_you', media: 'photo', cursor: 0);
+      final all = buildFeedUri(_base, 'for_you', media: 'all', cursor: 0);
+      expect(paint.queryParameters['media'], equals('painting'));
+      expect(photo.queryParameters['media'], equals('photo'));
+      expect(all.queryParameters.containsKey('media'), isFalse);
+    });
+
+    test('Artwork.isPhotograph distinguishes fine art paintings from photographs', () {
+      final painting = Artwork.fromJson(_artworkJson('nga-1'));
+      final photo = Artwork.fromJson(<String, dynamic>{
+        ..._artworkJson('wp-1'),
+        'institution_slug': 'wp_photos',
+        'medium': 'Digital Photography',
+        'categories': <String>['photography', 'landscapes'],
+      });
+      final nasa = Artwork.fromJson(<String, dynamic>{
+        ..._artworkJson('nasa-1'),
+        'institution_slug': 'nasa_images',
+        'medium': 'Astronomical Space Imaging',
+        'categories': <String>['space_cosmos'],
+      });
+      expect(painting.isPhotograph, isFalse);
+      expect(photo.isPhotograph, isTrue);
+      expect(nasa.isPhotograph, isTrue);
+    });
+
+    test('FrameSettings serializes and restores mediaFilter', () {
+      const settings = FrameSettings(mediaFilter: MediaFilter.photo);
+      final restored = FrameSettings.fromJson(settings.toJson());
+      expect(restored.mediaFilter, equals(MediaFilter.photo));
+      expect(
+        FrameSettings.fromJson(const {'media_filter': 'unknown'}).mediaFilter,
+        equals(MediaFilter.all),
+      );
     });
   });
 }

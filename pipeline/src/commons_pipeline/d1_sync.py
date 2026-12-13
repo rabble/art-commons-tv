@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
+from commons_pipeline.curate import classify_media_type
 from commons_pipeline.models import CuratedArtwork, utc_now_iso
 from commons_pipeline.state import StateDB, WorkRow
 
@@ -44,6 +45,7 @@ _ARTWORK_COLUMNS: tuple[str, ...] = (
     "thumb_url",
     "rand_key",
     "created_at",
+    "media_type",
 )
 # created_at keeps its first-synced value on re-sync; everything else is replaced.
 _UPDATE_COLUMNS = tuple(c for c in _ARTWORK_COLUMNS if c not in ("id", "created_at"))
@@ -62,6 +64,9 @@ META_REFRESH_SQL = f"""INSERT INTO catalog_meta (key, value_json, updated_at) VA
   ('counts_by_aspect', (SELECT COALESCE(json_group_object(aspect_class, n), '{{}}') FROM (
     SELECT aspect_class, COUNT(*) AS n FROM artworks
     GROUP BY aspect_class ORDER BY aspect_class)), {_NOW_SQL}),
+  ('counts_by_media', (SELECT COALESCE(json_group_object(media_type, n), '{{}}') FROM (
+    SELECT media_type, COUNT(*) AS n FROM artworks
+    GROUP BY media_type ORDER BY media_type)), {_NOW_SQL}),
   ('generated_at', json_quote({_NOW_SQL}), {_NOW_SQL})
 ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at;
 """
@@ -110,6 +115,7 @@ def render_artwork_sql(art: CuratedArtwork, rand_key: int, created_at: str) -> s
         "thumb_url": art.thumb_url,
         "rand_key": int(rand_key),
         "created_at": created_at,
+        "media_type": classify_media_type(art),
     }
     columns = ", ".join(_ARTWORK_COLUMNS)
     literals = ", ".join(sql_literal(values[c]) for c in _ARTWORK_COLUMNS)

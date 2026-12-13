@@ -26,6 +26,10 @@
   "settingsAspectFilter": "화면 맞춤 필터",
   "aspectAll": "모든 작품",
   "aspectWidescreen": "전체 화면 작품만 (16:9)",
+  "settingsMediaFilter": "작품 유형",
+  "mediaAll": "회화 및 사진 전체",
+  "mediaPainting": "회화 · 미술",
+  "mediaPhoto": "사진 · 포토",
   "settingsLocationPill": "풍경 위치 표시",
   "locationAlways": "풍경에 항상 표시",
   "locationFade15s": "15초 후 서서히 숨김",
@@ -132,6 +136,8 @@
   "catStillLife": "정물화",
   "catAbstractModern": "추상 · 현대 · 기하학",
   "catPortraits": "초상화와 인물",
+  "catSpaceCosmos": "우주와 성운",
+  "catPhotography": "사진",
   "instMet": "메트로폴리탄 미술관",
   "instAic": "시카고 미술관",
   "instCma": "클리블랜드 미술관",
@@ -156,5 +162,12 @@
   "instHarvardArt": "하버드 미술관",
   "instSmithsonian": "스미소니언 오픈 액세스",
   "instEuropeana": "유로피아나 문화유산 아카이브",
-  "instTepapaNz": "뉴질랜드 테 파파 국립박물관"
+  "instTepapaNz": "뉴질랜드 테 파파 국립박물관",
+  "instNasaImages": "NASA 이미지 라이브러리",
+  "instEsaEso": "유럽우주국(ESA/Webb) · ESO 천문대",
+  "instUsgsEarth": "미국 지질조사국(USGS) 지구의 예술",
+  "instWpPhotos": "워드프레스 포토 디렉토리",
+  "instWikiLoves": "위키 러브스 어스 & 모뉴먼트",
+  "instWellcome": "웰컴 컬렉션",
+  "instJapanSearch": "재팬 서치 문화 아카이브"
 }

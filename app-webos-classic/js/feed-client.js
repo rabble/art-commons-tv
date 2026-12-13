@@ -111,6 +111,9 @@
     if (opts.aspect === 'widescreen' || opts.aspect === 'standard' || opts.aspect === 'portrait') {
       url += '&aspect=' + encodeURIComponent(opts.aspect);
     }
+    if (opts.media === 'painting' || opts.media === 'photo') {
+      url += '&media=' + encodeURIComponent(opts.media);
+    }
     if (isNonNegativeInt(opts.cursor)) {
       url += '&cursor=' + opts.cursor;
     } else if (isNonNegativeInt(opts.seed)) {
@@ -358,6 +361,7 @@
     var base = normalizeBase(opts.base);
     var getFeedId = typeof opts.getFeedId === 'function' ? opts.getFeedId : function () { return 'for_you'; };
     var getAspectFilter = typeof opts.getAspectFilter === 'function' ? opts.getAspectFilter : function () { return 'all'; };
+    var getMediaFilter = typeof opts.getMediaFilter === 'function' ? opts.getMediaFilter : function () { return 'all'; };
     var getPool = typeof opts.getPool === 'function' ? opts.getPool : function () { return []; };
     var setPool = typeof opts.setPool === 'function' ? opts.setPool : function () {};
     var engine = opts.engine || {};
@@ -430,15 +434,24 @@
       return raw === 'widescreen' ? 'widescreen' : 'all';
     }
 
-    function cursorKey(param, aspect) {
-      return aspect === 'widescreen' ? param + '|widescreen' : param;
+    function normalizedMedia() {
+      var raw = getMediaFilter();
+      return raw === 'painting' || raw === 'photo' ? raw : 'all';
     }
 
-    function applyPage(page, param, aspect) {
+    function cursorKey(param, aspect, media) {
+      var key = param;
+      if (aspect === 'widescreen') key += '|widescreen';
+      if (media === 'painting' || media === 'photo') key += '|' + media;
+      return key;
+    }
+
+    function applyPage(page, param, aspect, media) {
       var activeParam = apiFeedParam(getFeedId());
       var activeAspect = normalizedAspect();
-      var key = cursorKey(param, aspect);
-      var stillActive = activeParam === param && activeAspect === aspect;
+      var activeMedia = normalizedMedia();
+      var key = cursorKey(param, aspect, media);
+      var stillActive = activeParam === param && activeAspect === aspect && activeMedia === media;
       if (stillActive) {
         cursorFeed = key;
         cursor = page.nextCursor;
@@ -490,7 +503,8 @@
       var param = apiFeedParam(getFeedId());
       if (!param) return Promise.resolve(false);
       var aspect = normalizedAspect();
-      var key = cursorKey(param, aspect);
+      var media = normalizedMedia();
+      var key = cursorKey(param, aspect, media);
       if (now() < backoffUntil) return Promise.resolve(false);
       if (key === exhaustedParam && now() < exhaustedUntil) return Promise.resolve(false);
       if (!force && countEligible() >= LOW_WATER_MARK) return Promise.resolve(false);
@@ -505,6 +519,7 @@
       var request = fetchFeedPage(fetchImpl, base, param, {
         limit: PAGE_SIZE,
         aspect: aspect === 'widescreen' ? 'widescreen' : null,
+        media: media === 'painting' || media === 'photo' ? media : null,
         cursor: cursor,
         seed: seed,
         timeoutMs: FEED_TIMEOUT_MS,
@@ -516,7 +531,7 @@
         } else {
           ok = true;
           consecutiveFailures = 0;
-          feedChanged = !applyPage(page, param, aspect);
+          feedChanged = !applyPage(page, param, aspect, media);
         }
         inFlight = null;
         if (feedChanged) {

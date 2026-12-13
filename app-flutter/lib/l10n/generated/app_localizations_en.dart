@@ -87,6 +87,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aspectWidescreen => 'Full-Screen Only (16:9)';
 
   @override
+  String get settingsMediaFilter => 'Artwork Type';
+
+  @override
+  String get mediaAll => 'Paintings & Photos';
+
+  @override
+  String get mediaPainting => 'Paintings & Art';
+
+  @override
+  String get mediaPhoto => 'Photos & Pictures';
+
+  @override
   String get settingsLocationPill => 'Landscape Location Pill';
 
   @override
@@ -414,6 +426,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catPortraits => 'Portraits & Figures';
 
   @override
+  String get catSpaceCosmos => 'Space & Cosmos';
+
+  @override
+  String get catPhotography => 'Photography';
+
+  @override
   String get instMet => 'The Metropolitan Museum of Art';
 
   @override
@@ -487,4 +505,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get instTepapaNz => 'Te Papa Tongarewa (New Zealand)';
+
+  @override
+  String get instNasaImages => 'NASA Image & Video Library';
+
+  @override
+  String get instEsaEso => 'ESA/Webb & ESO Observatory';
+
+  @override
+  String get instUsgsEarth => 'USGS Earth as Art';
+
+  @override
+  String get instWpPhotos => 'WordPress Photo Directory';
+
+  @override
+  String get instWikiLoves => 'Wiki Loves Earth & Monuments';
+
+  @override
+  String get instWellcome => 'Wellcome Collection';
+
+  @override
+  String get instJapanSearch => 'Japan Search Cultural Archives';
 }

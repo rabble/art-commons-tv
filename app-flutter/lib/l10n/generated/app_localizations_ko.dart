@@ -87,6 +87,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get aspectWidescreen => '전체 화면 작품만 (16:9)';
 
   @override
+  String get settingsMediaFilter => '작품 유형';
+
+  @override
+  String get mediaAll => '회화 및 사진 전체';
+
+  @override
+  String get mediaPainting => '회화 · 미술';
+
+  @override
+  String get mediaPhoto => '사진 · 포토';
+
+  @override
   String get settingsLocationPill => '풍경 위치 표시';
 
   @override
@@ -410,6 +422,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get catPortraits => '초상화와 인물';
 
   @override
+  String get catSpaceCosmos => '우주와 성운';
+
+  @override
+  String get catPhotography => '사진';
+
+  @override
   String get instMet => '메트로폴리탄 미술관';
 
   @override
@@ -483,4 +501,25 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get instTepapaNz => '뉴질랜드 테 파파 국립박물관';
+
+  @override
+  String get instNasaImages => 'NASA 이미지 라이브러리';
+
+  @override
+  String get instEsaEso => '유럽우주국(ESA/Webb) · ESO 천문대';
+
+  @override
+  String get instUsgsEarth => '미국 지질조사국(USGS) 지구의 예술';
+
+  @override
+  String get instWpPhotos => '워드프레스 포토 디렉토리';
+
+  @override
+  String get instWikiLoves => '위키 러브스 어스 & 모뉴먼트';
+
+  @override
+  String get instWellcome => '웰컴 컬렉션';
+
+  @override
+  String get instJapanSearch => '재팬 서치 문화 아카이브';
 }

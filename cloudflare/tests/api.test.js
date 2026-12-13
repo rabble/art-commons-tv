@@ -23,7 +23,7 @@ function seed(d1, count = 300, { withMeta = true } = {}) {
   const insArt = d1.raw.prepare(`INSERT INTO artworks (id, title, artist, year, medium,
     source_institution, institution_slug, license, attribution_text, source_url, categories_json,
     tags_json, aspect_class, width, height, dominant_hex, mood, depicted_location_json, image_url,
-    thumb_url, rand_key, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+    thumb_url, rand_key, created_at, media_type) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   const insCat = d1.raw.prepare(
     'INSERT INTO artwork_categories (category_slug, rand_key, artwork_id) VALUES (?,?,?)'
   );
@@ -32,17 +32,18 @@ function seed(d1, count = 300, { withMeta = true } = {}) {
     const id = `test-${i}`;
     const rk = randKey(id);
     const inst = INSTS[i % 2];
+    const mediaType = i % 3 === 0 ? 'photo' : 'painting';
     // Every artwork is in one category; every 5th is also in a second one (tests cats: dedupe).
     const cats = i % 5 === 0 ? [CATS[i % 3], CATS[(i + 1) % 3]] : [CATS[i % 3]];
     const loc = i % 4 === 0 ? JSON.stringify({ en: 'Paris, France', ko: '프랑스 파리' }) : null;
-    insArt.run(id, `Title ${i} — l'été`, 'Artist', '1890', 'Oil on canvas',
+    insArt.run(id, `Title ${i} — l'été`, 'Artist', '1890', mediaType === 'photo' ? 'Digital Photography' : 'Oil on canvas',
       inst === 'met' ? 'The Metropolitan Museum of Art' : 'National Gallery of Art', inst,
       'CC0 1.0', 'Attribution, CC0.', `https://example.org/${id}`, JSON.stringify(cats),
       JSON.stringify(['tag-a', 'tag-b']), 'widescreen', 1920, 1080, '#336699', 'cool', loc,
       `https://media.example/art/${id}/display.webp`, `https://media.example/art/${id}/thumb.webp`,
-      rk, '2026-12-07T00:00:00Z');
+      rk, '2026-12-07T00:00:00Z', mediaType);
     for (const c of cats) insCat.run(c, rk, id);
-    rows.push({ id, rk, inst, cats });
+    rows.push({ id, rk, inst, cats, mediaType });
   }
   if (withMeta) {
     d1.exec(`
@@ -196,7 +197,7 @@ test('next_cursor wraps modulo 2^31', async () => {
   applyMigrations(d1);
   d1.exec(`INSERT INTO artworks VALUES ('edge-1','T','A','Y','M','Inst','met','CC0 1.0','Attr',
     'https://x.org','["landscapes"]','["t"]','standard',10,10,'#000000','moody',NULL,
-    'https://m/a.webp','https://m/t.webp',2147483647,'now')`);
+    'https://m/a.webp','https://m/t.webp',2147483647,'now','painting')`);
   const { body } = await call({ DB: d1 }, '/api/feed?limit=1&cursor=2147483647');
   assert.equal(body.artworks.length, 1);
   assert.equal(body.next_cursor, 0);
@@ -375,4 +376,44 @@ test('/api/search filters by text query, aspect, mood, category, institution, an
 
   const badCat = await call(env, '/api/search?category=nope');
   assert.equal(badCat.res.status, 400);
+});
+
+test('new space_cosmos, photography categories and 7 open-photography institution slugs are accepted', () => {
+  for (const cat of ['space_cosmos', 'photography']) {
+    const p = parseFeedParams(new URLSearchParams(`feed=cat:${cat}`));
+    assert.equal(p.kind, 'cat');
+    assert.deepEqual(p.slugs, [cat]);
+  }
+  for (const inst of [
+    'nasa_images', 'esa_eso', 'usgs_earth', 'wp_photos', 'wiki_loves', 'wellcome', 'japan_search',
+  ]) {
+    const p = parseFeedParams(new URLSearchParams(`feed=inst:${inst}`));
+    assert.equal(p.kind, 'inst');
+    assert.deepEqual(p.slugs, [inst]);
+  }
+});
+
+test('media=painting and media=photo filter /api/feed and /api/search accurately and reject invalid media', async () => {
+  const { env } = setup(60);
+  const paintings = await call(env, '/api/feed?feed=for_you&media=painting&cursor=0&limit=60');
+  assert.equal(paintings.res.status, 200);
+  assert.equal(paintings.body.artworks.length, 40);
+  assert.ok(paintings.body.artworks.every((a) => a.medium === 'Oil on canvas'));
+
+  const photos = await call(env, '/api/feed?feed=for_you&media=photo&cursor=0&limit=60');
+  assert.equal(photos.res.status, 200);
+  assert.equal(photos.body.artworks.length, 20);
+  assert.ok(photos.body.artworks.every((a) => a.medium === 'Digital Photography'));
+
+  const catPhotos = await call(env, '/api/feed?feed=cat:landscapes&media=photo&cursor=0&limit=60');
+  assert.equal(catPhotos.res.status, 200);
+  assert.ok(catPhotos.body.artworks.length > 0);
+  assert.ok(catPhotos.body.artworks.every((a) => a.medium === 'Digital Photography' && a.categories.includes('landscapes')));
+
+  const searchPaintings = await call(env, '/api/search?media=painting&limit=60');
+  assert.equal(searchPaintings.res.status, 200);
+  assert.equal(searchPaintings.body.artworks.length, 40);
+
+  assert.equal((await call(env, '/api/feed?media=sculpture')).res.status, 400);
+  assert.equal((await call(env, '/api/search?media=sculpture')).res.status, 400);
 });

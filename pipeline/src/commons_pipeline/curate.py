@@ -643,6 +643,59 @@ def is_wall_worthy(work: RawWork) -> bool:
     return True
 
 
+_PHOTO_INSTITUTION_SLUGS: frozenset[str] = frozenset(
+    {
+        "nps",
+        "loc",
+        "nasa_images",
+        "esa_eso",
+        "usgs_earth",
+        "wp_photos",
+        "wiki_loves",
+    }
+)
+
+_FINE_ART_STYLE_CATEGORIES: frozenset[str] = frozenset(
+    {
+        "impressionism",
+        "dutch_masters",
+        "renaissance",
+        "ukiyo_e",
+        "east_asian_ink",
+        "south_asian",
+        "islamic_persian",
+        "latin_american",
+        "african_oceanic",
+    }
+)
+
+_PHOTO_MEDIUM_RE = re.compile(
+    r"(?:photograph|daguerreotype|albumen|gelatin\s+silver|silver\s+gelatin|"
+    r"cyanotype|tintype|ambrotype|chromogenic|waxed\s+paper\s+negative|"
+    r"salted\s+paper\s+print|photogravure|satellite\s+earth\s+imagery|"
+    r"telescope\s+imaging|space\s+imaging)",
+    re.IGNORECASE,
+)
+
+
+def classify_media_type(art: CuratedArtwork) -> str:
+    """Classify a CuratedArtwork into ``'photo'`` or ``'painting'`` (fine art, prints, drawings)."""
+    if art.institution_slug in _PHOTO_INSTITUTION_SLUGS:
+        return "photo"
+    if "photography" in art.categories:
+        return "photo"
+    if art.institution_slug == "wikimedia_featured":
+        if not (set(art.categories) & _FINE_ART_STYLE_CATEGORIES):
+            title_tags = f"{art.title} {' '.join(art.tags)}".lower()
+            if "painting" not in title_tags:
+                return "photo"
+        return "painting"
+    med = art.medium.strip().lower()
+    if med != "photography & fine art" and _PHOTO_MEDIUM_RE.search(med):
+        return "photo"
+    return "painting"
+
+
 def classify_aspect(width: int, height: int) -> AspectClass:
     """Classify artwork dimensions into widescreen, standard, or portrait aspect classes.
 
@@ -827,6 +880,27 @@ _CATEGORY_RULES: tuple[tuple[CategorySlug, re.Pattern[str]], ...] = (
         ),
     ),
     (
+        "space_cosmos",
+        re.compile(
+            r"\b(nebul(?:a|ae)|galax(?:y|ies)|cosmos|cosmic|jwst|james\s+webb|hubble|"
+            r"supernova|milky\s+way|deep\s+space|exoplanet|mars\s+surface|martian|"
+            r"lunar\s+surface|international\s+space\s+station|earth\s+from\s+space|"
+            r"earth\s+as\s+art|landsat|satellite\s+imagery|atacama|paranal|observatory|"
+            r"star\s+cluster|constellation|celestial|astronom(?:y|ical)|aurora\s+(?:borealis|australis))\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "photography",
+        re.compile(
+            r"\b(photograph(?:y|s|ic)?|digital\s+photo|fine\s+art\s+photography|"
+            r"landscape\s+photography|street\s+photography|aerial\s+photography|"
+            r"wiki\s+loves\s+(?:earth|monuments)|wordpress\s+photo|"
+            r"daguerreotype|albumen\s+print|gelatin\s+silver|cyanotype|photogravure)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
         "landscapes",
         re.compile(
             r"\b(landscapes?|valleys?|mountains?|alpine|meadows?|pastoral|"
@@ -857,6 +931,12 @@ def match_category_rules(work: RawWork) -> list[CategorySlug]:
     matched: list[CategorySlug] = []
     if work.institution_slug == "nps":
         matched.append("national_parks")
+    elif work.institution_slug in ("nasa_images", "esa_eso"):
+        matched.append("space_cosmos")
+    elif work.institution_slug == "usgs_earth":
+        matched.extend(["space_cosmos", "abstract_modern"])
+    elif work.institution_slug in ("wp_photos", "wiki_loves"):
+        matched.append("photography")
     elif work.institution_slug == "nm_delhi":
         matched.append("south_asian")
     elif work.institution_slug == "mia_doha":

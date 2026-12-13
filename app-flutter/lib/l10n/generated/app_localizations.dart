@@ -254,6 +254,30 @@ abstract class AppLocalizations {
   /// **'Full-Screen Only (16:9)'**
   String get aspectWidescreen;
 
+  /// No description provided for @settingsMediaFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Artwork Type'**
+  String get settingsMediaFilter;
+
+  /// No description provided for @mediaAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Paintings & Photos'**
+  String get mediaAll;
+
+  /// No description provided for @mediaPainting.
+  ///
+  /// In en, this message translates to:
+  /// **'Paintings & Art'**
+  String get mediaPainting;
+
+  /// No description provided for @mediaPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos & Pictures'**
+  String get mediaPhoto;
+
   /// No description provided for @settingsLocationPill.
   ///
   /// In en, this message translates to:
@@ -890,6 +914,18 @@ abstract class AppLocalizations {
   /// **'Portraits & Figures'**
   String get catPortraits;
 
+  /// No description provided for @catSpaceCosmos.
+  ///
+  /// In en, this message translates to:
+  /// **'Space & Cosmos'**
+  String get catSpaceCosmos;
+
+  /// No description provided for @catPhotography.
+  ///
+  /// In en, this message translates to:
+  /// **'Photography'**
+  String get catPhotography;
+
   /// No description provided for @instMet.
   ///
   /// In en, this message translates to:
@@ -1039,6 +1075,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Te Papa Tongarewa (New Zealand)'**
   String get instTepapaNz;
+
+  /// No description provided for @instNasaImages.
+  ///
+  /// In en, this message translates to:
+  /// **'NASA Image & Video Library'**
+  String get instNasaImages;
+
+  /// No description provided for @instEsaEso.
+  ///
+  /// In en, this message translates to:
+  /// **'ESA/Webb & ESO Observatory'**
+  String get instEsaEso;
+
+  /// No description provided for @instUsgsEarth.
+  ///
+  /// In en, this message translates to:
+  /// **'USGS Earth as Art'**
+  String get instUsgsEarth;
+
+  /// No description provided for @instWpPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'WordPress Photo Directory'**
+  String get instWpPhotos;
+
+  /// No description provided for @instWikiLoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiki Loves Earth & Monuments'**
+  String get instWikiLoves;
+
+  /// No description provided for @instWellcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Wellcome Collection'**
+  String get instWellcome;
+
+  /// No description provided for @instJapanSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Japan Search Cultural Archives'**
+  String get instJapanSearch;
 }
 
 class _AppLocalizationsDelegate

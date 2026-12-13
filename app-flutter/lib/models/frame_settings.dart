@@ -59,6 +59,13 @@ enum AspectFilter {
   widescreen,
 }
 
+/// Optional medium filter choosing all works, paintings/fine art, or photos.
+enum MediaFilter {
+  all,
+  painting,
+  photo,
+}
+
 /// Visibility behavior for the landscape depicted-location pill.
 enum LocationPillMode {
   always,
@@ -72,6 +79,7 @@ class FrameSettings {
     this.rotationSeconds = defaultRotationSeconds,
     this.matStyle = MatStyle.darkGallery,
     this.aspectFilter = AspectFilter.all,
+    this.mediaFilter = MediaFilter.all,
     this.locationPillMode = LocationPillMode.always,
     this.localeOverride,
     this.activeFeedId = defaultFeedId,
@@ -84,6 +92,7 @@ class FrameSettings {
   final int rotationSeconds;
   final MatStyle matStyle;
   final AspectFilter aspectFilter;
+  final MediaFilter mediaFilter;
   final LocationPillMode locationPillMode;
   final String? localeOverride;
   final String activeFeedId;
@@ -92,6 +101,7 @@ class FrameSettings {
     int? rotationSeconds,
     MatStyle? matStyle,
     AspectFilter? aspectFilter,
+    MediaFilter? mediaFilter,
     LocationPillMode? locationPillMode,
     String? localeOverride,
     bool clearLocaleOverride = false,
@@ -101,6 +111,7 @@ class FrameSettings {
       rotationSeconds: rotationSeconds ?? this.rotationSeconds,
       matStyle: matStyle ?? this.matStyle,
       aspectFilter: aspectFilter ?? this.aspectFilter,
+      mediaFilter: mediaFilter ?? this.mediaFilter,
       locationPillMode: locationPillMode ?? this.locationPillMode,
       localeOverride:
           clearLocaleOverride ? null : (localeOverride ?? this.localeOverride),
@@ -113,6 +124,7 @@ class FrameSettings {
       'rotation_seconds': rotationSeconds,
       'mat_style': matStyle.name,
       'aspect_filter': aspectFilter.name,
+      'media_filter': mediaFilter.name,
       'location_pill_mode': locationPillMode.name,
       'locale_override': localeOverride,
       'active_feed_id': activeFeedId,
@@ -140,6 +152,12 @@ class FrameSettings {
       orElse: () => AspectFilter.all,
     );
 
+    final rawMedia = json['media_filter'];
+    final mediaFilter = MediaFilter.values.firstWhere(
+      (mode) => mode.name == rawMedia,
+      orElse: () => MediaFilter.all,
+    );
+
     final rawPill = json['location_pill_mode'];
     final locationPillMode = LocationPillMode.values.firstWhere(
       (mode) => mode.name == rawPill,
@@ -160,6 +178,7 @@ class FrameSettings {
       rotationSeconds: rotationSeconds,
       matStyle: matStyle,
       aspectFilter: aspectFilter,
+      mediaFilter: mediaFilter,
       locationPillMode: locationPillMode,
       localeOverride: localeOverride,
       activeFeedId: activeFeedId,
@@ -173,6 +192,7 @@ class FrameSettings {
         other.rotationSeconds == rotationSeconds &&
         other.matStyle == matStyle &&
         other.aspectFilter == aspectFilter &&
+        other.mediaFilter == mediaFilter &&
         other.locationPillMode == locationPillMode &&
         other.localeOverride == localeOverride &&
         other.activeFeedId == activeFeedId;
@@ -183,6 +203,7 @@ class FrameSettings {
         rotationSeconds,
         matStyle,
         aspectFilter,
+        mediaFilter,
         locationPillMode,
         localeOverride,
         activeFeedId,

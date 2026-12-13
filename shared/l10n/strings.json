@@ -28,6 +28,10 @@
       "settings_aspect_filter": "Display Fit",
       "aspect_all": "All Artworks",
       "aspect_widescreen": "Full-Screen Only (16:9)",
+      "settings_media_filter": "Artwork Type",
+      "media_all": "Paintings & Photos",
+      "media_painting": "Paintings & Art",
+      "media_photo": "Photos & Pictures",
       "settings_location_pill": "Landscape Location Pill",
       "location_always": "Always on landscapes",
       "location_fade15s": "Fade after 15s",
@@ -142,6 +146,10 @@
       "settings_aspect_filter": "화면 맞춤 필터",
       "aspect_all": "모든 작품",
       "aspect_widescreen": "전체 화면 작품만 (16:9)",
+      "settings_media_filter": "작품 유형",
+      "media_all": "회화 및 사진 전체",
+      "media_painting": "회화 · 미술",
+      "media_photo": "사진 · 포토",
       "settings_location_pill": "풍경 위치 표시",
       "location_always": "풍경에 항상 표시",
       "location_fade15s": "15초 후 서서히 숨김",
@@ -251,7 +259,9 @@
       "wildlife": "Animals & Wildlife",
       "still_life": "Still Life",
       "abstract_modern": "Abstract, Modern & Geometric",
-      "portraits": "Portraits & Figures"
+      "portraits": "Portraits & Figures",
+      "space_cosmos": "Space & Cosmos",
+      "photography": "Photography"
     },
     "ko": {
       "landscapes": "풍경화",
@@ -273,7 +283,9 @@
       "wildlife": "동물과 야생",
       "still_life": "정물화",
       "abstract_modern": "추상 · 현대 · 기하학",
-      "portraits": "초상화와 인물"
+      "portraits": "초상화와 인물",
+      "space_cosmos": "우주와 성운",
+      "photography": "사진"
     }
   },
   "institutions": {
@@ -302,7 +314,14 @@
       "harvard_art": "Harvard Art Museums",
       "smithsonian": "Smithsonian Open Access",
       "europeana": "Europeana Cultural Heritage",
-      "tepapa_nz": "Te Papa Tongarewa (New Zealand)"
+      "tepapa_nz": "Te Papa Tongarewa (New Zealand)",
+      "nasa_images": "NASA Image & Video Library",
+      "esa_eso": "ESA/Webb & ESO Observatory",
+      "usgs_earth": "USGS Earth as Art",
+      "wp_photos": "WordPress Photo Directory",
+      "wiki_loves": "Wiki Loves Earth & Monuments",
+      "wellcome": "Wellcome Collection",
+      "japan_search": "Japan Search Cultural Archives"
     },
     "ko": {
       "met": "메트로폴리탄 미술관",
@@ -329,7 +348,14 @@
       "harvard_art": "하버드 미술관",
       "smithsonian": "스미소니언 오픈 액세스",
       "europeana": "유로피아나 문화유산 아카이브",
-      "tepapa_nz": "뉴질랜드 테 파파 국립박물관"
+      "tepapa_nz": "뉴질랜드 테 파파 국립박물관",
+      "nasa_images": "NASA 이미지 라이브러리",
+      "esa_eso": "유럽우주국(ESA/Webb) · ESO 천문대",
+      "usgs_earth": "미국 지질조사국(USGS) 지구의 예술",
+      "wp_photos": "워드프레스 포토 디렉토리",
+      "wiki_loves": "위키 러브스 어스 & 모뉴먼트",
+      "wellcome": "웰컴 컬렉션",
+      "japan_search": "재팬 서치 문화 아카이브"
     }
   }
 }

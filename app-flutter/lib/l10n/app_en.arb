@@ -26,6 +26,10 @@
   "settingsAspectFilter": "Display Fit",
   "aspectAll": "All Artworks",
   "aspectWidescreen": "Full-Screen Only (16:9)",
+  "settingsMediaFilter": "Artwork Type",
+  "mediaAll": "Paintings & Photos",
+  "mediaPainting": "Paintings & Art",
+  "mediaPhoto": "Photos & Pictures",
   "settingsLocationPill": "Landscape Location Pill",
   "locationAlways": "Always on landscapes",
   "locationFade15s": "Fade after 15s",
@@ -132,6 +136,8 @@
   "catStillLife": "Still Life",
   "catAbstractModern": "Abstract, Modern & Geometric",
   "catPortraits": "Portraits & Figures",
+  "catSpaceCosmos": "Space & Cosmos",
+  "catPhotography": "Photography",
   "instMet": "The Metropolitan Museum of Art",
   "instAic": "Art Institute of Chicago",
   "instCma": "Cleveland Museum of Art",
@@ -156,5 +162,12 @@
   "instHarvardArt": "Harvard Art Museums",
   "instSmithsonian": "Smithsonian Open Access",
   "instEuropeana": "Europeana Cultural Heritage",
-  "instTepapaNz": "Te Papa Tongarewa (New Zealand)"
+  "instTepapaNz": "Te Papa Tongarewa (New Zealand)",
+  "instNasaImages": "NASA Image & Video Library",
+  "instEsaEso": "ESA/Webb & ESO Observatory",
+  "instUsgsEarth": "USGS Earth as Art",
+  "instWpPhotos": "WordPress Photo Directory",
+  "instWikiLoves": "Wiki Loves Earth & Monuments",
+  "instWellcome": "Wellcome Collection",
+  "instJapanSearch": "Japan Search Cultural Archives"
 }

@@ -694,7 +694,7 @@ void main() {
       expect(find.text('Favorites'), findsOneWidget);
       expect(find.text('New to You'), findsOneWidget);
 
-      // All 20 categories rendered
+      // All 22 categories rendered
       final expectedCategoryLabels = <String>[
         'Landscapes',
         'National Parks & Wild Nature',
@@ -716,6 +716,8 @@ void main() {
         'Still Life',
         'Abstract, Modern & Geometric',
         'Portraits & Figures',
+        'Space & Cosmos',
+        'Photography',
       ];
       expect(expectedCategoryLabels.length,
           equals(Artwork.validCategorySlugs.length));

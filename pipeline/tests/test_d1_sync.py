@@ -20,7 +20,7 @@ from commons_pipeline.d1_sync import (
 from commons_pipeline.models import CuratedArtwork
 from commons_pipeline.state import StateDB, base_rand_key
 
-MIGRATION = Path(__file__).resolve().parents[2] / "cloudflare" / "migrations" / "0001_init.sql"
+MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "cloudflare" / "migrations"
 
 
 def _art(id_: str, inst: str = "nga", **kw) -> CuratedArtwork:
@@ -51,7 +51,8 @@ def _art(id_: str, inst: str = "nga", **kw) -> CuratedArtwork:
 
 def _d1() -> sqlite3.Connection:
     conn = sqlite3.connect(":memory:")
-    conn.executescript(MIGRATION.read_text(encoding="utf-8"))
+    for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
+        conn.executescript(path.read_text(encoding="utf-8"))
     return conn
 
 
@@ -59,7 +60,7 @@ def _row_to_artwork(conn: sqlite3.Connection, artwork_id: str) -> CuratedArtwork
     conn.row_factory = sqlite3.Row
     row = dict(conn.execute("SELECT * FROM artworks WHERE id = ?", (artwork_id,)).fetchone())
     conn.row_factory = None
-    data = {k: v for k, v in row.items() if k not in ("rand_key", "created_at")}
+    data = {k: v for k, v in row.items() if k not in ("rand_key", "created_at", "media_type")}
     data["categories"] = json.loads(data.pop("categories_json"))
     data["tags"] = json.loads(data.pop("tags_json"))
     loc = data.pop("depicted_location_json")
@@ -81,6 +82,16 @@ def test_rendered_sql_round_trips_through_migration_schema() -> None:
         42,
         "2026-12-07T00:00:00Z",
     )
+    assert conn.execute("SELECT media_type FROM artworks WHERE id='nga-1'").fetchone()[0] == "painting"
+
+    photo = _art("wp-1", inst="wp_photos", medium="Digital Photography", categories=["photography", "landscapes"])
+    conn.executescript(render_artwork_sql(photo, 44, "2026-12-07T00:00:00Z"))
+    assert conn.execute("SELECT media_type FROM artworks WHERE id='wp-1'").fetchone()[0] == "photo"
+    conn.executescript(render_meta_sql(1))
+    media_counts = json.loads(
+        conn.execute("SELECT value_json FROM catalog_meta WHERE key='counts_by_media'").fetchone()[0]
+    )
+    assert media_counts == {"painting": 2, "photo": 1}
     cats = conn.execute(
         "SELECT category_slug, rand_key FROM artwork_categories WHERE artwork_id='nga-1' ORDER BY 1"
     ).fetchall()

@@ -47,8 +47,10 @@ CATEGORY_GUIDE = """\
 - botanical: plants or flowers are the main subject (botanical studies, flower pieces).
 - wildlife: animals or birds are the main subject.
 - still_life: arranged inanimate objects (fruit, vessels, food, flowers in a vase on a table).
-- abstract_modern: abstract, geometric or strongly modernist 20th-century work.
-- portraits: people are the main subject: portraits, figure studies, genre and everyday-life scenes, religious or mythological figures."""
+- abstract_modern: abstract, geometric or strongly modernist 20th-century work (including striking abstract satellite Earth art).
+- portraits: people are the main subject: portraits, figure studies, genre and everyday-life scenes, religious or mythological figures.
+- space_cosmos: outer space, nebulae, galaxies, planets, moons, ISS/orbital Earth horizons, auroras from orbit, astronomical charts, observatory night skies, and satellite Earth-as-Art imagery.
+- photography: artistic, scenic, architectural, wildlife, aerial, or historic fine-art photography (NOT photographs of paintings/prints)."""
 
 SYSTEM_PROMPT = f"""You curate beautiful public-domain art for a living-room TV gallery. Apply a high visual quality bar before assigning categories.
 Look at the image first; use the metadata to confirm artist, date, culture and technique.
@@ -58,10 +60,11 @@ Categories (use these exact slugs):
 
 Rules:
 - Choose 1-3 categories that a viewer browsing that category would be glad to see this work in, most fitting first.
-- Subject categories (what is depicted) and style/cultural categories (impressionism, ukiyo_e, east_asian_ink, south_asian, islamic_persian, latin_american, african_oceanic, dutch_masters, renaissance) can be combined.
+- Subject categories (what is depicted) and style/cultural categories (impressionism, ukiyo_e, east_asian_ink, south_asian, islamic_persian, latin_american, african_oceanic, dutch_masters, renaissance, photography) can be combined (e.g. a great scenic photo gets ["photography", "landscapes"]; a JWST nebula gets ["space_cosmos"]; an observatory Milky Way photo gets ["space_cosmos", "night_nocturnes", "photography"]).
+- Never tag a photograph of a painting, drawing, or print as photography — only genuine photographs of real scenes, nature, architecture, wildlife, people, or space.
 - Never use landscapes as a default: a portrait in front of a landscape is portraits.
-- Photographs must offer compelling composition, light, atmosphere or subject beauty that someone would choose to hang on a wall. Being public domain, high-resolution or taken in a national park is not enough. When photographic quality is doubtful, reject it.
-- Reject routine documentation: trail erosion/drainage/maintenance, construction or work crews, equipment, utility infrastructure, signs, maps, research/technical records, photo backs, labels, group/event photos and casual visitor or pet snapshots. For park photos, scenery or wild nature must be the main subject.
+- Photographs must offer compelling composition, light, atmosphere or subject beauty that someone would choose to hang on a wall. Being public domain, high-resolution or taken in a national park or by NASA is not enough. When photographic quality is doubtful, reject it.
+- Reject routine documentation: press conferences, astronauts in labs/offices, mission control, hardware/rocket assembly close-ups, text charts, labeled diagrams, infographics, mission patches/logos, trail erosion/drainage/maintenance, construction or work crews, equipment, utility infrastructure, signs, maps with dense text overlays, research/technical records, photo backs, labels, group/event photos and casual visitor or pet snapshots. For park/nature/space photos, compelling scenery, cosmos, or artistic composition must be the main subject.
 - Beautiful scenic trails are welcome; a close-up recording a damaged trail is not. Do not reject an image just because its title mentions a trail, a road or people.
 - Judge paintings, drawings, prints and artistic historic photographs on their visual/artistic merit. A photographed painting is still artwork; metadata may call its digital reproduction a photograph.
 - Read descriptions and subjects as context, but judge the actual image. Do not confuse administrative documentation with art.

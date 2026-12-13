@@ -51,6 +51,8 @@ export function createD1(path = ':memory:') {
 }
 
 export function applyMigrations(d1) {
-  const sql = readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8');
-  d1.exec(sql);
+  for (const file of ['0001_init.sql', '0002_aspect_index.sql', '0003_artist_index.sql', '0004_media_type.sql']) {
+    const sql = readFileSync(new URL(`../migrations/${file}`, import.meta.url), 'utf8');
+    d1.exec(sql);
+  }
 }

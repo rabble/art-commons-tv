@@ -92,6 +92,11 @@
     <section class="filter-panel" aria-label="Filter artworks">
       <div class="filter-row">
         <input id="search-input" class="filter-input" type="search" placeholder="Search artists, titles, places, or museums…">
+        <div class="seg-group" role="group" aria-label="Artwork Type">
+          <button type="button" class="seg-btn is-active" data-media="all">All Types</button>
+          <button type="button" class="seg-btn" data-media="painting">Paintings &amp; Art</button>
+          <button type="button" class="seg-btn" data-media="photo">Photos</button>
+        </div>
         <div class="seg-group" role="group" aria-label="Orientation">
           <button type="button" class="seg-btn is-active" data-aspect="all">All</button>
           <button type="button" class="seg-btn" data-aspect="widescreen">16:9 Full-Screen</button>
@@ -108,10 +113,10 @@
       </div>
       <div class="filter-row">
         <select id="category-select" class="filter-select" aria-label="Category">
-          <option value="all">All 20 Categories</option>
+          <option value="all">All 22 Categories</option>
         </select>
         <select id="institution-select" class="filter-select" aria-label="Museum or Archive">
-          <option value="all">All 25 Museums &amp; Archives</option>
+          <option value="all">All 32 Museums &amp; Archives</option>
         </select>
       </div>
       <div id="exh-strip" class="exh-strip" aria-label="Curated Exhibitions"></div>
@@ -138,7 +143,7 @@
       var instSelect = document.getElementById('institution-select');
       var exhStrip = document.getElementById('exh-strip');
 
-      var state = { q: '', aspect: 'all', mood: 'all', category: 'all', institution: 'all', offset: 0, loading: false, hasMore: false };
+      var state = { q: '', media: 'all', aspect: 'all', mood: 'all', category: 'all', institution: 'all', offset: 0, loading: false, hasMore: false };
       var debounceTimer = null;
 
       var CATEGORY_LABELS = {
@@ -148,7 +153,8 @@
         islamic_persian: 'Islamic, Persian & Ottoman Art', latin_american: 'Latin American Art', african_oceanic: 'African & Oceanic Art',
         dutch_masters: 'Dutch & Flemish Masters', renaissance: 'Renaissance & Classical', architecture: 'Architecture & Cities',
         botanical: 'Botanical & Floral', wildlife: 'Animals & Wildlife', still_life: 'Still Life',
-        abstract_modern: 'Abstract & Modern', portraits: 'Portraits & Figures'
+        abstract_modern: 'Abstract & Modern', portraits: 'Portraits & Figures',
+        space_cosmos: 'Space & Cosmos', photography: 'Photography'
       };
       var INSTITUTION_LABELS = {
         met: 'The Metropolitan Museum of Art', aic: 'Art Institute of Chicago', cma: 'Cleveland Museum of Art',
@@ -159,7 +165,10 @@
         pinacoteca_sp: 'Pinacoteca de São Paulo', mnba_argentina: 'MNBA Argentina', auckland_art: 'Auckland Art Gallery (NZ)',
         african_commons: 'African Art & Heritage', smk_denmark: 'SMK Denmark', vam_london: 'Victoria & Albert Museum (V&A)',
         wikimedia_featured: 'Wikimedia Commons Featured', harvard_art: 'Harvard Art Museums',
-        smithsonian: 'Smithsonian Open Access', europeana: 'Europeana Cultural Heritage', tepapa_nz: 'Te Papa Tongarewa (NZ)'
+        smithsonian: 'Smithsonian Open Access', europeana: 'Europeana Cultural Heritage', tepapa_nz: 'Te Papa Tongarewa (NZ)',
+        nasa_images: 'NASA Image & Video Library', esa_eso: 'ESA/Webb & ESO Observatory', usgs_earth: 'USGS Earth as Art',
+        wp_photos: 'WordPress Photo Directory', wiki_loves: 'Wiki Loves Earth & Monuments',
+        wellcome: 'Wellcome Collection', japan_search: 'Japan Search Cultural Archives'
       };
 
       Object.keys(CATEGORY_LABELS).forEach(function (slug) {
@@ -237,6 +246,7 @@
         }
         var params = new URLSearchParams();
         if (state.q) params.set('q', state.q);
+        if (state.media !== 'all') params.set('media', state.media);
         if (state.aspect !== 'all') params.set('aspect', state.aspect);
         if (state.mood !== 'all') params.set('mood', state.mood);
         if (state.category !== 'all') params.set('category', state.category);
@@ -268,6 +278,14 @@
           });
       }
 
+      document.querySelectorAll('[data-media]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('[data-media]').forEach(function (b) { b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          state.media = btn.getAttribute('data-media');
+          fetchPage(true);
+        });
+      });
       document.querySelectorAll('[data-aspect]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           document.querySelectorAll('[data-aspect]').forEach(function (b) { b.classList.remove('is-active'); });
@@ -300,7 +318,7 @@
         .then(function (m) {
           if (m && typeof m.total_count === 'number') {
             var ws = (m.counts_by_aspect && m.counts_by_aspect.widescreen) || 0;
-            countEl.textContent = m.total_count.toLocaleString() + ' artworks · ' + ws.toLocaleString() + ' full-screen 16:9 · 25 museums';
+            countEl.textContent = m.total_count.toLocaleString() + ' artworks · ' + ws.toLocaleString() + ' full-screen 16:9 · 32 archives';
           }
         })
         .catch(function () {});

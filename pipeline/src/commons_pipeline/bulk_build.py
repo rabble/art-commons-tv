@@ -15,6 +15,7 @@ import logging
 import os
 import threading
 import time
+import zipfile
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -275,7 +276,34 @@ class _Builder:
                             for chunk in resp.iter_bytes(1 << 16):
                                 self._check_stop()
                                 fh.write(chunk)
-                        part.replace(dest)
+                        if urlsplit(url).path.lower().endswith(".zip") and zipfile.is_zipfile(part):
+                            extracted = part.with_name(part.name + ".extracted")
+                            try:
+                                with zipfile.ZipFile(part) as zf:
+                                    img_infos = [
+                                        info
+                                        for info in zf.infolist()
+                                        if not info.is_dir()
+                                        and not info.filename.startswith("__MACOSX/")
+                                        and info.filename.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
+                                        and info.file_size > 0
+                                        and info.file_size <= 250 * 1024 * 1024
+                                    ]
+                                    if not img_infos:
+                                        raise ValueError(f"ZIP archive {url} contains no supported image")
+                                    best = max(img_infos, key=lambda info: info.file_size)
+                                    with zf.open(best) as zsrc, extracted.open("wb") as zdst:
+                                        while True:
+                                            self._check_stop()
+                                            buf = zsrc.read(1 << 16)
+                                            if not buf:
+                                                break
+                                            zdst.write(buf)
+                                extracted.replace(dest)
+                            finally:
+                                extracted.unlink(missing_ok=True)
+                        else:
+                            part.replace(dest)
                         return
                     error = httpx.HTTPStatusError(
                         f"HTTP {resp.status_code} for {url}", request=resp.request, response=resp

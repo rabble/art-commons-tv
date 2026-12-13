@@ -6,6 +6,28 @@
   var VALID_ROTATION_CHOICES = [60, 90, 120, 300, 900, 0];
   var VALID_MAT_STYLES = ['darkGallery', 'warmLinen', 'museumWhite', 'charcoalMatte', 'fullBleed'];
   var VALID_ASPECT_FILTERS = ['all', 'widescreen'];
+  var VALID_MEDIA_FILTERS = ['all', 'painting', 'photo'];
+  var PHOTO_INSTITUTION_SLUGS = {
+    nps: true,
+    loc: true,
+    nasa_images: true,
+    esa_eso: true,
+    usgs_earth: true,
+    wp_photos: true,
+    wiki_loves: true,
+  };
+  var FINE_ART_STYLE_CATEGORIES = {
+    impressionism: true,
+    dutch_masters: true,
+    renaissance: true,
+    ukiyo_e: true,
+    east_asian_ink: true,
+    south_asian: true,
+    islamic_persian: true,
+    latin_american: true,
+    african_oceanic: true,
+  };
+  var PHOTO_MEDIUM_RE = /(?:photograph|daguerreotype|albumen|gelatin\s+silver|silver\s+gelatin|cyanotype|tintype|ambrotype|chromogenic|waxed\s+paper\s+negative|salted\s+paper\s+print|photogravure|satellite\s+earth\s+imagery|telescope\s+imaging|space\s+imaging)/i;
   var VALID_NIGHT_DIMS = ['off', 'dim70', 'dim45'];
   var VALID_PILL_MODES = ['always', 'fade15s', 'off'];
   var MOOD_SLUGS = ['warm', 'cool', 'moody', 'bright'];
@@ -30,9 +52,18 @@
     'still_life',
     'abstract_modern',
     'portraits',
+    'space_cosmos',
+    'photography',
   ];
   var INSTITUTION_SLUGS = [
     'wikimedia_featured',
+    'nasa_images',
+    'esa_eso',
+    'usgs_earth',
+    'wp_photos',
+    'wiki_loves',
+    'wellcome',
+    'japan_search',
     'vam_london',
     'harvard_art',
     'smithsonian',
@@ -168,6 +199,7 @@
       rotationSeconds: 90,
       matStyle: 'darkGallery',
       aspectFilter: 'all',
+      mediaFilter: 'all',
       nightDim: 'off',
       pinnedArtworkId: null,
       locationPillMode: 'always',
@@ -197,6 +229,10 @@
         VALID_ASPECT_FILTERS.indexOf(json.aspect_filter) !== -1
         ? json.aspect_filter
         : defaults.aspectFilter;
+      var media = typeof json.media_filter === 'string' &&
+        VALID_MEDIA_FILTERS.indexOf(json.media_filter) !== -1
+        ? json.media_filter
+        : defaults.mediaFilter;
       var nightDim = typeof json.night_dim === 'string' &&
         VALID_NIGHT_DIMS.indexOf(json.night_dim) !== -1
         ? json.night_dim
@@ -222,6 +258,7 @@
         rotationSeconds: rot,
         matStyle: mat,
         aspectFilter: aspect,
+        mediaFilter: media,
         nightDim: nightDim,
         pinnedArtworkId: pinnedId,
         locationPillMode: pill,
@@ -242,6 +279,7 @@
           rotation_seconds: settings.rotationSeconds,
           mat_style: settings.matStyle,
           aspect_filter: settings.aspectFilter,
+          media_filter: settings.mediaFilter,
           night_dim: settings.nightDim,
           pinned_artwork_id: settings.pinnedArtworkId,
           location_pill_mode: settings.locationPillMode,
@@ -571,6 +609,39 @@
     return mode === 'widescreen' ? t('aspect_widescreen') : t('aspect_all');
   }
 
+  function mediaFilterLabel(mode) {
+    if (mode === 'painting') return t('media_painting');
+    if (mode === 'photo') return t('media_photo');
+    return t('media_all');
+  }
+
+  function isPhotoArtwork(artwork) {
+    if (!artwork || typeof artwork !== 'object') return false;
+    var slug = typeof artwork.institution_slug === 'string' ? artwork.institution_slug : '';
+    if (hasOwn(PHOTO_INSTITUTION_SLUGS, slug)) return true;
+    var cats = Array.isArray(artwork.categories) ? artwork.categories : [];
+    if (cats.indexOf('photography') !== -1) return true;
+    if (slug === 'wikimedia_featured') {
+      for (var i = 0; i < cats.length; i += 1) {
+        if (hasOwn(FINE_ART_STYLE_CATEGORIES, cats[i])) return false;
+      }
+      var titleTags = (String(artwork.title || '') + ' ' + (Array.isArray(artwork.tags) ? artwork.tags.join(' ') : '')).toLowerCase();
+      return titleTags.indexOf('painting') === -1;
+    }
+    var med = typeof artwork.medium === 'string' ? artwork.medium.trim().toLowerCase() : '';
+    if (med && med !== 'photography & fine art' && PHOTO_MEDIUM_RE.test(med)) {
+      return true;
+    }
+    return false;
+  }
+
+  function matchesMediaFilter(artwork) {
+    var mode = state.settings.mediaFilter;
+    if (mode === 'photo') return isPhotoArtwork(artwork);
+    if (mode === 'painting') return !isPhotoArtwork(artwork);
+    return true;
+  }
+
   function canFillScreen(artwork) {
     if (!artwork || typeof artwork.width !== 'number' || typeof artwork.height !== 'number') {
       return false;
@@ -593,10 +664,16 @@
     return state.settings.aspectFilter !== 'widescreen' || canFillScreen(artwork);
   }
 
+  function matchesActiveFilters(artwork) {
+    return matchesAspectFilter(artwork) && matchesMediaFilter(artwork);
+  }
+
   function getFilteredPool(artworks) {
     if (!Array.isArray(artworks)) return [];
-    if (state.settings.aspectFilter !== 'widescreen') return artworks;
-    return artworks.filter(canFillScreen);
+    if (state.settings.aspectFilter !== 'widescreen' && state.settings.mediaFilter === 'all') {
+      return artworks;
+    }
+    return artworks.filter(matchesActiveFilters);
   }
 
   function applyLayerFraming(layerEl, artwork) {
@@ -1206,7 +1283,7 @@
   }
 
   function matchesFeed(art, feedId) {
-    if (!matchesAspectFilter(art)) return false;
+    if (!matchesActiveFilters(art)) return false;
     if (feedId === 'for_you') return true;
     if (feedId === 'favorites') return tasteEngine.isFavorite(art.id);
     if (feedId === 'new_to_you') return !tasteEngine.hasSeen(art.id);
@@ -1368,6 +1445,7 @@
       base: baseUrl,
       getFeedId: function () { return state.settings.activeFeedId; },
       getAspectFilter: function () { return state.settings.aspectFilter; },
+      getMediaFilter: function () { return state.settings.mediaFilter; },
       getPool: function () { return state.catalog ? state.catalog.artworks : []; },
       setPool: function (pool) {
         if (state.catalog) {
@@ -1637,6 +1715,7 @@
       rotationSeconds: hasOwn(patch, 'rotationSeconds') ? patch.rotationSeconds : prev.rotationSeconds,
       matStyle: hasOwn(patch, 'matStyle') ? patch.matStyle : prev.matStyle,
       aspectFilter: hasOwn(patch, 'aspectFilter') ? patch.aspectFilter : prev.aspectFilter,
+      mediaFilter: hasOwn(patch, 'mediaFilter') ? patch.mediaFilter : prev.mediaFilter,
       nightDim: hasOwn(patch, 'nightDim') ? patch.nightDim : prev.nightDim,
       pinnedArtworkId: hasOwn(patch, 'pinnedArtworkId') ? patch.pinnedArtworkId : prev.pinnedArtworkId,
       locationPillMode: hasOwn(patch, 'locationPillMode') ? patch.locationPillMode : prev.locationPillMode,
@@ -1655,15 +1734,18 @@
     if (prev.nightDim !== next.nightDim) {
       applyNightDim();
     }
-    if (prev.aspectFilter !== next.aspectFilter) {
+    if (prev.aspectFilter !== next.aspectFilter || prev.mediaFilter !== next.mediaFilter) {
       clearUpcomingQueue();
       if (state.feedController) {
         state.feedController.maybeTopUp({ force: true });
       }
-      if (next.aspectFilter === 'widescreen' && (!state.currentArtwork || !canFillScreen(state.currentArtwork))) {
+      if (!state.currentArtwork || !matchesActiveFilters(state.currentArtwork)) {
         selectInitialForActiveFeed();
       } else {
         fillUpcomingQueue();
+      }
+      if (state.showShelf) {
+        refreshShelfFilmstrip();
       }
     }
     if (prev.locationPillMode !== next.locationPillMode || prev.localeOverride !== next.localeOverride) {
@@ -2076,6 +2158,10 @@
       setChipSelected(shelfChipsById['aspect-' + mode], state.settings.aspectFilter === mode);
     });
 
+    VALID_MEDIA_FILTERS.forEach(function (mode) {
+      setChipSelected(shelfChipsById['media-' + mode], state.settings.mediaFilter === mode);
+    });
+
     VALID_NIGHT_DIMS.forEach(function (mode) {
       setChipSelected(shelfChipsById['dim-' + mode], state.settings.nightDim === mode);
     });
@@ -2221,6 +2307,28 @@
     });
     feedsSec.appendChild(feedsWrap);
     scroll.appendChild(feedsSec);
+
+    // 1a. Artwork Type filter (All / Paintings & Art / Photos & Pictures)
+    var mediaSec = makeSection('settings_media_filter');
+    var mediaWrap = document.createElement('div');
+    mediaWrap.className = 'chip-wrap';
+    VALID_MEDIA_FILTERS.forEach(function (mode) {
+      var fid = 'media-' + mode;
+      mediaWrap.appendChild(
+        makeShelfChip({
+          label: mediaFilterLabel(mode),
+          icon: mode === 'painting' ? 'palette' : mode === 'photo' ? 'gallery' : null,
+          selected: state.settings.mediaFilter === mode,
+          focusId: fid,
+          onClick: function () {
+            updateSettings({ mediaFilter: mode });
+            renderShelf(fid);
+          },
+        })
+      );
+    });
+    mediaSec.appendChild(mediaWrap);
+    scroll.appendChild(mediaSec);
 
     // 1b. Curated Exhibitions (with ISO-week "Weekly Pick" first)
     if (ExhibitionsModule && typeof ExhibitionsModule.getOrderedExhibitions === 'function') {

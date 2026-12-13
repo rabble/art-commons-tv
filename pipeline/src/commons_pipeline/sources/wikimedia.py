@@ -237,6 +237,31 @@ WIKIMEDIA_COLLECTIONS: dict[str, WikimediaCollectionSpec] = {
         wikidata_qids=(),
         subcat_depth=1,
     ),
+    "wiki_loves": WikimediaCollectionSpec(
+        slug="wiki_loves",
+        culture="World Photography",
+        default_subjects=("photography", "wiki loves earth", "wiki loves monuments", "landscape"),
+        commons_categories=(
+            "Category:Winners of Wiki Loves Earth 2024",
+            "Category:Winners of Wiki Loves Earth 2023",
+            "Category:Winners of Wiki Loves Earth 2022",
+            "Category:Winners of Wiki Loves Earth 2021",
+            "Category:Winners of Wiki Loves Earth 2020",
+            "Category:Winners of Wiki Loves Earth 2019",
+            "Category:Winners of Wiki Loves Monuments 2024",
+            "Category:Winners of Wiki Loves Monuments 2023",
+            "Category:Winners of Wiki Loves Monuments 2022",
+            "Category:Winners of Wiki Loves Monuments 2021",
+            "Category:Winners of Wiki Loves Monuments 2020",
+            "Category:Pictures of the Year (2024)",
+            "Category:Pictures of the Year (2023)",
+            "Category:Pictures of the Year (2022)",
+            "Category:Pictures of the Year (2021)",
+            "Category:Pictures of the Year (2020)",
+        ),
+        wikidata_qids=(),
+        subcat_depth=1,
+    ),
 }
 
 
@@ -385,9 +410,18 @@ def _build_raw_work_from_page(
     artist = re.sub(r"\s*\([^)]{30,}\)\s*", " ", artist).strip() or "Unknown"
 
     year = _parse_year(hints.get("year") or _extract_meta_value(ext, "DateTimeOriginal"))
-    default_medium = "Photography & Fine Art" if spec.slug == "wikimedia_featured" else "Painting"
+    if spec.slug == "wiki_loves":
+        default_medium = "Digital Photography"
+    elif spec.slug == "wikimedia_featured":
+        default_medium = "Photography & Fine Art"
+    else:
+        default_medium = "Painting"
     medium = hints.get("medium") or _extract_meta_value(ext, "Medium") or default_medium
-    object_type = "Photograph" if (spec.slug == "wikimedia_featured" and "paint" not in medium.lower()) else "Painting"
+    object_type = (
+        "Photograph"
+        if (spec.slug in ("wikimedia_featured", "wiki_loves") and "paint" not in medium.lower())
+        else "Painting"
+    )
     description = _extract_meta_value(ext, "ImageDescription")[:400]
     institution_name = INSTITUTION_NAMES[spec.slug]
 
