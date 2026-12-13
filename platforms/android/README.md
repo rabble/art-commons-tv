@@ -25,6 +25,28 @@ adb -s DEVICE_SERIAL shell am start -W -n org.artcommonstv.android/.GalleryActiv
 
 From the repository, pass `dist/tv/art-commons-tv-android.apk` to `adb install`. You can also open **Art Commons TV** from the TV launcher. An update with `install -r` requires the same signing key as the installed copy.
 
+## Screensaver (`DreamService`)
+
+The APK also registers `org.artcommonstv.android/.GalleryDreamService`, an Android `DreamService` screensaver for Android TV, Google TV, and compatible Fire TV / AOSP TV devices.
+
+- **Living-room presentation:** Runs fullscreen and interactive with gentle ambient brightness (`setScreenBright(false)`), loading `index.html?mode=screensaver` through the same HTTPS-only, strict-CSP `GalleryWebViewHost` used by `GalleryActivity`.
+- **Background audio safety:** The WebView sets `setMediaPlaybackRequiresUserGesture(true)` and never requests Android `AudioManager` audio focus, so Spotify, Cast, AirPlay, and other background music keep playing uninterrupted while artwork rotates.
+- **TV settings setup:** On Android TV / Google TV, open **Settings → Device Preferences → Screen saver** (or **Settings → System → Screen saver**), choose **Art Commons TV**, and adjust the idle delay. Selecting the screensaver's settings entry launches `GalleryActivity` directly. (Some newer Fire OS devices lock the system screen saver selector to Amazon Ambient Experience; on those devices, launch Art Commons TV from the launcher.)
+
+Select and preview the screensaver over ADB:
+
+```sh
+adb -s DEVICE_SERIAL shell settings put secure screensaver_components org.artcommonstv.android/.GalleryDreamService
+adb -s DEVICE_SERIAL shell settings put secure screensaver_enabled 1
+adb -s DEVICE_SERIAL shell cmd dreams start-dreaming
+```
+
+On older Android TV or Fire OS builds without `cmd dreams`, start the system screensaver host directly:
+
+```sh
+adb -s DEVICE_SERIAL shell am start -n com.android.systemui/.Somnambulator
+```
+
 ## Build locally
 
 Use Node.js, a JDK with `javac` and `keytool`, Android SDK Platform 36, Android Build Tools 36.1.0 and `zip`. Run this command from the repository root.

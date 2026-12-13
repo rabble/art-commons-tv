@@ -1,6 +1,6 @@
 sub Init()
     m.nodes = {}
-    for each id in ["preview", "artwork", "emptyState", "emptyTitle", "emptyHint", "loading", "hints", "hintText", "notice", "noticeText", "overlay", "panelTitle", "panelSubtitle", "placard", "artTitle", "artByline", "artMedium", "artCollection", "artLocation", "artLicense", "artSource", "menu", "rotation", "loadTimeout", "retry", "hintTimeout", "noticeTimeout"]
+    for each id in ["matOuter", "matBevel", "matInner", "preview", "artwork", "dimVeil", "clockLabel", "emptyState", "emptyTitle", "emptyHint", "loading", "hints", "hintText", "notice", "noticeText", "overlay", "panelTitle", "panelSubtitle", "placard", "artTitle", "artByline", "artMedium", "artCollection", "artLocation", "artLicense", "artSource", "menu", "rotation", "loadTimeout", "retry", "hintTimeout", "noticeTimeout", "clockTick"]
         m.nodes[id] = m.top.findNode(id)
     end for
     m.fonts = {}
@@ -16,18 +16,33 @@ sub Init()
     m.nodes.retry.observeFieldScoped("fire", "OnRetry")
     m.nodes.hintTimeout.observeFieldScoped("fire", "OnHintsTimeout")
     m.nodes.noticeTimeout.observeFieldScoped("fire", "OnNoticeTimeout")
+    m.nodes.clockTick.observeFieldScoped("fire", "OnClockTick")
     m.nodes.menu.observeFieldScoped("itemSelected", "OnMenuChoice")
 end sub
 
 sub OnStartup()
     if m.preferences <> invalid then return
     data = m.top.startup
-    m.starter = ArtworkRows(data.catalog, 250)
+    if type(data) <> "roAssociativeArray" then data = {}
+    state = BuildStartupState(data)
+    m.screensaverMode = state.screensaverMode
+    m.starter = state.starter
     m.live = []
-    m.disk = data.offline
-    m.translations = data.translations
+    m.disk = state.disk
+    m.localesMeta = state.localesMeta
+    m.systemLocale = state.systemLocale
+    m.detectedLocale = state.detectedLocale
+    m.enLocalePack = data.enLocalePack
+    if type(m.enLocalePack) <> "roAssociativeArray" then m.enLocalePack = LoadLocalePack("en")
+    m.localePacks = {}
+    if type(m.enLocalePack) = "roAssociativeArray" then m.localePacks["en"] = m.enLocalePack
+    packCode = RokuText(data.localePackCode)
+    if packCode <> "" and type(data.localePack) = "roAssociativeArray"
+        m.localePacks[packCode] = data.localePack
+    end if
     m.localStrings = data.localStrings
-    m.preferences = GalleryPreferences(data.saved)
+    m.preferences = state.preferences
+    m.localePack = EnsureLocalePack(m.preferences.language)
     m.previousDuration = m.preferences.interval
     if m.previousDuration = 0 then m.previousDuration = 60
     m.feed = "for_you"
@@ -39,21 +54,39 @@ sub OnStartup()
     m.imageFailures = 0
     m.direction = 1
     m.overlay = ""
+    m.menuIndex = 0
     m.remoteUri = ""
     m.previewUri = ""
+    m.clockStep = 0
+    m.clockTicks = 0
 
+    if state.pinCleared then SavePreferences()
     ApplyLanguage()
+    ApplyDimVeil()
+    ApplyClock()
     m.top.setFocus(true)
-    ShowArtwork(NextArtwork(CurrentQueue(), "", 1))
-    ShowHints()
+    ShowArtwork(state.initialArtwork)
+    if state.showHintsOnLaunch then ShowHints()
     RequestFeed(true)
 end sub
 
+function EnsureLocalePack(locale as String) as Dynamic
+    code = ResolveRokuLocale(locale, m.localesMeta)
+    if type(m.localePacks) = "roAssociativeArray" and m.localePacks.doesExist(code)
+        return m.localePacks[code]
+    end if
+    pack = LoadLocalePack(code)
+    if type(pack) = "roAssociativeArray"
+        if type(m.localePacks) = "roAssociativeArray" then m.localePacks[code] = pack
+        return pack
+    end if
+    return m.enLocalePack
+end function
+
 function Translate(key as String) as String
-    language = m.preferences.language
-    value = RokuText(m.translations.ui[language][key])
-    if value <> "" then return value
-    return RokuText(m.localStrings[language][key])
+    language = "en"
+    if m.preferences <> invalid then language = m.preferences.language
+    return TranslateUI(key, m.localePack, m.enLocalePack, m.localStrings, language)
 end function
 
 sub ApplyLanguage()
@@ -70,6 +103,79 @@ sub ApplyLanguage()
     end for
     m.nodes.loading.text = Translate("loading_artwork")
     m.nodes.hintText.text = "‹ " + Translate("hint_prev") + "    › " + Translate("hint_next") + "       " + Translate("hint_ok_info") + "       " + Translate("hint_down_menu")
+end sub
+
+sub ApplyMat()
+    dominantHex = ""
+    if m.current <> invalid then dominantHex = RokuText(m.current.dominant_hex)
+    colors = MatPaletteColors(m.preferences.matStyle, dominantHex)
+    m.nodes.matOuter.color = colors.outer
+    m.nodes.matBevel.color = colors.bevel
+    m.nodes.matInner.color = colors.inner
+    UpdateSurfaceContrast()
+end sub
+
+sub ApplyDimVeil()
+    opacity = EffectiveDimOpacity(m.preferences.nightDim, m.screensaverMode)
+    m.nodes.dimVeil.opacity = opacity
+    m.nodes.dimVeil.visible = (opacity > 0.0)
+    UpdateSurfaceContrast()
+end sub
+
+sub UpdateSurfaceContrast()
+    opacity = EffectiveDimOpacity(m.preferences.nightDim, m.screensaverMode)
+    lightSurface = IsLightMat(m.preferences.matStyle) and opacity < 0.35
+    if lightSurface
+        m.nodes.emptyTitle.color = "0x241F1AFF"
+        m.nodes.emptyHint.color = "0x4B4237FF"
+        m.nodes.loading.color = "0x4B4237FF"
+        m.nodes.clockLabel.color = "0x2A2520CC"
+    else
+        m.nodes.emptyTitle.color = "0xFAF1DEFF"
+        m.nodes.emptyHint.color = "0xD3C4AEFF"
+        m.nodes.loading.color = "0xD3C4AEFF"
+        m.nodes.clockLabel.color = "0xF0E2CBCC"
+    end if
+end sub
+
+sub ApplyClock()
+    if m.preferences.clockMode = "minimal"
+        UpdateClockPosition()
+        UpdateClockText()
+        m.nodes.clockLabel.visible = (m.overlay = "")
+        m.nodes.clockTick.control = "start"
+    else
+        m.nodes.clockTick.control = "stop"
+        m.nodes.clockLabel.visible = false
+    end if
+end sub
+
+sub UpdateClockPosition()
+    corner = ClockCornerPosition(m.clockStep)
+    m.nodes.clockLabel.translation = [corner.x, corner.y]
+    m.nodes.clockLabel.horizAlign = corner.align
+end sub
+
+sub UpdateClockText()
+    dt = CreateObject("roDateTime")
+    if dt = invalid then return
+    dt.toLocalTime()
+    m.nodes.clockLabel.text = FormatClockTime(dt.getHours(), dt.getMinutes())
+end sub
+
+sub OnClockTick()
+    if m.preferences = invalid or m.preferences.clockMode <> "minimal"
+        m.nodes.clockTick.control = "stop"
+        m.nodes.clockLabel.visible = false
+        return
+    end if
+    m.clockTicks = m.clockTicks + 1
+    if m.clockTicks >= 10
+        m.clockTicks = 0
+        m.clockStep = m.clockStep + 1
+        UpdateClockPosition()
+    end if
+    UpdateClockText()
 end sub
 
 function CurrentQueue() as Object
@@ -92,7 +198,10 @@ sub SelectFeed(feed as String)
         m.feedDone = false
         m.nodes.retry.control = "stop"
         m.direction = 1
-        ShowArtwork(NextArtwork(CurrentQueue(), "", 1))
+        hadPin = RokuText(m.preferences.pinnedArtworkId) <> ""
+        nextArt = ResolveInitialArtwork(CurrentQueue(), m.preferences)
+        if hadPin and RokuText(m.preferences.pinnedArtworkId) = "" then SavePreferences()
+        ShowArtwork(nextArt)
     end if
     CloseOverlay()
     RequestFeed(false)
@@ -104,6 +213,10 @@ sub MoveArtwork(direction as Integer)
     if nextArt = invalid
         ShowArtwork(invalid)
     else if nextArt.id <> CurrentId()
+        if RokuText(m.preferences.pinnedArtworkId) <> ""
+            m.preferences.pinnedArtworkId = ""
+            SavePreferences()
+        end if
         ShowArtwork(nextArt)
     else
         ResetRotation()
@@ -118,6 +231,7 @@ sub ShowArtwork(art as Dynamic)
     m.nodes.artwork.uri = ""
     m.nodes.preview.uri = ""
     m.current = art
+    ApplyMat()
     m.nodes.emptyState.visible = art = invalid
     m.nodes.loading.visible = art <> invalid
     if art = invalid
@@ -197,13 +311,13 @@ end sub
 
 sub ResetRotation()
     m.nodes.rotation.control = "stop"
-    if m.overlay <> "" or m.current = invalid or m.preferences.interval = 0 then return
+    if not ShouldAutoRotate(m.preferences, m.overlay, m.current <> invalid) then return
     m.nodes.rotation.duration = m.preferences.interval
     m.nodes.rotation.control = "start"
 end sub
 
 sub OnRotation()
-    if m.overlay = "" and m.preferences.interval > 0 then MoveArtwork(1)
+    if ShouldAutoRotate(m.preferences, m.overlay, m.current <> invalid) then MoveArtwork(1)
 end sub
 
 sub OnRetry()
@@ -242,7 +356,7 @@ sub OnFeedResult(event as Object)
     if not result.ok
         m.nodes.retry.control = "stop"
         m.nodes.retry.control = "start"
-        if not m.online and m.current <> invalid then ShowNotice("toast_offline_fallback")
+        if not m.online and m.current <> invalid and not m.screensaverMode then ShowNotice("toast_offline_fallback")
         return
     end if
 
@@ -260,7 +374,7 @@ sub OnFeedResult(event as Object)
     end if
     if m.overlay = ""
         if m.current = invalid
-            ShowArtwork(NextArtwork(CurrentQueue(), "", 1))
+            ShowArtwork(ResolveInitialArtwork(CurrentQueue(), m.preferences))
         else if wasOffline and m.previewUri <> ""
             BeginRemoteImage(m.current.image_url)
         end if
@@ -325,11 +439,58 @@ sub ChangeFavorite()
     end if
 end sub
 
+sub ChangePin()
+    if m.current = invalid then return
+    pinned = TogglePin(m.preferences, m.current.id)
+    SavePreferences()
+    ResetRotation()
+    if pinned
+        ShowNotice("toast_pinned")
+    else
+        ShowNotice("toast_unpinned")
+    end if
+end sub
+
+sub ChangeMatStyle(style as String)
+    m.preferences.matStyle = style
+    ApplyMat()
+    SavePreferences()
+end sub
+
+sub ChangeNightDim(mode as String)
+    m.preferences.nightDim = mode
+    ApplyDimVeil()
+    SavePreferences()
+end sub
+
+sub ChangeClockMode(mode as String)
+    m.preferences.clockMode = mode
+    m.clockTicks = 0
+    ApplyClock()
+    SavePreferences()
+end sub
+
 sub ChangeRotation(duration as Integer)
     if duration > 0 then m.previousDuration = duration
     m.preferences.interval = duration
     SavePreferences()
     ResetRotation()
+end sub
+
+sub ChangeLanguage(localeOverride as Dynamic)
+    overrideTag = RokuText(localeOverride).trim()
+    if overrideTag = ""
+        m.preferences.localeOverride = invalid
+        m.preferences.language = m.detectedLocale
+    else
+        resolved = ResolveRokuLocale(overrideTag, m.localesMeta)
+        m.preferences.localeOverride = resolved
+        m.preferences.language = resolved
+    end if
+    m.localePack = EnsureLocalePack(m.preferences.language)
+    ApplyLanguage()
+    SavePreferences()
+    if m.current = invalid then ShowArtwork(invalid)
 end sub
 
 sub SavePreferences()
@@ -338,29 +499,23 @@ end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if m.preferences = invalid then return false
-    action = GalleryKey(key, press, m.overlay, m.current <> invalid)
+    action = GalleryKey(key, press, m.overlay, m.current <> invalid, m.screensaverMode)
     if action = "" then return false
     if action = "previous"
         MoveArtwork(-1)
-        ShowHints()
+        if not m.screensaverMode then ShowHints()
     else if action = "next"
         MoveArtwork(1)
-        ShowHints()
+        if not m.screensaverMode then ShowHints()
     else if action = "favorite"
         ChangeFavorite()
+    else if action = "pin"
+        ChangePin()
     else if action = "placard" or action = "menu"
         if m.overlay = "" then m.menuIndex = 0
         ShowOverlay(action)
     else if action = "close"
         CloseOverlay()
-    else if action = "pause"
-        if m.preferences.interval = 0
-            ChangeRotation(m.previousDuration)
-            ShowNotice("interval_" + m.previousDuration.toStr())
-        else
-            ChangeRotation(0)
-            ShowNotice("interval_0")
-        end if
     end if
     return true
 end function

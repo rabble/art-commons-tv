@@ -27,6 +27,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shelfFeeds => 'Feeds';
 
   @override
+  String get shelfExhibitions => 'Curated Exhibitions';
+
+  @override
+  String get shelfPalettes => 'Color Palettes';
+
+  @override
   String get shelfCategories => 'Categories';
 
   @override
@@ -37,6 +43,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shelfInstitutions => 'Museums & Archives';
+
+  @override
+  String get shelfRemote => 'Phone Remote';
 
   @override
   String get shelfSettings => 'Frame Settings';
@@ -75,7 +84,67 @@ class AppLocalizationsEn extends AppLocalizations {
   String get matWarmLinen => 'Warm Linen Mat';
 
   @override
+  String get matMuseumWhite => 'Museum White Mat';
+
+  @override
+  String get matCharcoalMatte => 'Charcoal Matte';
+
+  @override
   String get matFullBleed => 'Fill Screen';
+
+  @override
+  String get settingsDiptych => 'Portrait Diptych';
+
+  @override
+  String get diptychAuto => 'Auto Pair';
+
+  @override
+  String get diptychOff => 'Single Frame';
+
+  @override
+  String get settingsNightDim => 'Evening Dimming';
+
+  @override
+  String get dimOff => 'Off';
+
+  @override
+  String get dimAutoDusk => 'Auto at Dusk';
+
+  @override
+  String get dim70 => 'Soft (70%)';
+
+  @override
+  String get dim45 => 'Night (45%)';
+
+  @override
+  String get settingsClock => 'Ambient Clock';
+
+  @override
+  String get clockOff => 'Off';
+
+  @override
+  String get clockMinimal => 'Minimal Corner';
+
+  @override
+  String get settingsAmbientAudio => 'Ambient Sound';
+
+  @override
+  String get audioOff => 'Off';
+
+  @override
+  String get audioMuseumHush => 'Museum Hush';
+
+  @override
+  String get audioGentleRain => 'Gentle Rain';
+
+  @override
+  String get settingsPinArtwork => 'Hold Current Artwork';
+
+  @override
+  String get pinActive => 'Pinned';
+
+  @override
+  String get pinOff => 'Rotating';
 
   @override
   String get settingsAspectFilter => 'Display Fit';
@@ -85,18 +154,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aspectWidescreen => 'Full-Screen Only (16:9)';
-
-  @override
-  String get settingsMediaFilter => 'Artwork Type';
-
-  @override
-  String get mediaAll => 'Paintings & Photos';
-
-  @override
-  String get mediaPainting => 'Paintings & Art';
-
-  @override
-  String get mediaPhoto => 'Photos & Pictures';
 
   @override
   String get settingsLocationPill => 'Landscape Location Pill';
@@ -123,6 +180,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageKo => '한국어';
 
   @override
+  String get languageEs => 'Español';
+
+  @override
+  String get languageFr => 'Français';
+
+  @override
+  String get languageDe => 'Deutsch';
+
+  @override
+  String get languageJa => '日本語';
+
+  @override
+  String get languagePt => 'Português';
+
+  @override
+  String get languageZh => '中文';
+
+  @override
   String get settingsResetTaste => 'Reset Taste Profile';
 
   @override
@@ -131,6 +206,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsResetConfirm => 'Reset Now';
+
+  @override
+  String get paletteWarmEarth => 'Warm Earth & Ochre';
+
+  @override
+  String get paletteDeepBlues => 'Deep Blues & Nocturne';
+
+  @override
+  String get paletteMutedNeutrals => 'Muted Neutrals & Stone';
+
+  @override
+  String get paletteLushGreens => 'Lush Greens & Foliage';
+
+  @override
+  String get paletteBoldVivid => 'Bold & Vivid';
+
+  @override
+  String get paletteMonochromeInk => 'Monochrome & Ink';
+
+  @override
+  String get exhIconicMasterpieces => 'Iconic Masterpieces';
+
+  @override
+  String get exhEdoRainMist => 'Edo Rain & Mist';
+
+  @override
+  String get exhParksGoldenHour => 'National Parks at Golden Hour';
+
+  @override
+  String get exhQuietDutchInteriors => 'Quiet Dutch Interiors';
+
+  @override
+  String get exhGreatSeascapes => 'Great Seascapes';
+
+  @override
+  String get exhNightCandlelight => 'Night & Candlelight';
+
+  @override
+  String get exhBotanicalPlates => 'Botanical Plates';
+
+  @override
+  String get exhModernAbstraction => 'Modern & Geometric Abstraction';
+
+  @override
+  String get exhSacredArchitecture => 'Sacred & Historic Architecture';
+
+  @override
+  String get exhGlobalPortraits => 'Portraits Across Centuries';
+
+  @override
+  String get exhWinterSnow => 'Winter & Quiet Snow';
+
+  @override
+  String get exhAutumnGold => 'Autumn Gold';
+
+  @override
+  String get remoteTitle => 'Control From Your Phone';
+
+  @override
+  String get remoteSubtitle =>
+      'Browse, search, and send artworks to this TV — no account or app required.';
+
+  @override
+  String get remoteCodeLabel => 'Pairing Code';
+
+  @override
+  String get remoteScanHint =>
+      'Scan QR or visit artcommonstv.rabblelabs.com/remote';
+
+  @override
+  String get remoteConnected => 'Pairing active — listening for phone';
+
+  @override
+  String get remoteDisconnected => 'Not paired';
+
+  @override
+  String get remoteNewCode => 'New Code';
+
+  @override
+  String get remoteDisconnect => 'Disconnect';
 
   @override
   String get placardTitle => 'Artwork Info';
@@ -175,6 +330,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placardClose => 'Close';
 
   @override
+  String get placardDiptychLeft => 'Left Work';
+
+  @override
+  String get placardDiptychRight => 'Right Work';
+
+  @override
   String get hintOkInfo => 'OK: Artwork Info';
 
   @override
@@ -200,6 +361,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toastOfflineFallback => 'Showing built-in Commons collection';
+
+  @override
+  String get toastPinned => 'Artwork pinned to wall';
+
+  @override
+  String get toastUnpinned => 'Artwork unpinned — resuming rotation';
+
+  @override
+  String get toastScreensaverMode => 'Gallery Screensaver Mode';
 
   @override
   String get emptyFavoritesTitle => 'No Favorites Yet';
@@ -267,10 +437,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Zero servers, zero accounts, zero tracking. Your preferences stay strictly on this TV.';
 
   @override
-  String get shelfBrowseFeed => 'In This Gallery';
+  String get settingsMediaFilter => 'Artwork Type';
 
   @override
-  String get shelfExhibitions => 'Curated Exhibitions';
+  String get mediaAll => 'Paintings & Photos';
+
+  @override
+  String get mediaPainting => 'Paintings & Art';
+
+  @override
+  String get mediaPhoto => 'Photos & Pictures';
+
+  @override
+  String get shelfBrowseFeed => 'In This Gallery';
 
   @override
   String get exhibitionWeeklyBadge => 'Weekly Pick';
@@ -291,24 +470,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moodBright => 'Bright & Airy';
 
   @override
-  String get matMuseumWhite => 'Museum White Mat';
-
-  @override
-  String get matCharcoalMatte => 'Charcoal Matte';
-
-  @override
-  String get settingsNightDim => 'Evening Brightness';
-
-  @override
-  String get dimOff => 'Full Brightness';
-
-  @override
-  String get dim70 => 'Soft Dim (70%)';
-
-  @override
-  String get dim45 => 'Night Mode (45%)';
-
-  @override
   String get placardMoreByArtist => 'More by This Artist';
 
   @override
@@ -321,49 +482,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placardShareCard => 'Artwork Card & Info';
 
   @override
-  String get toastPinned => 'Held on wall — rotation paused';
-
-  @override
-  String get toastUnpinned => 'Rotation resumed';
-
-  @override
   String get toastArtistFeed => 'Solo exhibition';
 
   @override
-  String get exhIconicMasterpieces => 'Iconic Masterpieces';
-
-  @override
-  String get exhEdoRainMist => 'Edo Rain, Mist & Ink';
-
-  @override
-  String get exhParksGoldenHour => 'Wild Horizons & Golden Hour';
-
-  @override
-  String get exhGreatSeascapes => 'Oceans, Harbors & Stormy Seas';
-
-  @override
-  String get exhNightCandlelight => 'Nocturnes & Moonlight';
-
-  @override
-  String get exhQuietDutchInteriors => 'Northern Light & Still Life';
-
-  @override
-  String get exhBotanicalPlates => 'Botanical Studies & Florals';
-
-  @override
   String get exhSilkRoadMiniatures => 'Silk Road, Persian & South Asian';
-
-  @override
-  String get exhSacredArchitecture => 'Grand Cities & Architecture';
 
   @override
   String get exhImpressionistLight => 'Impressionist Light & Air';
 
   @override
   String get exhGlobalHorizons => 'Americas, Africa & Pacific';
-
-  @override
-  String get exhModernAbstraction => 'Abstract, Modern & Geometry';
 
   @override
   String get catLandscapes => 'Landscapes';

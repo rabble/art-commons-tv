@@ -12,7 +12,19 @@ sub LoadGalleryPage()
     transfer.enablePeerVerification(true)
     transfer.enableHostVerification(true)
     transfer.addHeader("Accept", "application/json")
-    url = "https://media.artcommonstv.rabblelabs.com/api/feed?limit=30&feed=" + transfer.escape(request.feed)
+    feedParam = request.feed
+    extraQuery = ""
+    expectedFeed = request.feed
+    if Left(request.feed, 4) = "pal:"
+        feedParam = "for_you"
+        expectedFeed = "for_you"
+        extraQuery = "&palette=" + transfer.escape(Mid(request.feed, 5))
+    else if Left(request.feed, 4) = "exh:"
+        feedParam = "for_you"
+        expectedFeed = "for_you"
+        extraQuery = "&exhibition=" + transfer.escape(Mid(request.feed, 5))
+    end if
+    url = "https://media.artcommonstv.rabblelabs.com/api/feed?limit=30&feed=" + transfer.escape(feedParam) + extraQuery
     if request.cursor <> "" then url = url + "&cursor=" + transfer.escape(request.cursor)
     transfer.setUrl(url)
 
@@ -24,7 +36,8 @@ sub LoadGalleryPage()
                 if Len(body) <= 1048576
                     payload = ParseJSON(body)
                     if type(payload) = "roAssociativeArray"
-                        if type(payload.artworks) = "roArray" and RokuText(payload.feed) = request.feed
+                        payloadFeed = RokuText(payload.feed)
+                        if type(payload.artworks) = "roArray" and (payloadFeed = expectedFeed or payloadFeed = request.feed)
                             result.ok = true
                             result.rows = ArtworkRows(payload, 30)
                             result.cursor = PageCursor(payload, request.cursor)

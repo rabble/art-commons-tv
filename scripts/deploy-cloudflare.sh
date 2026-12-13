@@ -16,9 +16,10 @@ echo "==> Syncing landing page (/), web gallery (/app/), and privacy policy (/pr
 rm -rf "${PUBLIC_DIR}"
 mkdir -p "${PUBLIC_DIR}/app"
 
-# Main project website at /, visual catalog at /explore, and artwork cards at /work/<id>
+# Main project website at /, visual catalog at /explore, phone remote at /remote, and artwork cards at /work/<id>
 cp "${ROOT_DIR}/site/index.html" "${PUBLIC_DIR}/index.html"
 cp "${ROOT_DIR}/site/explore.html" "${PUBLIC_DIR}/explore.html"
+cp "${ROOT_DIR}/site/remote.html" "${PUBLIC_DIR}/remote.html"
 cp "${ROOT_DIR}/site/work.html" "${PUBLIC_DIR}/work.html"
 cp -R "${ROOT_DIR}/site/assets" "${PUBLIC_DIR}/assets"
 
@@ -27,6 +28,13 @@ cp "${ROOT_DIR}/app-webos-classic/index.html" "${PUBLIC_DIR}/app/index.html"
 cp -R "${ROOT_DIR}/app-webos-classic/css" "${PUBLIC_DIR}/app/css"
 cp -R "${ROOT_DIR}/app-webos-classic/js" "${PUBLIC_DIR}/app/js"
 cp -R "${ROOT_DIR}/app-webos-classic/assets" "${PUBLIC_DIR}/app/assets"
+
+# Permanent production hosted origins for partner OEM TVs (/tv/{titan,vizio,vidaa,whale,tivo}/)
+node "${ROOT_DIR}/platforms/build-web.mjs" all >/dev/null
+mkdir -p "${PUBLIC_DIR}/tv"
+for tv_target in titan vizio vidaa whale tivo; do
+  cp -R "${ROOT_DIR}/build/tv/${tv_target}" "${PUBLIC_DIR}/tv/${tv_target}"
+done
 
 # Bilingual LG Seller Lounge Privacy Policy at /privacy-policy(.html)
 cp "${ROOT_DIR}/docs/lg-store/privacy-policy.html" "${PUBLIC_DIR}/privacy-policy.html"

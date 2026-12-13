@@ -49,7 +49,7 @@ NODE
 
 mkdir -p -- "$build_dir/classes" "$build_dir/dex"
 "${java_bin}javac" --release 8 -Xlint:-options -classpath "$android_jar" -d "$build_dir/classes" \
-    "$source_dir/java/org/artcommonstv/android/GalleryActivity.java"
+    "$source_dir/java/org/artcommonstv/android/"*.java
 "${java_bin}jar" cf "$build_dir/classes.jar" -C "$build_dir/classes" .
 "$android_tools/d8" --lib "$android_jar" --min-api 24 --output "$build_dir/dex" "$build_dir/classes.jar"
 

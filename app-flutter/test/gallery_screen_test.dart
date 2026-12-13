@@ -770,7 +770,7 @@ void main() {
         (WidgetTester tester) async {
       _configureTvViewport(tester);
       tester.binding.platformDispatcher.localesTestValue = [
-        const Locale('fr', 'FR')
+        const Locale('eo')
       ];
       addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
       final h = _createHarness();
@@ -783,7 +783,7 @@ void main() {
         platform: h.platform,
       );
 
-      // French system locale resolves cleanly to English UI & English location
+      // Unsupported system locale (eo) resolves cleanly to English UI & English location
       expect(find.text('Yosemite Valley, California'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pump();
@@ -791,13 +791,34 @@ void main() {
       expect(find.text('For You'), findsOneWidget);
       expect(find.text('Frame Settings'), findsOneWidget);
 
-      // Direct unit check on localeResolutionCallback helper
+      // Direct unit check on localeResolutionCallback helper across supported and unsupported locales
+      expect(
+        resolveSupportedLocale(
+          const Locale('xx', 'ZZ'),
+          AppLocalizations.supportedLocales,
+        ),
+        equals(const Locale('en')),
+      );
+      expect(
+        resolveSupportedLocale(
+          const Locale('eo'),
+          AppLocalizations.supportedLocales,
+        ),
+        equals(const Locale('en')),
+      );
       expect(
         resolveSupportedLocale(
           const Locale('de', 'DE'),
           AppLocalizations.supportedLocales,
         ),
-        equals(const Locale('en')),
+        equals(const Locale('de')),
+      );
+      expect(
+        resolveSupportedLocale(
+          const Locale('fr', 'FR'),
+          AppLocalizations.supportedLocales,
+        ),
+        equals(const Locale('fr')),
       );
       expect(
         resolveSupportedLocale(
@@ -805,6 +826,111 @@ void main() {
           AppLocalizations.supportedLocales,
         ),
         equals(const Locale('ko')),
+      );
+    });
+
+    test('resolveSupportedLocale handles zh_HK -> zh_TW, iw_IL -> he, and aliases', () {
+      const full75Sample = <Locale>[
+        Locale('en'),
+        Locale('ko'),
+        Locale('zh'),
+        Locale('zh', 'TW'),
+        Locale('he'),
+        Locale('id'),
+        Locale('nb'),
+        Locale('fil'),
+        Locale('ro'),
+        Locale('hr'),
+        Locale('sr'),
+        Locale('sv'),
+        Locale('pl'),
+        Locale('ar'),
+      ];
+
+      expect(
+        resolveSupportedLocale(const Locale('zh', 'HK'), full75Sample),
+        equals(const Locale('zh', 'TW')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('zh', 'MO'), full75Sample),
+        equals(const Locale('zh', 'TW')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('zh', 'TW'), full75Sample),
+        equals(const Locale('zh', 'TW')),
+      );
+      expect(
+        resolveSupportedLocale(
+          const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+          full75Sample,
+        ),
+        equals(const Locale('zh', 'TW')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('zh', 'CN'), full75Sample),
+        equals(const Locale('zh')),
+      );
+      expect(
+        resolveSupportedLocale(
+          const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+          full75Sample,
+        ),
+        equals(const Locale('zh')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('iw', 'IL'), full75Sample),
+        equals(const Locale('he')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('in', 'ID'), full75Sample),
+        equals(const Locale('id')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('no', 'NO'), full75Sample),
+        equals(const Locale('nb')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('nn', 'NO'), full75Sample),
+        equals(const Locale('nb')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('tl', 'PH'), full75Sample),
+        equals(const Locale('fil')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('mo', 'MD'), full75Sample),
+        equals(const Locale('ro')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('sh', 'HR'), full75Sample),
+        equals(const Locale('hr')),
+      );
+      expect(
+        resolveSupportedLocale(
+          const Locale.fromSubtags(
+            languageCode: 'sr',
+            scriptCode: 'Latn',
+            countryCode: 'RS',
+          ),
+          full75Sample,
+        ),
+        equals(const Locale('sr')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('sv', 'SE'), full75Sample),
+        equals(const Locale('sv')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('pl', 'PL'), full75Sample),
+        equals(const Locale('pl')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('eo'), full75Sample),
+        equals(const Locale('en')),
+      );
+      expect(
+        resolveSupportedLocale(const Locale('xx', 'ZZ'), full75Sample),
+        equals(const Locale('en')),
       );
     });
 

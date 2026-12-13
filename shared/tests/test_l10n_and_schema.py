@@ -96,6 +96,17 @@ REQUIRED_ARTWORK_FIELDS = {
     "image_url",
     "thumb_url",
 }
+EXPECTED_LOCALES = ["en", "ko", "es", "fr", "de", "ja", "pt", "zh"]
+NATIVE_LANGUAGE_NAMES = {
+    "language_en": "English",
+    "language_ko": "한국어",
+    "language_es": "Español",
+    "language_fr": "Français",
+    "language_de": "Deutsch",
+    "language_ja": "日本語",
+    "language_pt": "Português",
+    "language_zh": "中文",
+}
 REQUIRED_UI_KEYS = {
     "app_title",
     "feed_for_you",
@@ -111,7 +122,69 @@ REQUIRED_UI_KEYS = {
     "interval_0",
     "mat_dark_gallery",
     "mat_warm_linen",
+    "mat_museum_white",
+    "mat_charcoal_matte",
     "mat_full_bleed",
+    "settings_diptych",
+    "diptych_auto",
+    "diptych_off",
+    "settings_night_dim",
+    "dim_off",
+    "dim_auto_dusk",
+    "dim_70",
+    "dim_45",
+    "settings_clock",
+    "clock_off",
+    "clock_minimal",
+    "settings_ambient_audio",
+    "audio_off",
+    "audio_museum_hush",
+    "audio_gentle_rain",
+    "settings_pin_artwork",
+    "pin_active",
+    "pin_off",
+    "toast_pinned",
+    "toast_unpinned",
+    "toast_screensaver_mode",
+    "placard_diptych_left",
+    "placard_diptych_right",
+    "shelf_exhibitions",
+    "shelf_palettes",
+    "palette_warm_earth",
+    "palette_deep_blues",
+    "palette_muted_neutrals",
+    "palette_lush_greens",
+    "palette_bold_vivid",
+    "palette_monochrome_ink",
+    "exh_iconic_masterpieces",
+    "exh_edo_rain_mist",
+    "exh_parks_golden_hour",
+    "exh_quiet_dutch_interiors",
+    "exh_great_seascapes",
+    "exh_night_candlelight",
+    "exh_botanical_plates",
+    "exh_modern_abstraction",
+    "exh_sacred_architecture",
+    "exh_global_portraits",
+    "exh_winter_snow",
+    "exh_autumn_gold",
+    "shelf_remote",
+    "remote_title",
+    "remote_subtitle",
+    "remote_code_label",
+    "remote_scan_hint",
+    "remote_connected",
+    "remote_disconnected",
+    "remote_new_code",
+    "remote_disconnect",
+    "language_en",
+    "language_ko",
+    "language_es",
+    "language_fr",
+    "language_de",
+    "language_ja",
+    "language_pt",
+    "language_zh",
     "location_always",
     "location_fade15s",
     "location_off",
@@ -137,14 +210,23 @@ REQUIRED_UI_KEYS = {
 }
 
 
-def test_l10n_keys_complete_for_en_and_ko():
+def test_l10n_keys_complete_for_all_eight_locales():
     data = json.loads((ROOT / "shared/l10n/strings.json").read_text(encoding="utf-8"))
-    assert set(data["locales"]) >= {"en", "ko"}
+    assert data["locales"] == EXPECTED_LOCALES
     for section in ("ui", "categories", "institutions"):
-        assert set(data[section]["en"].keys()) == set(data[section]["ko"].keys())
-        for locale in ("en", "ko"):
+        assert set(data[section].keys()) == set(EXPECTED_LOCALES)
+        en_keys = set(data[section]["en"].keys())
+        for locale in EXPECTED_LOCALES:
+            assert set(data[section][locale].keys()) == en_keys, (
+                f"Key mismatch for {locale}.{section}"
+            )
             for key, val in data[section][locale].items():
                 assert isinstance(val, str) and val.strip(), f"Empty {locale}.{section}.{key}"
+    for locale in EXPECTED_LOCALES:
+        for lang_key, native_name in NATIVE_LANGUAGE_NAMES.items():
+            assert data["ui"][locale][lang_key] == native_name, (
+                f"Expected native name {native_name!r} for {locale}.ui.{lang_key}"
+            )
     assert set(data["categories"]["en"].keys()) == EXPECTED_CATEGORIES
     assert set(data["institutions"]["en"].keys()) == EXPECTED_INSTITUTIONS
     assert REQUIRED_UI_KEYS <= set(data["ui"]["en"].keys())
@@ -227,15 +309,20 @@ def test_generator_emits_arb_and_classic_bundles():
     assert res.returncode == 0, res.stderr
 
     en_arb = json.loads((ROOT / "app-flutter/lib/l10n/app_en.arb").read_text(encoding="utf-8"))
-    ko_arb = json.loads((ROOT / "app-flutter/lib/l10n/app_ko.arb").read_text(encoding="utf-8"))
     assert en_arb["@@locale"] == "en"
-    assert ko_arb["@@locale"] == "ko"
-
     en_msg_keys = {k for k in en_arb if not k.startswith("@")}
-    ko_msg_keys = {k for k in ko_arb if not k.startswith("@")}
-    assert en_msg_keys == ko_msg_keys
     for key in en_msg_keys:
         assert re.fullmatch(r"[a-z][A-Za-z0-9]*", key), f"Non-camelCase ARB key: {key}"
+
+    for locale in EXPECTED_LOCALES:
+        arb_path = ROOT / f"app-flutter/lib/l10n/app_{locale}.arb"
+        assert arb_path.exists(), f"Missing ARB file for {locale}"
+        arb = json.loads(arb_path.read_text(encoding="utf-8"))
+        assert arb["@@locale"] == locale
+        msg_keys = {k for k in arb if not k.startswith("@")}
+        assert msg_keys == en_msg_keys, f"ARB key mismatch for {locale}"
+        for k in msg_keys:
+            assert isinstance(arb[k], str) and arb[k].strip(), f"Empty ARB {locale}.{k}"
 
     l10n_js_path = ROOT / "app-webos-classic/js/l10n.generated.js"
     cat_js_path = ROOT / "app-webos-classic/js/starter-catalog.generated.js"
@@ -254,7 +341,22 @@ def test_generator_emits_arb_and_classic_bundles():
 
     starter_json = json.loads((ROOT / "shared/catalog/starter-catalog.json").read_text(encoding="utf-8"))
 
-    # Verify ES2019 JS loads cleanly in Node and matches canonical JSON
+    meta = json.loads((ROOT / "shared/l10n/locales-meta.json").read_text(encoding="utf-8"))
+    all_locales = meta["locales"]
+    assert len(all_locales) == 75
+    for locale in all_locales:
+        arb_path = ROOT / f"app-flutter/lib/l10n/app_{locale}.arb"
+        assert arb_path.exists(), f"Missing ARB file for {locale}"
+        arb = json.loads(arb_path.read_text(encoding="utf-8"))
+        assert arb["@@locale"] == locale
+        msg_keys = {k for k in arb if not k.startswith("@")}
+        assert msg_keys == en_msg_keys, f"ARB key mismatch for {locale}"
+        for k in msg_keys:
+            assert isinstance(arb[k], str) and arb[k].strip(), f"Empty ARB {locale}.{k}"
+        assert (ROOT / f"app-webos-classic/js/l10n/{locale}.js").exists(), f"Missing classic lazy JS for {locale}"
+        assert (ROOT / f"platforms/roku/assets/l10n/{locale}.json").exists(), f"Missing roku JSON for {locale}"
+
+    # Verify ES2019 JS loads cleanly in Node and matches canonical JSON across all 75 locales
     node_check = subprocess.run(
         [
             "node",
@@ -263,9 +365,21 @@ def test_generator_emits_arb_and_classic_bundles():
                 "const assert = require('node:assert/strict');"
                 "const l10n = require('./app-webos-classic/js/l10n.generated.js');"
                 "const cat = require('./app-webos-classic/js/starter-catalog.generated.js');"
-                "assert.ok(l10n.ui && l10n.ui.en && l10n.ui.ko);"
-                "assert.equal(Object.keys(l10n.categories.en).length, 22);"
-                "assert.equal(Object.keys(l10n.institutions.en).length, 32);"
+                "const inline = ['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh'];"
+                "assert.equal(l10n.locales.length, 75);"
+                "assert.deepEqual(l10n.inline_locales, inline);"
+                "const enUiKeys = Object.keys(l10n.ui.en).sort();"
+                "for (const loc of inline) {"
+                "  assert.deepEqual(Object.keys(l10n.ui[loc]).sort(), enUiKeys);"
+                "  assert.equal(Object.keys(l10n.categories[loc]).length, 22);"
+                "  assert.equal(Object.keys(l10n.institutions[loc]).length, 32);"
+                "}"
+                "for (const loc of l10n.locales) {"
+                "  const pack = require('./app-webos-classic/js/l10n/' + loc + '.js');"
+                "  assert.deepEqual(Object.keys(pack.ui).sort(), enUiKeys);"
+                "  assert.equal(Object.keys(pack.categories).length, 22);"
+                "  assert.equal(Object.keys(pack.institutions).length, 32);"
+                "}"
                 f"assert.equal(cat.artworks.length, {len(starter_json['artworks'])});"
             ),
         ],

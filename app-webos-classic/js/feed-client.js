@@ -76,6 +76,10 @@
       var inst = trimmed.substring(5).trim();
       return inst.length > 0 ? 'inst:' + inst : null;
     }
+    if (trimmed.indexOf('pal:') === 0) {
+      var pal = trimmed.substring(4).trim();
+      return pal.length > 0 ? 'pal:' + pal : null;
+    }
     if (trimmed.indexOf('exh:') === 0) {
       var exh = trimmed.substring(4).trim();
       return exh.length > 0 ? 'exh:' + exh : null;
@@ -106,8 +110,17 @@
 
   function buildFeedUrl(base, feedParam, options) {
     var opts = options || {};
-    var url = normalizeBase(base) + '/api/feed?feed=' + encodeURIComponent(feedParam) +
-      '&limit=' + clampLimit(opts.limit);
+    var queryFeed = feedParam;
+    var extraQuery = '';
+    if (typeof feedParam === 'string' && feedParam.indexOf('pal:') === 0) {
+      queryFeed = 'for_you';
+      extraQuery = '&palette=' + encodeURIComponent(feedParam.substring(4));
+    } else if (typeof feedParam === 'string' && feedParam.indexOf('exh:') === 0) {
+      queryFeed = 'for_you';
+      extraQuery = '&exhibition=' + encodeURIComponent(feedParam.substring(4));
+    }
+    var url = normalizeBase(base) + '/api/feed?feed=' + encodeURIComponent(queryFeed) +
+      extraQuery + '&limit=' + clampLimit(opts.limit);
     if (opts.aspect === 'widescreen' || opts.aspect === 'standard' || opts.aspect === 'portrait') {
       url += '&aspect=' + encodeURIComponent(opts.aspect);
     }

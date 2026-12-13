@@ -12,19 +12,79 @@ import 'package:commons_frame/ui/gallery_screen.dart';
 import 'package:commons_frame/ui/theme.dart';
 import 'package:flutter/material.dart';
 
-/// Resolves device/override locales to the supported set (`en`, `ko`), falling
-/// back cleanly to English (`en`) for any unsupported locale such as `fr-FR` or
-/// `de-DE`.
+const Map<String, String> _localeAliases = <String, String>{
+  'no': 'nb',
+  'nn': 'nb',
+  'tl': 'fil',
+  'iw': 'he',
+  'in': 'id',
+  'mo': 'ro',
+  'sh': 'hr',
+};
+
+/// Resolves device/override locales across all supported locales (up to 75
+/// languages, including Traditional Chinese `zh_TW` for `zh_HK`/`zh_MO`/`zh_Hant`
+/// and legacy BCP-47/Android aliases), falling back cleanly to English (`en`)
+/// only for truly unsupported locales such as `eo` or `xx`.
 Locale resolveSupportedLocale(
   Locale? locale,
   Iterable<Locale> supportedLocales,
 ) {
   if (locale != null) {
-    final languageCode = locale.languageCode.toLowerCase();
-    for (final supported in supportedLocales) {
-      if (supported.languageCode.toLowerCase() == languageCode) {
-        return supported;
+    final rawLang = locale.languageCode.toLowerCase();
+    final script = locale.scriptCode?.toLowerCase() ?? '';
+    final country = locale.countryCode?.toUpperCase() ?? '';
+
+    if (rawLang == 'zh') {
+      final isTraditional = script == 'hant' ||
+          (script != 'hans' &&
+              (country == 'TW' || country == 'HK' || country == 'MO'));
+      if (isTraditional) {
+        for (final supported in supportedLocales) {
+          if (supported.languageCode.toLowerCase() == 'zh' &&
+              (supported.countryCode?.toUpperCase() ?? '') == 'TW') {
+            return supported;
+          }
+        }
       }
+      for (final supported in supportedLocales) {
+        if (supported.languageCode.toLowerCase() == 'zh' &&
+            (supported.countryCode == null || supported.countryCode!.isEmpty)) {
+          return supported;
+        }
+      }
+      for (final supported in supportedLocales) {
+        if (supported.languageCode.toLowerCase() == 'zh') {
+          return supported;
+        }
+      }
+    } else {
+      final languageCode = _localeAliases[rawLang] ?? rawLang;
+      if (country.isNotEmpty) {
+        for (final supported in supportedLocales) {
+          if (supported.languageCode.toLowerCase() == languageCode &&
+              (supported.countryCode?.toUpperCase() ?? '') == country) {
+            return supported;
+          }
+        }
+      }
+      Locale? fallbackRegional;
+      for (final supported in supportedLocales) {
+        if (supported.languageCode.toLowerCase() == languageCode) {
+          if (supported.countryCode == null || supported.countryCode!.isEmpty) {
+            return supported;
+          }
+          fallbackRegional ??= supported;
+        }
+      }
+      if (fallbackRegional != null) {
+        return fallbackRegional;
+      }
+    }
+  }
+  for (final supported in supportedLocales) {
+    if (supported.languageCode.toLowerCase() == 'en') {
+      return supported;
     }
   }
   return const Locale('en');

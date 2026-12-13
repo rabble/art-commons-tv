@@ -1,24 +1,26 @@
 /* ES2019 UMD deterministic on-device taste scoring engine for Commons Frame Classic. */
 (function (root, factory) {
   'use strict';
+  var palettesMod = null;
+  var exhibitionsData = null;
   var exhibitionsApi = null;
   if (typeof module !== 'undefined' && module.exports && typeof require === 'function') {
-    try {
-      exhibitionsApi = require('./exhibitions.js');
-    } catch (e) {
-      exhibitionsApi = null;
-    }
+    try { palettesMod = require('./palettes.js'); } catch (e1) { palettesMod = null; }
+    try { exhibitionsData = require('./exhibitions.generated.js'); } catch (e2) { exhibitionsData = null; }
+    try { exhibitionsApi = require('./exhibitions.js'); } catch (e3) { exhibitionsApi = null; }
   }
-  var api = factory(function () {
-    return exhibitionsApi || (root ? root.CommonsExhibitions : null) || null;
-  });
+  var api = factory(
+    function () { return palettesMod || (root ? root.CommonsPalettes : null) || null; },
+    function () { return exhibitionsData || (root ? root.COMMONS_EXHIBITIONS : null) || null; },
+    function () { return exhibitionsApi || (root ? root.CommonsExhibitions : null) || null; }
+  );
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
   if (root) {
     root.CommonsTasteEngine = api;
   }
-})(typeof window !== 'undefined' ? window : globalThis, function (getExhibitionsApi) {
+})(typeof window !== 'undefined' ? window : globalThis, function (getPalettesMod, getExhibitionsData, getExhibitionsApi) {
   'use strict';
 
   var STORAGE_KEY = 'commons_frame.taste_profile.v1';
@@ -475,10 +477,79 @@
           return normalizeString(a.artist).toLowerCase() === artistName;
         });
       }
+      if (typeof feedId === 'string' && feedId.indexOf('pal:') === 0) {
+        var palSlug = feedId.substring(4);
+        if (palSlug.length === 0) return [];
+        var palMod = getPalettesMod ? getPalettesMod() : null;
+        return visible.filter(function (a) {
+          var p = (typeof a.palette === 'string' && a.palette.length > 0)
+            ? a.palette
+            : (palMod && typeof palMod.classifyPalette === 'function'
+              ? palMod.classifyPalette(a.dominant_hex || a.dominantHex)
+              : 'muted_neutrals');
+          return p === palSlug;
+        });
+      }
       if (typeof feedId === 'string' && feedId.indexOf('exh:') === 0) {
         var exhSlug = feedId.substring(4).trim();
+        if (exhSlug.length === 0) return [];
+        var exhList = getExhibitionsData ? getExhibitionsData() : null;
+        var exh = null;
+        if (Array.isArray(exhList)) {
+          for (var ei = 0; ei < exhList.length; ei += 1) {
+            if (exhList[ei] && exhList[ei].slug === exhSlug) {
+              exh = exhList[ei];
+              break;
+            }
+          }
+        }
+        if (exh && exh.filter) {
+          var flt = exh.filter;
+          var palHelper = getPalettesMod ? getPalettesMod() : null;
+          return visible.filter(function (a) {
+            var cats = Array.isArray(a.categories) ? a.categories : [];
+            if (Array.isArray(flt.categories) && flt.categories.length > 0) {
+              var catHit = false;
+              for (var ci = 0; ci < flt.categories.length; ci += 1) {
+                if (cats.indexOf(flt.categories[ci]) !== -1) {
+                  catHit = true;
+                  break;
+                }
+              }
+              if (!catHit) return false;
+            }
+            if (Array.isArray(flt.institutions) && flt.institutions.length > 0) {
+              if (flt.institutions.indexOf(getInstitutionSlug(a)) === -1) {
+                return false;
+              }
+            }
+            if (Array.isArray(flt.palettes) && flt.palettes.length > 0) {
+              var ap = (typeof a.palette === 'string' && a.palette.length > 0)
+                ? a.palette
+                : (palHelper && typeof palHelper.classifyPalette === 'function'
+                  ? palHelper.classifyPalette(a.dominant_hex || a.dominantHex)
+                  : 'muted_neutrals');
+              if (flt.palettes.indexOf(ap) === -1) {
+                return false;
+              }
+            }
+            if (Array.isArray(flt.tags) && flt.tags.length > 0) {
+              var haystack = ((a.title || '') + ' ' + (a.artist || '') + ' ' + (a.medium || '') + ' ' +
+                (Array.isArray(a.tags) ? a.tags.join(' ') : '')).toLowerCase();
+              var tagHit = false;
+              for (var ti = 0; ti < flt.tags.length; ti += 1) {
+                if (haystack.indexOf(String(flt.tags[ti]).toLowerCase()) !== -1) {
+                  tagHit = true;
+                  break;
+                }
+              }
+              if (!tagHit) return false;
+            }
+            return true;
+          });
+        }
         var exhApi = typeof getExhibitionsApi === 'function' ? getExhibitionsApi() : null;
-        if (!exhSlug || !exhApi || typeof exhApi.matchesExhibition !== 'function') return [];
+        if (!exhApi || typeof exhApi.matchesExhibition !== 'function') return [];
         return visible.filter(function (a) {
           return exhApi.matchesExhibition(a, exhSlug);
         });

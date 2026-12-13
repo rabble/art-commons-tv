@@ -66,12 +66,32 @@ function makeSampleArtwork(overrides) {
   return Object.assign(base, overrides || {});
 }
 
-test('generated l10n and starter catalog contain complete en/ko and 22 categories / 32 institutions', function () {
-  assert.deepEqual(l10n.locales, ['en', 'ko']);
-  assert.equal(Object.keys(l10n.categories.en).length, 22);
-  assert.equal(Object.keys(l10n.categories.ko).length, 22);
-  assert.equal(Object.keys(l10n.institutions.en).length, 32);
-  assert.equal(Object.keys(l10n.institutions.ko).length, 32);
+test('generated l10n and starter catalog contain complete 8 inline locales and 22 categories / 32 institutions', function () {
+  var expectedInlineLocales = ['en', 'ko', 'es', 'fr', 'de', 'ja', 'pt', 'zh'];
+  assert.deepEqual(l10n.inline_locales, expectedInlineLocales);
+  assert.ok(Array.isArray(l10n.locales) && l10n.locales.length >= expectedInlineLocales.length);
+  expectedInlineLocales.forEach(function (loc) {
+    assert.ok(l10n.locales.indexOf(loc) !== -1, 'expected inline locale in l10n.locales: ' + loc);
+  });
+  var enUiKeys = Object.keys(l10n.ui.en).sort();
+  var enCatKeys = Object.keys(l10n.categories.en).sort();
+  var enInstKeys = Object.keys(l10n.institutions.en).sort();
+  assert.equal(enCatKeys.length, 22);
+  assert.equal(enInstKeys.length, 32);
+  expectedInlineLocales.forEach(function (loc) {
+    assert.deepEqual(Object.keys(l10n.ui[loc]).sort(), enUiKeys);
+    assert.deepEqual(Object.keys(l10n.categories[loc]).sort(), enCatKeys);
+    assert.deepEqual(Object.keys(l10n.institutions[loc]).sort(), enInstKeys);
+    enUiKeys.forEach(function (k) {
+      assert.ok(typeof l10n.ui[loc][k] === 'string' && l10n.ui[loc][k].trim().length > 0);
+    });
+    enCatKeys.forEach(function (k) {
+      assert.ok(typeof l10n.categories[loc][k] === 'string' && l10n.categories[loc][k].trim().length > 0);
+    });
+    enInstKeys.forEach(function (k) {
+      assert.ok(typeof l10n.institutions[loc][k] === 'string' && l10n.institutions[loc][k].trim().length > 0);
+    });
+  });
   assert.equal(l10n.ui.en.app_title, 'Art Commons TV');
   assert.equal(l10n.ui.ko.app_title, '아트 커먼즈 TV');
   assert.equal(l10n.ui.en.categories_clear, 'Clear');
@@ -110,15 +130,23 @@ test('generated l10n and starter catalog contain complete en/ko and 22 categorie
   assert.equal(validateArtwork(ndArt, 'https://media.artcommonstv.rabblelabs.com'), null);
 });
 
-test('resolveLocale supports ko-KR / ko_KR -> ko and falls back unsupported locales like fr-FR / de-DE -> en', function () {
+test('resolveLocale supports BCP-47 locales and falls back truly unsupported locales like eo / xx-ZZ -> en', function () {
   assert.equal(resolveLocale('ko'), 'ko');
   assert.equal(resolveLocale('ko-KR'), 'ko');
   assert.equal(resolveLocale('ko_KR'), 'ko');
   assert.equal(resolveLocale('KO-kr'), 'ko');
   assert.equal(resolveLocale('en'), 'en');
   assert.equal(resolveLocale('en-US'), 'en');
-  assert.equal(resolveLocale('fr-FR'), 'en');
-  assert.equal(resolveLocale('de-DE'), 'en');
+  assert.equal(resolveLocale('es-MX'), 'es');
+  assert.equal(resolveLocale('fr-FR'), 'fr');
+  assert.equal(resolveLocale('de-DE'), 'de');
+  assert.equal(resolveLocale('ja-JP'), 'ja');
+  assert.equal(resolveLocale('pt-BR'), 'pt');
+  assert.equal(resolveLocale('zh-Hans'), 'zh');
+  assert.equal(resolveLocale('sv-SE'), 'sv');
+  assert.equal(resolveLocale('pl-PL'), 'pl');
+  assert.equal(resolveLocale('eo'), 'en');
+  assert.equal(resolveLocale('xx-ZZ'), 'en');
   assert.equal(resolveLocale(''), 'en');
   assert.equal(resolveLocale(null), 'en');
   assert.equal(resolveLocale(undefined), 'en');
@@ -987,7 +1015,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
     Promise: Promise,
     isFinite: isFinite,
     parseInt: parseInt,
-    navigator: { language: 'fr-FR' },
+    navigator: { language: 'sv-SE' },
     document: mockDoc,
     localStorage: mockStorage,
     Image: function () {
@@ -1057,7 +1085,7 @@ test('app.js boots straight to art, handles remote keys, placard QR, Korean shel
     if (ids['frame-img-b'].onload) ids['frame-img-b'].onload();
   }
 
-  // 1. Boots straight into art in English fallback for fr-FR system locale
+  // 1. Boots straight into art in English fallback for sv-SE unsupported system locale
   assert.equal(mockDoc.title, 'Art Commons TV');
   const firstSrc = ids['frame-img-a'].src || ids['frame-img-b'].src;
   assert.ok(firstSrc.indexOf('https://') === 0);

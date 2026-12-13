@@ -60,7 +60,7 @@ def _row_to_artwork(conn: sqlite3.Connection, artwork_id: str) -> CuratedArtwork
     conn.row_factory = sqlite3.Row
     row = dict(conn.execute("SELECT * FROM artworks WHERE id = ?", (artwork_id,)).fetchone())
     conn.row_factory = None
-    data = {k: v for k, v in row.items() if k not in ("rand_key", "created_at", "media_type")}
+    data = {k: v for k, v in row.items() if k not in ("rand_key", "created_at", "media_type", "palette")}
     data["categories"] = json.loads(data.pop("categories_json"))
     data["tags"] = json.loads(data.pop("tags_json"))
     loc = data.pop("depicted_location_json")

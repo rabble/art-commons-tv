@@ -10,7 +10,7 @@ import worker from '../src/worker.js';
 const schema = JSON.parse(
   readFileSync(new URL('../../shared/catalog/schema.json', import.meta.url), 'utf8')
 );
-const ARTWORK_KEYS = [...schema.$defs.artwork.required].sort();
+const ARTWORK_KEYS = [...schema.$defs.artwork.required, 'palette'].sort();
 
 const CATS = ['landscapes', 'seascapes', 'portraits'];
 const INSTS = ['met', 'nga'];

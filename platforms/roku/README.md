@@ -1,12 +1,30 @@
 # Art Commons TV for Roku
 
-A native SceneGraph gallery for the Art Commons TV team test kit. The gallery opens
-on The Great Wave, then rotates through the collection every minute by default. It
-targets Roku OS 9.4 and later, where [SceneGraph Poster supports WebP](https://developer.roku.com/dev/docs/poster).
+A native SceneGraph gallery and Roku screensaver for Art Commons TV. The gallery
+opens on The Great Wave (or your pinned artwork), then rotates through the
+collection every minute by default. It targets Roku OS 9.4 and later, where
+[SceneGraph Poster supports WebP](https://developer.roku.com/dev/docs/poster).
 The package includes the shared 203-work starter catalog and 20 display-sized
-copies across all 16 categories for viewing without a connection. The live feed
-runs in a background Task, adds up to 80 works per active feed, and uses the same
-public Art Commons TV API as the web gallery.
+offline JPEGs across all 16 starter categories for viewing without a connection.
+The live feed runs in a background Task, adds up to 80 works per active feed,
+and uses the same public Art Commons TV API as the web gallery.
+
+## Screensaver support (`RunScreenSaver`)
+
+`source/main.brs` exports Roku's official `RunScreenSaver(params)` entry point
+alongside `Main()`. Both call the shared `LaunchGallery(screensaverMode)` helper
+so the screensaver shares your saved Roku registry preferences (favorites,
+mat style, night dim, minimal clock, rotation interval, language, and pin) and
+falls back cleanly to bundled offline JPEGs if networking or registry storage is
+unavailable.
+
+When launched as a Roku screensaver:
+- Remote hints stay hidden on startup for a quiet gallery canvas.
+- A gentle OLED-safe dimming veil is applied automatically when Night Dim is `Off`.
+- Pressing **Back** or **Home** exits the screensaver cleanly with no exit confirmation dialog.
+
+To activate on a Roku device after sideloading, open **Settings → Theme → Screensavers**
+and select **Art Commons TV**.
 
 ## Build and sideload
 
@@ -30,42 +48,49 @@ also accepts the ZIP. Roku uses a separate signed package for the Streaming Stor
 | --- | --- |
 | Left or Rewind | Previous artwork |
 | Right or Fast Forward | Next artwork |
-| OK | Open the artwork placard |
+| OK | Open the artwork placard (with Favorite and Pin/Hold actions) |
 | Up | Add or remove the current artwork in Favorites |
-| Down | Open the gallery menu with For You, Favorites, Categories, Rotation Interval, and Language |
-| Play/Pause | Pause rotation or resume the last interval. After a paused relaunch, this resumes at one minute |
-| Back | Go back one menu level, close an overlay, or let Roku exit from the gallery |
+| Down | Open the gallery menu (For You, Curated Exhibitions, Color Palettes, Favorites, Categories, Pin/Hold, Mat Style, Night Dim, Minimal Clock, Rotation Interval, and Language) |
+| Play/Pause | Pin / hold the current artwork (pauses auto-rotation) or unpin to resume |
+| Back | Go back one menu level, close an overlay, or let Roku exit cleanly |
+
+## Living-room presentation & curation parity
+
+- **12 Curated Exhibitions:** Iconic Masterpieces, Edo Rain & Mist, National Parks Golden Hour, Quiet Dutch Interiors, Great Seascapes, Night & Candlelight, Botanical Plates & Florals, Modern Abstraction, Sacred & Historic Architecture, Global Portraits, Winter & Snow, and Autumn Gold & Sunset — each backed by local filter rules so exhibitions work both online and offline.
+- **6 Color Palettes:** Warm Earth, Deep Blues, Muted Neutrals, Lush Greens, Bold & Vivid, and Monochrome & Ink, classified deterministically from each artwork's dominant color.
+- **Pin / Hold Artwork:** Press **Play/Pause** (or choose Pin in the menu/placard) to hold the current artwork across launches; stale pins absent from an offline or filtered queue clear automatically instead of stalling.
+- **Frame & Mat Styles:** Dark Gallery Mat (OLED-safe dominant-hue dark tint, default), Warm Linen Mat (`#EAE2D3`), Museum White Mat (`#F4F2EC`), and Charcoal Matte (`#1E1F22`).
+- **Night Dim:** Off, 70% Brightness, or 45% Brightness via a smooth dimming veil, plus automatic gentle dimming in screensaver mode.
+- **Minimal Clock:** Optional burn-in-safe clock (`Off` by default) that periodically shifts corners and adds pixel micro-drift.
 
 The placard shows the artwork title, artist, year, medium, collection, location
-when provided, license, and the museum record URL. Favorites, rotation interval,
-and English/Korean language preference stay in the local Roku registry. Favorites
-hold up to 40 works, subject to the registry storage budget. Offline Favorites
-can display works whose image is in the package. Choose **Retry** when the gallery
-menu offers it to recheck connectivity.
-
-The Roku app uses one category at a time and a dark mat. The Classic viewer also
-offers museum filters, mixed categories, QR codes, additional frame styles, and
-personalization. Roku manages the device screensaver.
+when provided, license, and the museum record URL. Favorites, pin state,
+presentation settings, rotation interval, and English/Korean language preference
+stay strictly in the local Roku registry with safe backward-compatible defaults.
+Favorites hold up to 40 works, subject to the registry storage budget. Choose
+**Retry** when the gallery menu offers it to recheck connectivity.
 
 ## Verification and device checks
 
 Build verification covers BrightScript and component compilation, archive layout
-and references, the shared catalog and translations, and the packaged images.
-The interpreter exercises catalog validation, deduplication and bounds, offline
-and category filtering, paging, favorite/settings serialization, navigation, and
-Back routing. RokuOS installation, rendering, image decoding, remote focus, and
-registry persistence still need a Roku device or Cloud Emulator session. A
-physical device is needed to check the remote and screensaver behavior.
+and references, the `RunScreenSaver` entry point, the shared catalog and
+translations, and the packaged images. The interpreter exercises catalog
+validation, deduplication and bounds, offline/category/exhibition/palette
+filtering, paging, pin and stale-pin recovery, mat/dim/clock presentation
+helpers, backward-compatible preferences serialization, navigation, and Back
+routing. RokuOS installation, rendering, image decoding, remote focus, and
+registry persistence still need a Roku device or Cloud Emulator session.
 
 1. Sideload on Roku OS 9.4 or later. Check the startup artwork, proportions of
    landscape and portrait works, and the next artwork after one minute.
-2. Use Left and Right, open the placard, then check Back from the placard and from
-   a category submenu. Verify that root Back returns to Roku Home.
-3. Save two favorites, change the interval, switch to Korean, and relaunch. Check
-   the rendered glyphs and that the preferences and favorites return.
-4. Relaunch with networking disconnected. Browse several categories and verify
-   that packaged art still rotates. Restore networking and verify that live
-   artwork appears. Check the Roku screensaver with the gallery idle.
+2. Press **Play/Pause** to pin an artwork, verify the toast and paused rotation,
+   relaunch, and confirm the pinned artwork returns.
+3. Open the menu with **Down** and test Curated Exhibitions, Color Palettes,
+   Mat Style (`Warm Linen`, `Museum White`, `Charcoal Matte`, `Dark Gallery`),
+   Night Dim (`70%`, `45%`), and Minimal Clock.
+4. Select **Art Commons TV** under **Settings → Theme → Screensavers**, preview
+   the screensaver both online and with networking disconnected, and verify Back
+   and Home exit cleanly.
 
 ## Asset provenance
 
