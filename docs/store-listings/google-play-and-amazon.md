@@ -1,19 +1,25 @@
 # Google Play (Android TV / Google TV) & Amazon Appstore (Fire TV) Submission Pack — Art Commons TV
 
 **Application ID:** `org.artcommonstv.android`
-**Version:** `1.0.0` (`versionCode: 1`)
+**Version:** `1.0.1` (`versionCode: 2` on Google Play Production — in review; script auto-bumps next `versionCode`)
 **Target SDK:** API 36 (Android 16) · **Min SDK:** API 24 (Android 7.0)
-**Release Keystore (local, outside git):** `~/.config/art-commons-tv/android-release.jks` (mode `0600` — **back up this keystore + `android-release.env` to 1Password before first store upload!**)
+**Enrolled Play Upload Keystore (local, outside git):** `~/.artcommonstv-signing/art-commons-tv-release.keystore` (`~/.artcommonstv-signing/keystore.properties`, alias `artcommonstv`)
 
-## Release Binaries (Built & Verified)
+## Release Binaries & Automated Publishing
 
-| Store | Artifact | Size | SHA-256 |
-| --- | --- | --- | --- |
-| **Google Play (Android TV / Google TV)** | `dist/store/android/art-commons-tv-1.0.0-release.aab` | 118 KB | `f2e7b8eadb25dad32ba00117f90c5778b078ea108afacc5d1ba8aa2b6531a3f8` |
-| **Amazon Appstore (Fire TV)** | `dist/store/android/art-commons-tv-1.0.0-release.apk` | 134 KB | `a5bb335b58deb000090dc083097a5100a9cd8656375009d71ee41f3f5bbb16b3` |
-
-- **Build Command:** `./scripts/build-android-release.sh --version-code 1 --version-name 1.0.0`
-- **Upload Signing Cert Public SHA-256:** `58:84:D1:80:A5:42:4F:60:ED:19:61:8F:2E:79:96:35:B0:3C:E4:4F:22:32:96:CF:69:81:6C:50:F3:44:22:FB`
+- **Build Command:** `./scripts/build-android-release.sh --version-code 2 --version-name 1.0.1`
+- **One-Command Automated Build + Google Play Publish:**
+  ```bash
+  uv run --with google-api-python-client --with google-auth \
+    python3 scripts/publish-google-play.py \
+      --build \
+      --version-name 1.0.2 \
+      --update-icon docs/store-listings/assets/google-play/icon-512x512.png \
+      --notes "Release notes here"
+  ```
+- **Enrolled Upload Signing Cert Fingerprint:**
+  - `SHA1: 1F:88:C8:57:6B:7E:A5:B7:C0:E9:1A:7A:79:97:4E:64:7F:89:09:70`
+  - `SHA256: 62:FA:2F:09:FC:A3:57:86:63:E5:D7:0A:25:C4:F6:1F:2B:12:C9:3D:8B:95:B8:C0:2E:95:AD:6B:E0:78:B4:98`
 - **Verification:** `apksigner verify` passed, `zipalign -c 4` passed, `jarsigner -verify` passed, `bundletool validate` passed.
 
 ---
@@ -46,7 +52,7 @@
 
 1. **Enable Android TV Form Factor:**
    - Go to **Release → Setup → Advanced settings → Form factors → Add form factor → Android TV**.
-   - Upload `dist/store/android/art-commons-tv-1.0.0-release.aab` (Google Play App Signing enabled).
+   - Upload `dist/store/android/art-commons-tv-1.0.1-release.aab` (Google Play App Signing enabled).
 2. **Store Graphics (Upload from `docs/store-listings/assets/google-play/` & `screenshots-1080p/`):**
    - App icon (512×512 PNG): `docs/store-listings/assets/google-play/icon-512x512.png`
    - Feature graphic (1024×500 PNG): `docs/store-listings/assets/google-play/feature-graphic-1024x500.png`
@@ -67,7 +73,7 @@
 ## 3. Amazon Appstore Specifics (https://developer.amazon.com/apps-and-games)
 
 1. **Create New App → Android / Fire OS → Select Fire TV devices.**
-2. **Upload Binary:** `dist/store/android/art-commons-tv-1.0.0-release.apk`
+2. **Upload Binary:** `dist/store/android/art-commons-tv-1.0.1-release.apk`
    - Keep Amazon DRM **disabled** (free open-source app).
 3. **Store Graphics (Upload from `docs/store-listings/assets/amazon/` & `screenshots-1080p/`):**
    - Small Icon (114×114 PNG): `docs/store-listings/assets/amazon/icon-114x114.png`

@@ -119,13 +119,13 @@ class AssetSpec:
 
 ASSET_SPECS: tuple[AssetSpec, ...] = (
     # Google TV / Android TV
-    AssetSpec("google-tv", "icon-512x512.png", 512, 512, "PNG", "icon"),
+    AssetSpec("google-tv", "icon-512x512.png", 512, 512, "PNG", "circular_icon"),
     AssetSpec("google-tv", "feature-graphic-1024x500.png", 1024, 500, "PNG", "banner"),
     AssetSpec("google-tv", "tv-banner-1280x720.png", 1280, 720, "PNG", "banner"),
     AssetSpec("google-tv", "tv-banner-320x180.png", 320, 180, "PNG", "banner"),
     # Amazon Fire TV / Vega OS
-    AssetSpec("amazon-fire-vega", "icon-512x512.png", 512, 512, "PNG", "icon"),
-    AssetSpec("amazon-fire-vega", "icon-114x114.png", 114, 114, "PNG", "icon"),
+    AssetSpec("amazon-fire-vega", "icon-512x512.png", 512, 512, "PNG", "circular_icon"),
+    AssetSpec("amazon-fire-vega", "icon-114x114.png", 114, 114, "PNG", "circular_icon"),
     AssetSpec("amazon-fire-vega", "background-1920x1080.png", 1920, 1080, "PNG", "splash"),
     AssetSpec("amazon-fire-vega", "featured-1920x720.png", 1920, 720, "PNG", "banner"),
     # LG webOS
@@ -142,7 +142,7 @@ ASSET_SPECS: tuple[AssetSpec, ...] = (
     AssetSpec("roku", "splash-fhd-1920x1080.jpg", 1920, 1080, "JPEG", "splash"),
     AssetSpec("roku", "splash-hd-1280x720.jpg", 1280, 720, "JPEG", "splash"),
     # Partner OEMs (Whale TV, Titan OS, VIZIO SmartCast, VIDAA/Hisense, TiVo OS)
-    AssetSpec("partner-oems", "icon-512x512.png", 512, 512, "PNG", "icon"),
+    AssetSpec("partner-oems", "icon-512x512.png", 512, 512, "PNG", "circular_icon"),
     AssetSpec("partner-oems", "tile-16x9-1920x1080.png", 1920, 1080, "PNG", "banner"),
     AssetSpec("partner-oems", "tile-4x3-1200x900.png", 1200, 900, "PNG", "poster"),
     AssetSpec("partner-oems", "banner-1280x720.png", 1280, 720, "PNG", "banner"),
@@ -614,6 +614,9 @@ def render_splash(width: int, height: int) -> Image.Image:
 
 
 def _render_spec(spec: AssetSpec) -> Image.Image:
+    if spec.layout == "circular_icon":
+        assert spec.width == spec.height, "circular_icon requires square dimensions"
+        return _ICONS.render_circular_safe_icon(spec.width)
     if spec.layout == "icon":
         return render_icon(spec.width, spec.height)
     if spec.layout == "poster":

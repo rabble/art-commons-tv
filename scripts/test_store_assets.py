@@ -154,3 +154,112 @@ def test_generated_asset_integrity_and_visual_content(
         assert max_channel - min_channel >= 140, (
             f"{rel_path}: insufficient visual contrast (extrema={extrema})"
         )
+
+
+def _assert_inside_circular_safe_zone(
+    img: Image.Image,
+    *,
+    label: str,
+    safe_diameter_ratio: float = 66.0 / 108.0,
+    transparent_bg: bool = False,
+) -> None:
+    """Assert every non-background pixel lies strictly inside the centered safe circle."""
+    assert img.width == img.height, f"{label}: icon must be square, got {img.size}"
+    size = img.width
+    cx = (size - 1) / 2.0
+    cy = (size - 1) / 2.0
+    max_radius = (size / 2.0) * safe_diameter_ratio
+    max_r2 = max_radius * max_radius
+
+    rgba = img.convert("RGBA")
+    px = rgba.load()
+    bg = (18, 18, 20)
+    worst_r = 0.0
+    non_bg_pixels = 0
+
+    for y in range(size):
+        for x in range(size):
+            r, g, b, a = px[x, y]
+            if transparent_bg:
+                is_fg = a > 8
+            else:
+                is_fg = (
+                    abs(r - bg[0]) > 6
+                    or abs(g - bg[1]) > 6
+                    or abs(b - bg[2]) > 6
+                )
+            if is_fg:
+                non_bg_pixels += 1
+                dx = x - cx
+                dy = y - cy
+                dist2 = dx * dx + dy * dy
+                if dist2 > worst_r * worst_r:
+                    worst_r = dist2 ** 0.5
+                assert dist2 <= max_r2, (
+                    f"{label}: foreground pixel at ({x}, {y}) is at radius {dist2 ** 0.5:.2f}px "
+                    f"> safe circle radius {max_radius:.2f}px (size={size})"
+                )
+
+    assert non_bg_pixels > (size * size * 0.05), f"{label}: icon appears blank"
+    assert worst_r <= max_radius
+
+
+def test_android_launcher_icons_and_banners_meet_google_tv_quality_guidelines() -> None:
+    repo_root = SCRIPTS_DIR.parent
+    android_res = repo_root / "platforms" / "android" / "src" / "main" / "res"
+
+    tv_icon_path = android_res / "drawable-xhdpi" / "tv_icon.png"
+    tv_fg_path = android_res / "drawable-nodpi" / "tv_icon_foreground.png"
+    tv_banner_en_path = android_res / "drawable-xhdpi" / "tv_banner.png"
+    tv_banner_ko_path = android_res / "drawable-ko-xhdpi" / "tv_banner.png"
+
+    with Image.open(tv_icon_path) as img:
+        assert img.size == (512, 512), f"tv_icon.png must be 512x512, got {img.size}"
+        assert img.format == "PNG"
+        _assert_inside_circular_safe_zone(img, label="drawable-xhdpi/tv_icon.png")
+
+    with Image.open(tv_fg_path) as img:
+        assert img.size == (512, 512), f"tv_icon_foreground.png must be 512x512, got {img.size}"
+        assert img.format == "PNG"
+        assert img.mode == "RGBA"
+        _assert_inside_circular_safe_zone(
+            img,
+            label="drawable-nodpi/tv_icon_foreground.png",
+            transparent_bg=True,
+        )
+
+    for label, banner_path in (
+        ("drawable-xhdpi/tv_banner.png", tv_banner_en_path),
+        ("drawable-ko-xhdpi/tv_banner.png", tv_banner_ko_path),
+    ):
+        with Image.open(banner_path) as img:
+            assert img.size == (320, 180), f"{label} must be 320x180, got {img.size}"
+            assert img.format == "PNG"
+            stat = ImageStat.Stat(img.convert("RGB"))
+            assert max(stat.stddev) > 10.0, f"{label} appears blank"
+
+    for store_rel in (
+        "docs/store-listings/assets/google-play/icon-512x512.png",
+        "docs/store-listings/assets/amazon/icon-512x512.png",
+    ):
+        with Image.open(repo_root / store_rel) as img:
+            assert img.size == (512, 512)
+            _assert_inside_circular_safe_zone(img, label=store_rel)
+
+
+@pytest.mark.parametrize(
+    "rel_path",
+    [
+        "google-tv/icon-512x512.png",
+        "amazon-fire-vega/icon-512x512.png",
+        "amazon-fire-vega/icon-114x114.png",
+        "partner-oems/icon-512x512.png",
+    ],
+)
+def test_generated_circular_store_icons_stay_within_safe_zone(
+    generated_output: tuple[Path, dict],
+    rel_path: str,
+) -> None:
+    out_dir, _ = generated_output
+    with Image.open(out_dir / rel_path) as img:
+        _assert_inside_circular_safe_zone(img, label=rel_path)

@@ -6,12 +6,12 @@
 #   Override via env vars: ANDROID_KEYSTORE, ANDROID_KEY_ALIAS, ANDROID_STORE_PASS, ANDROID_KEY_PASS.
 #
 # Usage:
-#   ./scripts/build-android-release.sh [--version-code 1] [--version-name 1.0.0]
+#   ./scripts/build-android-release.sh [--version-code 2] [--version-name 1.0.1]
 
 set -euo pipefail
 
-VERSION_CODE="1"
-VERSION_NAME="1.0.0"
+VERSION_CODE="2"
+VERSION_NAME="1.0.1"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -54,11 +54,33 @@ if ! command -v bundletool >/dev/null 2>&1; then
   exit 1
 fi
 
-# Resolve or create the release upload keystore outside the git workspace
+# Resolve or create the release upload keystore outside the git workspace.
+# Prefer the enrolled Google Play upload keystore (~/.artcommonstv-signing/keystore.properties)
+# if present and no explicit ANDROID_KEYSTORE override was supplied.
+PLAY_SIGNING_PROPS="$HOME/.artcommonstv-signing/keystore.properties"
 KEY_DIR="$HOME/.config/art-commons-tv"
 KEY_ENV="$KEY_DIR/android-release.env"
-KEYSTORE="${ANDROID_KEYSTORE:-$KEY_DIR/android-release.jks}"
-KEY_ALIAS="${ANDROID_KEY_ALIAS:-artcommonstv-upload}"
+KEYSTORE="${ANDROID_KEYSTORE:-}"
+KEY_ALIAS="${ANDROID_KEY_ALIAS:-}"
+
+if [[ -z "$KEYSTORE" && -f "$PLAY_SIGNING_PROPS" ]]; then
+  while IFS='=' read -r prop_k prop_v; do
+    prop_k="${prop_k//[[:space:]]/}"
+    prop_v="${prop_v%$'\r'}"
+    case "$prop_k" in
+      storeFile) [[ -z "$KEYSTORE" ]] && KEYSTORE="$prop_v" ;;
+      keyAlias) [[ -z "$KEY_ALIAS" ]] && KEY_ALIAS="$prop_v" ;;
+      storePassword) [[ -z "${ANDROID_STORE_PASS:-}" ]] && ANDROID_STORE_PASS="$prop_v" ;;
+      keyPassword) [[ -z "${ANDROID_KEY_PASS:-}" ]] && ANDROID_KEY_PASS="$prop_v" ;;
+    esac
+  done < "$PLAY_SIGNING_PROPS"
+  if [[ -n "$KEYSTORE" && "$KEYSTORE" != /* ]]; then
+    KEYSTORE="$HOME/.artcommonstv-signing/$KEYSTORE"
+  fi
+fi
+
+KEYSTORE="${KEYSTORE:-$KEY_DIR/android-release.jks}"
+KEY_ALIAS="${KEY_ALIAS:-artcommonstv-upload}"
 
 if [[ -z "${ANDROID_STORE_PASS:-}" && -f "$KEY_ENV" ]]; then
   # shellcheck disable=SC1090
@@ -117,10 +139,10 @@ writeFileSync(join(gallery, 'js/android-bridge.js'), `${match[1]}\n${readFileSyn
 writeFileSync(index, html.replace(config, '<script src="js/android-bridge.js"></script>'));
 NODE
 
-# 2. Compile Java Activity -> DEX (minSdk 24, targetSdk 36)
+# 2. Compile Java Activity, WebView host, and DreamService -> DEX (minSdk 24, targetSdk 36)
 mkdir -p "$BUILD_DIR/classes" "$BUILD_DIR/dex"
 "${JAVA_BIN}javac" --release 8 -Xlint:-options -classpath "$ANDROID_JAR" -d "$BUILD_DIR/classes" \
-  "$SOURCE_DIR/java/org/artcommonstv/android/GalleryActivity.java"
+  "$SOURCE_DIR/java/org/artcommonstv/android/"*.java
 "${JAVA_BIN}jar" cf "$BUILD_DIR/classes.jar" -C "$BUILD_DIR/classes" .
 "$ANDROID_TOOLS/d8" --release --lib "$ANDROID_JAR" --min-api 24 --output "$BUILD_DIR/dex" "$BUILD_DIR/classes.jar"
 

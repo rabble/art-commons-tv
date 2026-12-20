@@ -10,6 +10,7 @@
         android:banner="@drawable/tv_banner"
         android:enableOnBackInvokedCallback="false"
         android:icon="@drawable/tv_icon"
+        android:roundIcon="@drawable/tv_icon"
         android:label="@string/app_name"
         android:theme="@style/GalleryTheme"
         android:usesCleartextTraffic="false">
