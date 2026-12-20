@@ -139,7 +139,10 @@ uv run --with pillow python3 scripts/generate-store-assets.py
 npm exec --yes --package @webos-tools/cli -- bash scripts/build-classic-ipk.sh
 
 # 3. Android TV Release APK (Amazon Fire TV) + Release AAB (Google Play)
-./scripts/build-android-release.sh --version-code 1 --version-name 1.0.0
+./scripts/build-android-release.sh --version-code 2 --version-name 1.0.1
+
+# 3b. Automated Google Play Build + Publish (auto-bumps versionCode via Play Developer API)
+uv run --with google-api-python-client --with google-auth python3 scripts/publish-google-play.py --build --version-name 1.0.2 --notes "Release notes"
 
 # 4. Roku Channel ZIP (tests + BrightScript compile + archive check)
 ./scripts/build-roku-tv.sh

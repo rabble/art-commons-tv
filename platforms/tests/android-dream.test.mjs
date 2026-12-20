@@ -12,6 +12,9 @@ const ANDROID_MAIN = join(ROOT, 'platforms/android/src/main');
 const JAVA_DIR = join(ANDROID_MAIN, 'java/org/artcommonstv/android');
 const MANIFEST_PATH = join(ANDROID_MAIN, 'AndroidManifest.xml');
 const DREAM_XML_PATH = join(ANDROID_MAIN, 'res/xml/gallery_dream.xml');
+const ADAPTIVE_ICON_XML_PATH = join(ANDROID_MAIN, 'res/drawable-anydpi-v26/tv_icon.xml');
+const COLORS_XML_PATH = join(ANDROID_MAIN, 'res/values/colors.xml');
+const RELEASE_SCRIPT_PATH = join(ROOT, 'scripts/build-android-release.sh');
 const HOST_JAVA_PATH = join(JAVA_DIR, 'GalleryWebViewHost.java');
 const DREAM_JAVA_PATH = join(JAVA_DIR, 'GalleryDreamService.java');
 const ACTIVITY_JAVA_PATH = join(JAVA_DIR, 'GalleryActivity.java');
@@ -181,6 +184,25 @@ test('GalleryActivity delegates WebView construction and client to GalleryWebVie
   assert.match(src, /GalleryWebViewHost\.GALLERY_URL/);
   assert.doesNotMatch(src, /class\s+GalleryClient\b/, 'GalleryActivity should share GalleryWebViewHost instead of duplicating WebViewClient');
   assert.doesNotMatch(src, /CONTENT_SECURITY_POLICY/, 'CSP should live in GalleryWebViewHost');
+});
+
+test('AndroidManifest.xml declares adaptive TV launcher icon, roundIcon, and xhdpi banner', async () => {
+  const manifest = await readFile(MANIFEST_PATH, 'utf8');
+  assert.match(manifest, /android:banner="@drawable\/tv_banner"/);
+  assert.match(manifest, /android:icon="@drawable\/tv_icon"/);
+  assert.match(manifest, /android:roundIcon="@drawable\/tv_icon"/);
+
+  const adaptiveXml = await readFile(ADAPTIVE_ICON_XML_PATH, 'utf8');
+  assert.match(adaptiveXml, /<adaptive-icon\b/);
+  assert.match(adaptiveXml, /<background\s+android:drawable="@color\/tv_icon_background"\s*\/>/);
+  assert.match(adaptiveXml, /<foreground\s+android:drawable="@drawable\/tv_icon_foreground"\s*\/>/);
+
+  const colorsXml = await readFile(COLORS_XML_PATH, 'utf8');
+  assert.match(colorsXml, /<color\s+name="tv_icon_background">#121214<\/color>/);
+
+  // Verify release script compiles all Java sources including GalleryDreamService
+  const releaseScript = await readFile(RELEASE_SCRIPT_PATH, 'utf8');
+  assert.match(releaseScript, /java\/org\/artcommonstv\/android\/"\*\.java/);
 });
 
 test('Android README documents DreamService screensaver setup and adb preview commands', async () => {
