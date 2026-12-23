@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, writeFile, rm, chmod, cp } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm, chmod, cp, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -85,7 +85,8 @@ test('website-only deploy preserves the current published kit rather than a cach
     await mkdir(artifacts);await mkdir(bin);
     for(const folder of ['scripts','platforms','docs/lg-store','cloudflare']) await mkdir(join(checkout,folder),{recursive:true});
     for(const folder of ['site','app-webos-classic']) await cp(join(repo,folder),join(checkout,folder),{recursive:true});
-    for(const file of ['scripts/deploy-cloudflare.sh','platforms/restore-kit.py','platforms/kit_integrity.py','docs/lg-store/privacy-policy.html']) await cp(join(repo,file),join(checkout,file));
+    for(const file of ['LICENSE','scripts/deploy-cloudflare.sh','platforms/build-web.mjs','platforms/titan-entry.mjs','platforms/tizen','platforms/restore-kit.py','platforms/kit_integrity.py','docs/lg-store/privacy-policy.html']) await cp(join(repo,file),join(checkout,file),{recursive:true});
+    await symlink(join(repo,'platforms/node_modules'),join(checkout,'platforms/node_modules'));
     for(const target of ['webos','tizen','vidaa','vizio','whale','titan','tivo']){
       await mkdir(join(web,target),{recursive:true});
       await writeFile(join(web,target,'index.html'),'<h1>Published release B</h1>');
