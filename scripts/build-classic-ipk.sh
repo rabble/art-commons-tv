@@ -71,7 +71,7 @@ if command -v ares-package >/dev/null 2>&1; then
   fi
 else
   echo "==> ares-package not found; building standard Debian ar .ipk natively..."
-  for tool in ar tar gzip; do
+  for tool in python3 tar gzip; do
     if ! command -v "${tool}" >/dev/null 2>&1; then
       echo "ERROR: Required build tool '${tool}' not found." >&2
       exit 1
@@ -116,16 +116,44 @@ EOF
   tar "${TAR_FLAGS[@]}" -czf "${PKG_WORK}/data.tar.gz" -C "${DATA_ROOT}" .
 
   rm -f "${OUT_IPK}"
-  (
-    cd "${PKG_WORK}"
-    ar -rc "${OUT_IPK}" debian-binary control.tar.gz data.tar.gz
-  )
+  # macOS ar/ranlib silently drops non-Mach-O members, so write the archive directly.
+  python3 - "${OUT_IPK}" "${PKG_WORK}" <<'PY'
+import sys, time
+from pathlib import Path
+out, work = Path(sys.argv[1]), Path(sys.argv[2])
+with out.open("wb") as ipk:
+    ipk.write(b"!<arch>\n")
+    for name in ("debian-binary", "control.tar.gz", "data.tar.gz"):
+        data = (work / name).read_bytes()
+        ipk.write(f"{name:<16}{int(time.time()):<12}{0:<6}{0:<6}{'100644':<8}{len(data):<10}`\n".encode("ascii"))
+        ipk.write(data + (b"\n" if len(data) % 2 else b""))
+PY
 fi
 
 if [[ ! -f "${OUT_IPK}" ]]; then
   echo "ERROR: Expected .ipk was not created at ${OUT_IPK}." >&2
   exit 1
 fi
+
+# Never report success for an empty or truncated package.
+python3 - "${OUT_IPK}" "${APP_ID}" <<'PY'
+import io, sys, tarfile
+from pathlib import Path
+blob, app_id = Path(sys.argv[1]).read_bytes(), sys.argv[2]
+members, offset = {}, 8
+while blob[:8] == b"!<arch>\n" and offset + 60 <= len(blob):
+    header = blob[offset:offset + 60]
+    size = int(header[48:58])
+    members[header[:16].decode("ascii").strip().rstrip("/")] = blob[offset + 60:offset + 60 + size]
+    offset += 60 + size + size % 2
+missing = {"debian-binary", "control.tar.gz", "data.tar.gz"} - members.keys()
+if missing:
+    sys.exit(f"ERROR: .ipk is missing {sorted(missing)}")
+names = {name.removeprefix("./") for name in tarfile.open(fileobj=io.BytesIO(members["data.tar.gz"])).getnames()}
+for required in ("appinfo.json", "index.html", "assets/icon.png", "assets/largeIcon.png"):
+    if f"usr/palm/applications/{app_id}/{required}" not in names:
+        sys.exit(f"ERROR: .ipk is missing {required}")
+PY
 
 echo "==> Built classic webOS IPK: ${OUT_IPK}"
 ls -lh "${OUT_IPK}"

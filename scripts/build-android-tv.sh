@@ -55,7 +55,7 @@ mkdir -p -- "$build_dir/classes" "$build_dir/dex"
 
 "$android_tools/aapt2" compile --dir "$source_dir/res" -o "$build_dir/resources.zip"
 "$android_tools/aapt2" link -I "$android_jar" --manifest "$source_dir/AndroidManifest.xml" \
-    --min-sdk-version 24 --target-sdk-version 36 --version-code 1 --version-name 1.0.0 \
+    --min-sdk-version 24 --target-sdk-version 36 --version-code 3 --version-name 1.0.2 \
     -A "$build_dir/assets" -o "$build_dir/unaligned.apk" "$build_dir/resources.zip"
 apk_for_zip="$(cd -- "$build_dir" && pwd)/unaligned.apk"
 (cd -- "$build_dir/dex" && zip -q "$apk_for_zip" classes.dex)

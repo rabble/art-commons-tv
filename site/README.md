@@ -10,7 +10,8 @@ The supporting line is **“A gallery for your everyday.”**
 Paper cream #f6f3eb, forest green #244c3e, dark ink #253f34 and restrained
 terracotta #a44c36. Instrument Serif supplies expressive headlines; DM Sans supplies
 clear navigation and body copy. Font files are self-hosted, with their OFL licenses
-in assets/fonts. The framed-window mark in assets/brand-mark.svg is also the favicon.
+in assets/fonts. The mark in assets/brand-mark.svg is Hokusai's Great Wave
+(CC0) in a round gilded frame, rendered by scripts/render-logo-mark.py; it is also the favicon.
 
 Use real collection artwork and preserve the full work in previews. Warm mats,
 generous space, fine rules and restrained motion make the art the focus. Avoid
