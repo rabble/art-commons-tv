@@ -132,17 +132,19 @@ Art Commons TV is built on a **privacy-by-architecture** design. Use this matrix
 - **Native Apple TV (tvOS 17+) SwiftUI App:** `platforms/apple-tv/ArtCommonsTV.xcodeproj` (see [apple-tv.md](apple-tv.md) and `python3 scripts/build-apple-tv.py`).
 
 ```bash
-# 1. Regenerate all store graphics & screenshots
-uv run --with pillow python3 scripts/generate-store-assets.py
+# 1. Regenerate app icons, launcher banners and splash screens, then all store graphics
+uv run --with pillow --with numpy python3 scripts/render-logo-mark.py
+uv run --with pillow python3 scripts/generate-icons.py
+uv run --with pillow python3 scripts/generate-store-assets.py --listings
 
 # 2. LG webOS Classic IPK (official LG ares-package)
 npm exec --yes --package @webos-tools/cli -- bash scripts/build-classic-ipk.sh
 
 # 3. Android TV Release APK (Amazon Fire TV) + Release AAB (Google Play)
-./scripts/build-android-release.sh --version-code 2 --version-name 1.0.1
+./scripts/build-android-release.sh --version-code 3 --version-name 1.0.2
 
 # 3b. Automated Google Play Build + Publish (auto-bumps versionCode via Play Developer API)
-uv run --with google-api-python-client --with google-auth python3 scripts/publish-google-play.py --build --version-name 1.0.2 --notes "Release notes"
+uv run --with google-api-python-client --with google-auth python3 scripts/publish-google-play.py --build --version-name 1.0.3 --notes "Release notes"
 
 # 4. Roku Channel ZIP (tests + BrightScript compile + archive check)
 ./scripts/build-roku-tv.sh

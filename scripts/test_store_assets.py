@@ -143,10 +143,11 @@ def test_generated_asset_integrity_and_visual_content(
             f"{rel_path}: image appears blank or near-uniform (stddev={stat.stddev})"
         )
 
-        # Verify charcoal gallery background at corner and warm brighter pixels in emblem/text
+        # Verify the brand ground at the corner: forest green, or deep forest on splash screens
         corner = rgb.getpixel((0, 0))
-        assert all(abs(c - bg) <= 12 for c, bg in zip(corner, (18, 18, 20))), (
-            f"{rel_path}: corner pixel {corner} does not match #121214 gallery charcoal"
+        grounds = ((36, 76, 62), (16, 36, 29))
+        assert any(all(abs(c - bg) <= 12 for c, bg in zip(corner, ground)) for ground in grounds), (
+            f"{rel_path}: corner pixel {corner} is neither forest #244c3e nor deep forest #10241d"
         )
         extrema = rgb.getextrema()
         max_channel = max(high for _, high in extrema)
@@ -154,6 +155,11 @@ def test_generated_asset_integrity_and_visual_content(
         assert max_channel - min_channel >= 140, (
             f"{rel_path}: insufficient visual contrast (extrema={extrema})"
         )
+
+
+# Opaque square icons are cropped at most to the full inscribed circle; keep a 10% margin.
+# Adaptive foregrounds use the stricter 66dp / 108dp default.
+FULL_CIRCLE_SAFE_RATIO = 0.90
 
 
 def _assert_inside_circular_safe_zone(
@@ -173,7 +179,7 @@ def _assert_inside_circular_safe_zone(
 
     rgba = img.convert("RGBA")
     px = rgba.load()
-    bg = (18, 18, 20)
+    bg = (36, 76, 62)
     worst_r = 0.0
     non_bg_pixels = 0
 
@@ -216,7 +222,9 @@ def test_android_launcher_icons_and_banners_meet_google_tv_quality_guidelines() 
     with Image.open(tv_icon_path) as img:
         assert img.size == (512, 512), f"tv_icon.png must be 512x512, got {img.size}"
         assert img.format == "PNG"
-        _assert_inside_circular_safe_zone(img, label="drawable-xhdpi/tv_icon.png")
+        _assert_inside_circular_safe_zone(
+            img, label="drawable-xhdpi/tv_icon.png", safe_diameter_ratio=FULL_CIRCLE_SAFE_RATIO
+        )
 
     with Image.open(tv_fg_path) as img:
         assert img.size == (512, 512), f"tv_icon_foreground.png must be 512x512, got {img.size}"
@@ -244,7 +252,7 @@ def test_android_launcher_icons_and_banners_meet_google_tv_quality_guidelines() 
     ):
         with Image.open(repo_root / store_rel) as img:
             assert img.size == (512, 512)
-            _assert_inside_circular_safe_zone(img, label=store_rel)
+            _assert_inside_circular_safe_zone(img, label=store_rel, safe_diameter_ratio=FULL_CIRCLE_SAFE_RATIO)
 
 
 @pytest.mark.parametrize(
@@ -262,4 +270,4 @@ def test_generated_circular_store_icons_stay_within_safe_zone(
 ) -> None:
     out_dir, _ = generated_output
     with Image.open(out_dir / rel_path) as img:
-        _assert_inside_circular_safe_zone(img, label=rel_path)
+        _assert_inside_circular_safe_zone(img, label=rel_path, safe_diameter_ratio=FULL_CIRCLE_SAFE_RATIO)

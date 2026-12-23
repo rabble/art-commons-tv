@@ -1,19 +1,19 @@
 # Google Play (Android TV / Google TV) & Amazon Appstore (Fire TV) Submission Pack — Art Commons TV
 
 **Application ID:** `org.artcommonstv.android`
-**Version:** `1.0.1` (`versionCode: 2` on Google Play Production — in review; script auto-bumps next `versionCode`)
+**Version:** `1.0.2` (`versionCode: 3`, submitted to Google Play Production on 2026-12-24; script auto-bumps next `versionCode`)
 **Target SDK:** API 36 (Android 16) · **Min SDK:** API 24 (Android 7.0)
 **Enrolled Play Upload Keystore (local, outside git):** `~/.artcommonstv-signing/art-commons-tv-release.keystore` (`~/.artcommonstv-signing/keystore.properties`, alias `artcommonstv`)
 
 ## Release Binaries & Automated Publishing
 
-- **Build Command:** `./scripts/build-android-release.sh --version-code 2 --version-name 1.0.1`
+- **Build Command:** `./scripts/build-android-release.sh --version-code 3 --version-name 1.0.2`
 - **One-Command Automated Build + Google Play Publish:**
   ```bash
   uv run --with google-api-python-client --with google-auth \
     python3 scripts/publish-google-play.py \
       --build \
-      --version-name 1.0.2 \
+      --version-name 1.0.3 \
       --update-icon docs/store-listings/assets/google-play/icon-512x512.png \
       --notes "Release notes here"
   ```
@@ -52,7 +52,7 @@
 
 1. **Enable Android TV Form Factor:**
    - Go to **Release → Setup → Advanced settings → Form factors → Add form factor → Android TV**.
-   - Upload `dist/store/android/art-commons-tv-1.0.1-release.aab` (Google Play App Signing enabled).
+   - Upload `dist/store/android/art-commons-tv-1.0.2-release.aab` (Google Play App Signing enabled).
 2. **Store Graphics (Upload from `docs/store-listings/assets/google-play/` & `screenshots-1080p/`):**
    - App icon (512×512 PNG): `docs/store-listings/assets/google-play/icon-512x512.png`
    - Feature graphic (1024×500 PNG): `docs/store-listings/assets/google-play/feature-graphic-1024x500.png`
@@ -73,7 +73,7 @@
 ## 3. Amazon Appstore Specifics (https://developer.amazon.com/apps-and-games)
 
 1. **Create New App → Android / Fire OS → Select Fire TV devices.**
-2. **Upload Binary:** `dist/store/android/art-commons-tv-1.0.1-release.apk`
+2. **Upload Binary:** `dist/store/android/art-commons-tv-1.0.2-release.apk`
    - Keep Amazon DRM **disabled** (free open-source app).
 3. **Store Graphics (Upload from `docs/store-listings/assets/amazon/` & `screenshots-1080p/`):**
    - Small Icon (114×114 PNG): `docs/store-listings/assets/amazon/icon-114x114.png`

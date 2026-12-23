@@ -8,8 +8,8 @@
   "icon": "assets/icon.png",
   "largeIcon": "assets/largeIcon.png",
   "splashBackground": "assets/splash.png",
-  "iconColor": "#121214",
-  "bgColor": "#121214",
+  "iconColor": "#244c3e",
+  "bgColor": "#10241d",
   "resolution": "1920x1080",
   "disableBackHistoryAPI": true,
   "screenSaverProperties": {

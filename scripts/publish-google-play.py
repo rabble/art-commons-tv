@@ -127,14 +127,15 @@ def publish_release(
     release_name: str | None,
     notes: str,
     language: str,
-    update_icon_path: Path | None,
+    store_images: dict[str, Path],
     changes_not_sent_for_review: bool,
     dry_run: bool,
 ) -> dict[str, object]:
     if not aab_path.is_file():
         raise FileNotFoundError(f"AAB not found: {aab_path}")
-    if update_icon_path is not None and not update_icon_path.is_file():
-        raise FileNotFoundError(f"Store icon PNG not found: {update_icon_path}")
+    for image_path in store_images.values():
+        if not image_path.is_file():
+            raise FileNotFoundError(f"Store image not found: {image_path}")
 
     edit = service.edits().insert(packageName=package_name, body={}).execute()
     edit_id = edit["id"]
@@ -159,37 +160,14 @@ def publish_release(
             flush=True,
         )
 
-        icon_resp = None
-        if update_icon_path is not None:
-            print(f"==> Updating {language} store icon from {update_icon_path}...", flush=True)
-            service.edits().images().deleteall(
-                packageName=package_name,
-                editId=edit_id,
-                language=language,
-                imageType="icon",
-            ).execute()
-            icon_media = MediaFileUpload(
-                str(update_icon_path),
-                mimetype="image/png",
-                resumable=False,
-            )
-            icon_resp = (
-                service.edits()
-                .images()
-                .upload(
-                    packageName=package_name,
-                    editId=edit_id,
-                    language=language,
-                    imageType="icon",
-                    media_body=icon_media,
-                )
-                .execute()
-            )
-            print(
-                f"    Uploaded icon id={icon_resp.get('image', {}).get('id')} "
-                f"sha256={icon_resp.get('image', {}).get('sha256')}",
-                flush=True,
-            )
+        image_resps: dict[str, object] = {}
+        for image_type, image_path in store_images.items():
+            print(f"==> Updating {language} {image_type} from {image_path}...", flush=True)
+            target = {"packageName": package_name, "editId": edit_id, "language": language, "imageType": image_type}
+            service.edits().images().deleteall(**target).execute()
+            media = MediaFileUpload(str(image_path), mimetype="image/png", resumable=False)
+            resp = service.edits().images().upload(**target, media_body=media).execute()
+            image_resps[image_type] = resp.get("image")
 
         effective_name = release_name or f"{version_code}"
         release_body: dict[str, object] = {
@@ -239,7 +217,7 @@ def publish_release(
             "releaseName": effective_name,
             "status": status,
             "trackResponse": track_resp,
-            "iconUpdated": icon_resp.get("image") if icon_resp else None,
+            "imagesUpdated": image_resps,
             "committed": False,
             "sentForReview": not needs_manual_review_trigger,
             "dryRun": dry_run,
@@ -314,6 +292,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Optional 512x512 PNG path to update the Play Store listing icon in the same edit.",
     )
+    parser.add_argument("--update-tv-banner", type=Path, default=None, help="Optional 1280x720 PNG TV banner.")
+    parser.add_argument("--update-feature-graphic", type=Path, default=None, help="Optional 1024x500 PNG.")
     parser.add_argument("--changes-not-sent-for-review", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     return parser.parse_args(argv)
@@ -344,7 +324,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             release_name=release_name,
             notes=args.notes,
             language=args.language,
-            update_icon_path=args.update_icon,
+            store_images={
+                kind: path
+                for kind, path in (
+                    ("icon", args.update_icon),
+                    ("tvBanner", args.update_tv_banner),
+                    ("featureGraphic", args.update_feature_graphic),
+                )
+                if path is not None
+            },
             changes_not_sent_for_review=args.changes_not_sent_for_review,
             dry_run=args.dry_run,
         )
