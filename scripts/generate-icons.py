@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Generate minimalist gallery-frame PNG icons and splash screens for Commons Frame.
+"""Generate the Art Commons TV mark, app icons, launcher banners and splash screens.
+
+The mark is a real picture: Hokusai's Great Wave (CC0) in a round gilded frame, rendered
+by scripts/render-logo-mark.py. Icons sit on forest green, the website's colour.
+
+Icons carry no words. Google Play's metadata policy bars price wording such as "Free"
+from icons and titles, and Apple has rejected it in names, screenshots and previews, so
+"Always free. No subscription." lives on splash screens and store graphics instead.
 
 Usage:
     uv run --with pillow python3 scripts/generate-icons.py
@@ -7,324 +14,348 @@ Usage:
 
 from __future__ import annotations
 
+import base64
+from functools import lru_cache
+import io
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
+FONTS_DIR = ROOT / "site" / "assets" / "fonts"
+KOREAN_FONT = ROOT / "platforms" / "roku" / "assets" / "fonts" / "NotoSansKR-Regular.ttf"
 
-# Palette: OLED-safe deep charcoal + warm museum gold & gallery cream
-BG_CHARCOAL = (18, 18, 20, 255)        # #121214
-MAT_CHARCOAL = (24, 24, 28, 255)       # #18181C
-CANVAS_SLATE = (30, 30, 35, 255)       # #1E1E23
-GOLD_PRIMARY = (204, 171, 108, 255)    # #CCAB6C
-GOLD_HIGHLIGHT = (224, 196, 138, 255)  # #E0C48A
-GOLD_SHADOW = (146, 118, 68, 255)      # #927644
-CREAM_FILLET = (239, 232, 216, 255)    # #EFE8D8
-CREAM_DISC = (239, 232, 216, 255)      # Opaque warm gallery cream (preserves full brightness on RGBA adaptive layers)
-CREAM_MUTED = CREAM_DISC
+# Palette shared with site/assets/site.css
+FOREST = (36, 76, 62, 255)          # #244c3e  app tile ground
+FOREST_DEEP = (16, 36, 29, 255)     # #10241d  OLED-safe splash ground
+PAPER = (246, 243, 235, 255)        # #f6f3eb
+PAPER_MUTED = (214, 211, 198, 255)  # #d6d3c6
+GILT = (232, 188, 98, 255)          # #e8bc62  matches the frame
+CLEAR = (0, 0, 0, 0)
 
-SUPERSAMPLE = 4
+WORDMARK_NAME = "Art Commons"
+WORDMARK_NAME_KO = "아트 커먼즈"
+PROMISE = "Always free. No subscription."
+PROMISE_STRIP = "ALWAYS FREE  ·  NO SUBSCRIPTION"
 
-# Android TV / Google TV circular & adaptive icon geometry:
-# Adaptive icons use a 108dp canvas with a 72dp circular mask and 66dp circular safe zone
-# (diameter ratio 66 / 108 = 0.6111). Because the emblem has aspect 1 : 0.78, its bounding
-# circle diameter is unit * sqrt(1 + 0.78^2) = unit * 1.26823.
-# Keeping unit_ratio <= 0.46 guarantees bounding diameter <= 0.5834 < 0.6111 (strictly inside
-# both the 66dp adaptive safe circle and any full-circle launcher crop, with zero outer border).
-ADAPTIVE_FOREGROUND_UNIT_RATIO = 0.44
-CIRCULAR_SAFE_ICON_UNIT_RATIO = 0.46
+LOGO_MARK = ROOT / "docs" / "store-listings" / "assets" / "brand" / "logo-mark.png"
+# Emblem height / width. Layouts must use this, not a literal.
+EMBLEM_ASPECT = 1.0
+# Google TV crops launcher icons to a circle. Adaptive icons guarantee only the central
+# 66dp of a 108dp canvas (0.611). The mark is itself a circle, so 0.60 always survives.
+# Google Play rejected version 1 (1.0.0) for a cropped icon: do not raise this.
+CIRCULAR_SAFE_UNIT = 0.60
+# Opaque square icons get at most a full-width circular crop, so the round mark can be larger.
+SQUARE_ICON_UNIT = 0.86
 
-_LATIN_SERIF_FONTS = (
-    "/System/Library/Fonts/Supplemental/Georgia.ttf",
-    "/System/Library/Fonts/NewYork.ttf",
-    "/System/Library/Fonts/Supplemental/Baskerville.ttc",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
-    "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
-    "/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf",
-)
-
-_KOREAN_FONTS = (
-    "/System/Library/Fonts/AppleSDGothicNeo.ttc",
-    "/System/Library/Fonts/Supplemental/AppleGothic.ttf",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/truetype/noto/NotoSansKR-Regular.ttf",
-)
+_FONT_FILES = {
+    "serif": (FONTS_DIR / "instrument-serif-normal.woff2", "/System/Library/Fonts/Supplemental/Georgia.ttf"),
+    "italic": (FONTS_DIR / "instrument-serif-italic.woff2", "/System/Library/Fonts/Supplemental/Georgia Italic.ttf"),
+    "sans": (FONTS_DIR / "dm-sans-latin.woff2", "/System/Library/Fonts/HelveticaNeue.ttc"),
+    "korean": (KOREAN_FONT, "/System/Library/Fonts/AppleSDGothicNeo.ttc"),
+}
 
 
-def _draw_emblem(
-    draw: ImageDraw.ImageDraw,
-    cx: float,
-    cy: float,
-    unit: float,
-) -> None:
-    """Draw a crisp nested gallery-frame emblem centered at (cx, cy).
-
-    `unit` is the outer square/landscape emblem reference size (e.g. 0.62 * min(w, h)).
-    """
-    # Landscape-proportioned outer gallery frame (4:3 museum aspect)
-    outer_w = unit
-    outer_h = unit * 0.78
-    ox0 = cx - outer_w / 2
-    oy0 = cy - outer_h / 2
-    ox1 = cx + outer_w / 2
-    oy1 = cy + outer_h / 2
-
-    frame_thickness = max(2.0, unit * 0.085)
-    outer_radius = max(2.0, unit * 0.03)
-
-    # Outer gold frame
-    draw.rounded_rectangle(
-        [ox0, oy0, ox1, oy1],
-        radius=outer_radius,
-        fill=GOLD_PRIMARY,
-    )
-
-    # Subtle top-left bevel highlight & bottom-right shadow edge
-    bevel = max(1.0, frame_thickness * 0.16)
-    draw.rounded_rectangle(
-        [ox0, oy0, ox1, oy1],
-        radius=outer_radius,
-        outline=GOLD_HIGHLIGHT,
-        width=max(1, round(bevel)),
-    )
-
-    # Inner recessed museum mat
-    mx0 = ox0 + frame_thickness
-    my0 = oy0 + frame_thickness
-    mx1 = ox1 - frame_thickness
-    my1 = oy1 - frame_thickness
-    draw.rectangle([mx0, my0, mx1, my1], fill=MAT_CHARCOAL)
-
-    # Inner shadow lip right inside the gold frame
-    lip = max(1.0, unit * 0.014)
-    draw.rectangle(
-        [mx0, my0, mx1, my1],
-        outline=GOLD_SHADOW,
-        width=max(1, round(lip)),
-    )
-
-    # Passe-partout mat margin -> cream inner fillet line
-    mat_pad_x = outer_w * 0.125
-    mat_pad_y = outer_h * 0.135
-    fx0 = mx0 + mat_pad_x
-    fy0 = my0 + mat_pad_y
-    fx1 = mx1 - mat_pad_x
-    fy1 = my1 - mat_pad_y
-    fillet_w = max(1.0, unit * 0.022)
-
-    draw.rectangle([fx0, fy0, fx1, fy1], fill=CANVAS_SLATE)
-    draw.rectangle(
-        [fx0, fy0, fx1, fy1],
-        outline=CREAM_FILLET,
-        width=max(1, round(fillet_w)),
-    )
-
-    # Minimalist geometric composition inside the inner canvas:
-    # A calm horizon plane and subtle architectural arch/sun mark in warm gold/cream
-    inner_pad = max(2.0, fillet_w * 1.4)
-    ax0 = fx0 + inner_pad
-    ay0 = fy0 + inner_pad
-    ax1 = fx1 - inner_pad
-    ay1 = fy1 - inner_pad
-    aw = ax1 - ax0
-    ah = ay1 - ay0
-
-    if aw > 4 and ah > 4:
-        # Horizon band in warm muted gold
-        horizon_y = ay0 + ah * 0.62
-        draw.rectangle(
-            [ax0, horizon_y, ax1, ay1],
-            fill=(42, 39, 34, 255),
-        )
-        line_w = max(1, round(unit * 0.016))
-        draw.line(
-            [(ax0, horizon_y), (ax1, horizon_y)],
-            fill=GOLD_PRIMARY,
-            width=line_w,
-        )
-
-        # Minimalist warm cream circular motif resting above the horizon (gallery focal point)
-        disc_r = min(aw, ah) * 0.19
-        disc_cx = ax0 + aw * 0.36
-        disc_cy = ay0 + ah * 0.38
-        draw.ellipse(
-            [
-                disc_cx - disc_r,
-                disc_cy - disc_r,
-                disc_cx + disc_r,
-                disc_cy + disc_r,
-            ],
-            fill=CREAM_MUTED,
-        )
-
-
-def render_square_icon(size: int) -> Image.Image:
-    """Render an anti-aliased square app/store icon of exact (size, size) pixels."""
-    hi = size * SUPERSAMPLE
-    img = Image.new("RGBA", (hi, hi), BG_CHARCOAL)
-    draw = ImageDraw.Draw(img, "RGBA")
-
-    # Subtle museum vignette frame border for large store tiles (>= 130px)
-    if size >= 130:
-        inset = hi * 0.06
-        draw.rounded_rectangle(
-            [inset, inset, hi - inset, hi - inset],
-            radius=hi * 0.04,
-            outline=(38, 38, 43, 255),
-            width=max(1, round(hi * 0.008)),
-        )
-
-    _draw_emblem(draw, cx=hi / 2, cy=hi / 2, unit=hi * 0.72)
-    return img.resize((size, size), Image.Resampling.LANCZOS).convert("RGB")
-
-
-def render_circular_safe_icon(
-    size: int,
-    *,
-    unit_ratio: float = CIRCULAR_SAFE_ICON_UNIT_RATIO,
-) -> Image.Image:
-    """Render an edge-to-edge charcoal square icon whose emblem stays strictly inside
-    Android / Google TV's circular safe zone (no outer square border to get clipped).
-    """
-    hi = size * SUPERSAMPLE
-    img = Image.new("RGBA", (hi, hi), BG_CHARCOAL)
-    draw = ImageDraw.Draw(img, "RGBA")
-    _draw_emblem(draw, cx=hi / 2, cy=hi / 2, unit=hi * unit_ratio)
-    return img.resize((size, size), Image.Resampling.LANCZOS).convert("RGB")
-
-
-def render_adaptive_foreground(
-    size: int = 512,
-    *,
-    unit_ratio: float = ADAPTIVE_FOREGROUND_UNIT_RATIO,
-) -> Image.Image:
-    """Render a transparent-background Android adaptive-icon foreground layer (108dp canvas
-    with emblem centered strictly inside the 66dp circular safe zone).
-    """
-    hi = size * SUPERSAMPLE
-    img = Image.new("RGBA", (hi, hi), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img, "RGBA")
-    _draw_emblem(draw, cx=hi / 2, cy=hi / 2, unit=hi * unit_ratio)
-    return img.resize((size, size), Image.Resampling.LANCZOS)
-
-
-def _load_banner_font(size: int, *, korean: bool = False) -> ImageFont.FreeTypeFont:
-    candidates = _KOREAN_FONTS if korean else _LATIN_SERIF_FONTS
-    for candidate in candidates:
-        path = Path(candidate)
-        if not path.is_file():
+def load_font(kind: str, px: float, weight: int = 700) -> ImageFont.FreeTypeFont:
+    """Load a brand font. `kind` is serif, italic, sans or korean."""
+    size = max(6, int(round(px)))
+    for candidate in _FONT_FILES[kind]:
+        if not Path(candidate).is_file():
             continue
         try:
-            return ImageFont.truetype(str(path), size=size)
+            font = ImageFont.truetype(str(candidate), size)
         except OSError:
             continue
+        if kind == "sans":
+            try:
+                axes = font.get_variation_axes()
+                font.set_variation_by_axes([weight if a["maximum"] >= 700 else a["default"] for a in axes])
+            except OSError:
+                pass
+        return font
     return ImageFont.load_default(size=size)
 
 
-def render_tv_banner(
-    width: int = 320,
-    height: int = 180,
+@lru_cache(maxsize=1)
+def _logo_mark() -> Image.Image:
+    with Image.open(LOGO_MARK) as mark:
+        return mark.convert("RGBA")
+
+
+def place_emblem(img: Image.Image, cx: float, cy: float, unit: float) -> None:
+    """Composite the framed picture onto an RGBA image, `unit` wide, centred at (cx, cy)."""
+    size = round(unit)
+    mark = _logo_mark().resize((size, size), Image.Resampling.LANCZOS)
+    img.alpha_composite(mark, (round(cx - size / 2), round(cy - size / 2)))
+
+
+def emblem_svg(px: int = 144) -> str:
+    """The mark wrapped as an SVG, so the website and favicon keep one stable path."""
+    buf = io.BytesIO()
+    _logo_mark().resize((px, px), Image.Resampling.LANCZOS).save(buf, "PNG", optimize=True)
+    data = base64.b64encode(buf.getvalue()).decode()
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'
+        f'<image width="48" height="48" href="data:image/png;base64,{data}"/></svg>\n'
+    )
+
+
+def _canvas(width: int, height: int, ground: tuple[int, int, int, int]):
+    scale = 4 if max(width, height) <= 1300 else 2
+    img = Image.new("RGBA", (width * scale, height * scale), ground)
+    return img, ImageDraw.Draw(img, "RGBA"), scale
+
+
+def _finish(img: Image.Image, width: int, height: int, *, alpha: bool = False) -> Image.Image:
+    out = img.resize((width, height), Image.Resampling.LANCZOS)
+    return out if alpha else out.convert("RGB")
+
+
+def _name_kind(name: str) -> str:
+    return "serif" if name.isascii() else "korean"
+
+
+def wordmark_width(draw: ImageDraw.ImageDraw, px: float, name: str = WORDMARK_NAME) -> float:
+    name_font = load_font(_name_kind(name), px)
+    tv_font = load_font("sans", px * 0.47)
+    return draw.textlength(name, font=name_font) + px * 0.09 + draw.textlength("TV", font=tv_font)
+
+
+def draw_wordmark(
+    draw: ImageDraw.ImageDraw,
+    x: float,
+    baseline: float,
+    px: float,
     *,
-    title: str = "Art Commons TV",
-    korean: bool = False,
+    ink: tuple[int, int, int, int] = PAPER,
+    sun: tuple[int, int, int, int] = GILT,
+    name: str = WORDMARK_NAME,
+) -> None:
+    """Draw `<name> TV` on one line: the name in the brand serif, TV small in the sun colour."""
+    name_font = load_font(_name_kind(name), px)
+    draw.text((x, baseline), name, font=name_font, fill=ink, anchor="ls")
+    draw.text(
+        (x + draw.textlength(name, font=name_font) + px * 0.09, baseline),
+        "TV",
+        font=load_font("sans", px * 0.47),
+        fill=sun,
+        anchor="ls",
+    )
+
+
+def _tracked_width(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, tracking: float) -> float:
+    return sum(draw.textlength(ch, font=font) for ch in text) + tracking * (len(text) - 1)
+
+
+def draw_tracked(
+    draw: ImageDraw.ImageDraw,
+    x: float,
+    baseline: float,
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    fill: tuple[int, int, int, int],
+    tracking: float,
+) -> None:
+    for ch in text:
+        draw.text((x, baseline), ch, font=font, fill=fill, anchor="ls")
+        x += draw.textlength(ch, font=font) + tracking
+
+
+def fit_tracked(draw: ImageDraw.ImageDraw, text: str, px: float, max_width: float, tracking_ratio: float = 0.14):
+    """Shrink a tracked sans line until it fits `max_width`. Returns (font, tracking, width)."""
+    size = px
+    while True:
+        font = load_font("sans", size, weight=800)
+        tracking = size * tracking_ratio
+        width = _tracked_width(draw, text, font, tracking)
+        if width <= max_width or size <= 8:
+            return font, tracking, width
+        size *= 0.97
+
+
+def render_icon(
+    width: int,
+    height: int | None = None,
+    *,
+    ground: tuple[int, int, int, int] = FOREST,
 ) -> Image.Image:
-    """Render a crisp 16:9 Android TV xhdpi launcher banner (320x180) with clean safe margins."""
-    hi_w = width * SUPERSAMPLE
-    hi_h = height * SUPERSAMPLE
-    img = Image.new("RGBA", (hi_w, hi_h), BG_CHARCOAL)
-    draw = ImageDraw.Draw(img, "RGBA")
+    """A wordless app/store icon of any aspect: the mark on a flat ground."""
+    height = height or width
+    img, draw, s = _canvas(width, height, ground)
+    w, h = width * s, height * s
+    unit = min(w, h) * SQUARE_ICON_UNIT
+    place_emblem(img, w / 2, h / 2, unit)
+    return _finish(img, width, height)
 
-    # Centered emblem in the upper half with generous top/side safe margins
-    emblem_unit = hi_h * 0.42
-    emblem_cy = hi_h * 0.39
-    _draw_emblem(draw, cx=hi_w / 2, cy=emblem_cy, unit=emblem_unit)
 
-    # Clear, high-contrast title centered below the emblem inside TV title-safe area
-    font_size = round(hi_h * (0.125 if korean else 0.135))
-    font = _load_banner_font(font_size, korean=korean)
-    max_text_w = hi_w * 0.80
-    while font_size > 16:
-        bbox = draw.textbbox((0, 0), title, font=font)
-        tw = bbox[2] - bbox[0]
-        if tw <= max_text_w:
-            break
-        font_size = max(16, int(font_size * 0.94))
-        font = _load_banner_font(font_size, korean=korean)
+def render_square_icon(size: int) -> Image.Image:
+    return render_icon(size, size)
 
-    bbox = draw.textbbox((0, 0), title, font=font)
-    tw = bbox[2] - bbox[0]
-    th = bbox[3] - bbox[1]
-    text_x = (hi_w - tw) / 2 - bbox[0]
-    text_y = hi_h * 0.77 - th / 2 - bbox[1]
-    draw.text((text_x, text_y), title, font=font, fill=CREAM_FILLET)
 
-    return img.resize((width, height), Image.Resampling.LANCZOS).convert("RGB")
+def render_circular_safe_icon(size: int) -> Image.Image:
+    """Full-bleed forest square whose round mark survives a circular crop."""
+    return render_icon(size, size)
+
+
+def render_adaptive_foreground(size: int = 512) -> Image.Image:
+    """Transparent Android adaptive-icon foreground (108dp canvas, mark inside 66dp)."""
+    img, draw, s = _canvas(size, size, CLEAR)
+    place_emblem(img, size * s / 2, size * s / 2, size * s * CIRCULAR_SAFE_UNIT)
+    return _finish(img, size, size, alpha=True)
+
+
+def render_stacked(
+    width: int,
+    height: int,
+    *,
+    ground: tuple[int, int, int, int] = FOREST,
+    promise: str | None = None,
+    name: str = WORDMARK_NAME,
+    alpha: bool = False,
+) -> Image.Image:
+    """Mark above the wordmark, optionally with the promise line beneath (posters, splash)."""
+    img, draw, s = _canvas(width, height, ground)
+    w, h = width * s, height * s
+    if promise:
+        unit, emblem_cy, name_px, name_base = min(w * 0.4, h * 0.36 / EMBLEM_ASPECT), h * 0.29, h * 0.16, h * 0.69
+    else:
+        unit, emblem_cy, name_px, name_base = min(w * 0.42, h * 0.44 / EMBLEM_ASPECT), h * 0.36, h * 0.17, h * 0.83
+    place_emblem(img, w / 2, emblem_cy, unit)
+    while wordmark_width(draw, name_px, name) > w * 0.84:
+        name_px *= 0.96
+    draw_wordmark(draw, (w - wordmark_width(draw, name_px, name)) / 2, name_base, name_px, name=name)
+    if promise:
+        draw.text((w / 2, h * 0.835), promise, font=load_font("italic", h * 0.088), fill=PAPER_MUTED, anchor="ms")
+    return _finish(img, width, height, alpha=alpha)
 
 
 def render_splash(width: int = 1920, height: int = 1080) -> Image.Image:
-    """Render an OLED-safe 1920x1080 splash screen centered on #121214."""
-    # Render at 2x for crisp anti-aliasing without excessive memory use
-    scale = 2
-    hi_w, hi_h = width * scale, height * scale
-    img = Image.new("RGBA", (hi_w, hi_h), BG_CHARCOAL)
+    """Launch screen: dark forest ground, the mark, the wordmark and the promise."""
+    return render_stacked(width, height, ground=FOREST_DEEP, promise=PROMISE)
+
+
+def render_wide(
+    width: int,
+    height: int,
+    *,
+    ground: tuple[int, int, int, int] = FOREST,
+    ink: tuple[int, int, int, int] = PAPER,
+    sun: tuple[int, int, int, int] = GILT,
+    strip: str | None = None,
+    name: str = WORDMARK_NAME,
+) -> Image.Image:
+    """Mark left, two-line wordmark right; an optional full-width promise strip at the bottom."""
+    img, draw, s = _canvas(width, height, ground)
+    w, h = width * s, height * s
+    strip_h = round(h * 0.2) if strip else 0
+    top_h = h - strip_h
+    cy = top_h / 2
+    first, _, rest = name.partition(" ")
+    kind = _name_kind(name)
+    px = h * (0.215 if strip else 0.25)
+    unit = min(w * 0.3, top_h * 0.66 / EMBLEM_ASPECT)
+    while True:  # shrink the whole lockup until it sits inside the side margins
+        name_font = load_font(kind, px)
+        tv_font = load_font("sans", px * 0.47)
+        gap, tv_gap = unit * 0.3, px * 0.09
+        text_w = max(draw.textlength(first, font=name_font),
+                     draw.textlength(rest, font=name_font) + tv_gap + draw.textlength("TV", font=tv_font))
+        if unit + gap + text_w <= w * 0.84:
+            break
+        px, unit = px * 0.96, unit * 0.96
+    x0 = (w - (unit + gap + text_w)) / 2
+    place_emblem(img, x0 + unit / 2, cy, unit)
+    x = x0 + unit + gap
+    line1 = cy - px * 0.08
+    line2 = line1 + px * 0.95
+    draw.text((x, line1), first, font=name_font, fill=ink, anchor="ls")
+    draw.text((x, line2), rest, font=name_font, fill=ink, anchor="ls")
+    draw.text((x + draw.textlength(rest, font=name_font) + tv_gap, line2), "TV", font=tv_font, fill=sun, anchor="ls")
+    if strip:
+        draw.rectangle([0, top_h, w, h], fill=ink)
+        font, tracking, tw = fit_tracked(draw, strip, h * 0.075, w * 0.8)
+        cap_h = -draw.textbbox((0, 0), "A", font=font, anchor="ls")[1]
+        draw_tracked(draw, (w - tw) / 2, top_h + strip_h / 2 + cap_h / 2, strip, font, ground, tracking)
+    return _finish(img, width, height)
+
+
+def render_tvos_layers(width: int, height: int) -> tuple[Image.Image, Image.Image, Image.Image]:
+    """tvOS layered icon: (opaque back, transparent front, flattened preview)."""
+    back = Image.new("RGB", (width, height), FOREST[:3])
+    front = render_stacked(width, height, ground=CLEAR, alpha=True)
+    flat = back.convert("RGBA")
+    flat.alpha_composite(front)
+    return back, front, flat.convert("RGB")
+
+
+def render_macos_icon(size: int) -> Image.Image:
+    """macOS app icon: a rounded forest tile with the standard transparent margin."""
+    s = 4
+    hi = size * s
+    img = Image.new("RGBA", (hi, hi), CLEAR)
     draw = ImageDraw.Draw(img, "RGBA")
-
-    # Subtle outer architectural hairline framing on the TV screen
-    margin = 72 * scale
-    draw.rectangle(
-        [margin, margin, hi_w - margin, hi_h - margin],
-        outline=(32, 32, 37, 255),
-        width=2 * scale,
-    )
-
-    # Centered minimalist gallery-frame emblem
-    _draw_emblem(draw, cx=hi_w / 2, cy=hi_h / 2, unit=460 * scale)
-
-    return img.resize((width, height), Image.Resampling.LANCZOS).convert("RGB")
+    inset = hi * 100 / 1024
+    body = hi - 2 * inset
+    draw.rounded_rectangle([inset, inset, hi - inset, hi - inset], radius=body * 0.225, fill=FOREST)
+    place_emblem(img, hi / 2, hi / 2, body * 0.86)
+    return img.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def save_png(img: Image.Image, rel_path: str) -> Path:
+def save_image(img: Image.Image, rel_path: str) -> Path:
     out_path = ROOT / rel_path
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out_path, format="PNG", optimize=True)
+    if out_path.suffix.lower() in {".jpg", ".jpeg"}:
+        img.convert("RGB").save(out_path, format="JPEG", quality=94, subsampling=0, optimize=True)
+    else:
+        img.save(out_path, format="PNG", optimize=True)
     return out_path
+
+
+# Older callers import this name.
+save_png = save_image
 
 
 def main() -> None:
     icon_80 = render_square_icon(80)
     icon_130 = render_square_icon(130)
-    icon_400 = render_square_icon(400)
     splash_1080 = render_splash(1920, 1080)
+    roku_fhd = render_stacked(540, 405)
+    roku_hd = render_stacked(290, 218)
 
-    android_icon_512 = render_circular_safe_icon(512)
-    android_icon_114 = render_circular_safe_icon(114)
-    android_fg_512 = render_adaptive_foreground(512)
-    android_banner_en = render_tv_banner(320, 180, title="Art Commons TV", korean=False)
-    android_banner_ko = render_tv_banner(320, 180, title="아트 커먼즈 TV", korean=True)
-
-    outputs = [
+    outputs: list[tuple[Image.Image, str]] = [
+        # LG webOS (Tizen and Vega builds copy the classic assets)
         (icon_80, "app-flutter/webos/icon.png"),
         (icon_130, "app-flutter/webos/largeIcon.png"),
         (splash_1080, "app-flutter/webos/splash.png"),
         (icon_80, "app-webos-classic/assets/icon.png"),
         (icon_130, "app-webos-classic/assets/largeIcon.png"),
         (splash_1080, "app-webos-classic/assets/splash.png"),
-        (icon_400, "docs/lg-store/assets/store-icon-400.png"),
+        (render_square_icon(400), "docs/lg-store/assets/store-icon-400.png"),
         (splash_1080, "docs/lg-store/assets/splash-1920x1080.png"),
-        # Android TV / Google TV / Fire TV in-app launcher & adaptive icon resources
-        (android_icon_512, "platforms/android/src/main/res/drawable-xhdpi/tv_icon.png"),
-        (android_fg_512, "platforms/android/src/main/res/drawable-nodpi/tv_icon_foreground.png"),
-        (android_banner_en, "platforms/android/src/main/res/drawable-xhdpi/tv_banner.png"),
-        (android_banner_ko, "platforms/android/src/main/res/drawable-ko-xhdpi/tv_banner.png"),
-        # Store-listing circular-safe icons for Google Play & Amazon Appstore
-        (android_icon_512, "docs/store-listings/assets/google-play/icon-512x512.png"),
-        (android_icon_512, "docs/store-listings/assets/amazon/icon-512x512.png"),
-        (android_icon_114, "docs/store-listings/assets/amazon/icon-114x114.png"),
+        # Android TV / Fire TV launcher. Banners stay free of price wording.
+        # The adaptive background colour is tv_icon_background in res/values/colors.xml (FOREST).
+        (render_circular_safe_icon(512), "platforms/android/src/main/res/drawable-xhdpi/tv_icon.png"),
+        (render_adaptive_foreground(512), "platforms/android/src/main/res/drawable-nodpi/tv_icon_foreground.png"),
+        (render_wide(320, 180), "platforms/android/src/main/res/drawable-xhdpi/tv_banner.png"),
+        (render_wide(320, 180, name=WORDMARK_NAME_KO), "platforms/android/src/main/res/drawable-ko-xhdpi/tv_banner.png"),
+        # Roku: the home grid shows no app names, so the poster carries the wordmark.
+        (roku_fhd, "platforms/roku/images/icon-fhd.png"),
+        (roku_hd, "platforms/roku/images/icon-hd.png"),
+        (splash_1080, "platforms/roku/images/splash-fhd.jpg"),
+        (render_splash(1280, 720), "platforms/roku/images/splash-hd.jpg"),
+        (render_splash(720, 480), "platforms/roku/images/splash-sd.jpg"),
     ]
+    for size in (16, 32, 64, 128, 256, 512, 1024):
+        outputs.append(
+            (render_macos_icon(size), f"app-flutter/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_{size}.png")
+        )
 
     for img, rel in outputs:
-        path = save_png(img, rel)
-        print(f"Wrote {path.relative_to(ROOT)} ({img.width}x{img.height} {img.mode})")
+        path = save_image(img, rel)
+        print(f"Wrote {path.relative_to(ROOT)} ({img.width}x{img.height})")
+
+    svg_path = ROOT / "site" / "assets" / "brand-mark.svg"
+    svg_path.write_text(emblem_svg(), encoding="utf-8")
+    print(f"Wrote {svg_path.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

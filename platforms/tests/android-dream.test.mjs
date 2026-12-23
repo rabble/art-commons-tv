@@ -198,7 +198,7 @@ test('AndroidManifest.xml declares adaptive TV launcher icon, roundIcon, and xhd
   assert.match(adaptiveXml, /<foreground\s+android:drawable="@drawable\/tv_icon_foreground"\s*\/>/);
 
   const colorsXml = await readFile(COLORS_XML_PATH, 'utf8');
-  assert.match(colorsXml, /<color\s+name="tv_icon_background">#121214<\/color>/);
+  assert.match(colorsXml, /<color\s+name="tv_icon_background">#244c3e<\/color>/);
 
   // Verify release script compiles all Java sources including GalleryDreamService
   const releaseScript = await readFile(RELEASE_SCRIPT_PATH, 'utf8');
